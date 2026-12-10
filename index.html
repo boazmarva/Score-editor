@@ -796,18 +796,31 @@ function writeSung(S){const F=S.frames.filter(f=>f.b>=-.25);
   // smooth: median of 5 frames kills one-off jumps (octave slips, consonants)
   const raw=F.map(f=>f.m),med=raw.map((m,i)=>{if(m===null)return null;const w=raw.slice(Math.max(0,i-2),i+3).filter(x=>x!==null).sort((a,b)=>a-b);return w[w.length>>1]});
   // a frame is 'steady' when the pitch isn't sliding; slides (scoops into a note, glides between notes) don't decide pitches or start notes
-  const steady=med.map((v,i)=>v!==null&&med[i-1]!=null&&med[i+1]!=null&&Math.abs(med[i+1]-med[i-1])<.5);
+  const steady=med.map((v,i)=>v!==null&&med[i-1]!=null&&med[i+1]!=null&&Math.abs(med[i+1]-med[i-1])<.3);
   const mid=a=>{const b=a.slice().sort((x,y)=>x-y);return b[b.length>>1]};
+  // same note: within a little of its center, or still rounding to the same semitone (vibrato). Center = what was sung steadily just now,
+  // so a half-step (even a flat one, like B → a slightly flat C) is a new note
+  const same=(v,c)=>Math.abs(v-c)<.45||(Math.round(v)===Math.round(c)&&Math.abs(v-c)<.75),ctr=a=>mid(a.slice(-8));
   const segs=[];let curS=null,gap=0;
   F.forEach((f,i)=>{const v=med[i],st=steady[i];
     if(v===null){if(curS){gap++;if(gap>3){segs.push(curS);curS=null;gap=0}}return}gap=0;
     if(!curS){curS={c:v,s:f.b,e:f.b,v:st?[v]:[],all:[v]};return}
-    if(Math.abs(v-curS.c)<.75){curS.e=f.b;curS.all.push(v);if(st){curS.v.push(v);curS.c=mid(curS.v)}curS.cand=null;curS.dep=null;return}   // same note: center follows what's sung steadily
+    if(same(v,curS.c)){curS.e=f.b;curS.all.push(v);if(st){curS.v.push(v);curS.c=ctr(curS.v)}curS.cand=null;curS.dep=null;return}   // same note: center follows what's sung steadily
     if(curS.dep==null)curS.dep=f.b;   // where the voice left the old note = where the new one starts
-    const cd=curS.cand&&Math.abs(v-curS.cand.c)<.75?curS.cand:(curS.cand={c:v,b:f.b,v:[],all:[]});cd.all.push(v);if(st){cd.v.push(v);cd.c=mid(cd.v)}
+    const cd=curS.cand&&same(v,curS.cand.c)?curS.cand:(curS.cand={c:v,b:f.b,v:[],all:[]});cd.all.push(v);if(st){cd.v.push(v);cd.c=ctr(cd.v)}
     if(cd.v.length>=4){const s0=curS.dep??cd.b;curS.e=Math.min(curS.e,s0);segs.push(curS);curS={c:cd.c,s:s0,e:f.b,v:cd.v,all:cd.all}}else curS.e=f.b});   // a new note needs ~0.1s of steady singing
   if(curS)segs.push(curS);
-  let notesOut=segs.filter(g=>g.e-g.s>=.18).map(g=>({m:Math.round(mid(g.v.length>=2?g.v:g.all)),s:Math.max(0,Math.round(g.s/SNAP)*SNAP),e:Math.round((g.e+.1)/SNAP)*SNAP}));
+  // short blips (under about an eighth): a wobble away and back joins the note; a slide between two notes or into the first one belongs to the next note
+  {const pit=g=>mid(g.v.length?g.v:g.all),R=Math.round;let ch=true;
+   while(ch){ch=false;for(let k=0;k<segs.length;k++){const g=segs[k];if(g.e-g.s>=.4)continue;
+     const P=k>0&&g.s-segs[k-1].e<.3?segs[k-1]:null,N=k+1<segs.length&&segs[k+1].s-g.e<.3?segs[k+1]:null,pg=pit(g);
+     if(P&&N&&R(pit(P))===R(pit(N))){P.e=N.e;P.v=P.v.concat(N.v);P.all=P.all.concat(N.all);segs.splice(k,2)}
+     else if(P&&N&&(pg-pit(P))*(pg-pit(N))<0){N.s=g.s;segs.splice(k,1)}
+     else if(!P&&N&&Math.abs(pg-pit(N))<=2.5){N.s=g.s;segs.splice(k,1)}
+     else if(P&&!N&&Math.abs(pg-pit(P))<=2.5){P.e=g.e;segs.splice(k,1)}
+     else continue;ch=true;break}}}
+  for(let k=segs.length-1;k>0;k--){const a=segs[k-1],b=segs[k];if(b.s-a.e<.3&&Math.round(mid(a.v.length?a.v:a.all))===Math.round(mid(b.v.length?b.v:b.all))){a.e=b.e;a.v=a.v.concat(b.v);a.all=a.all.concat(b.all);segs.splice(k,1)}}   // a split on a wobble: same note, join it back
+  let notesOut=segs.filter(g=>g.e-g.s>=.18).map((g,k,A)=>({m:Math.round(mid(g.v.length>=2?g.v:g.all)),s:Math.max(0,Math.round(g.s/SNAP-(k===0||g.s-A[k-1].e>.3?.2:0))*SNAP),e:Math.round((g.e+.1)/SNAP)*SNAP}));
   notesOut=notesOut.filter(n=>n.e>n.s||(n.e=n.s+SNAP));for(let i=0;i+1<notesOut.length;i++)if(notesOut[i].e>notesOut[i+1].s)notesOut[i].e=notesOut[i+1].s;   // no overlaps
   notesOut=notesOut.filter(n=>n.e-n.s>=SNAP-EPS);
   S.out=notesOut;
