@@ -757,7 +757,8 @@ function headFor(m,j,bi){const kc=keyAt(bi);for(let a=-30;a<60;a++)if(natMidi(a)
   for(let a=-30;a<60;a++)for(const al of[1,-1])if(natMidi(a)+al===m)return fromConcHead({a,alt:al},j,bi);return{p:4}}
 async function startSing(){if(singing)return;stopPlay();let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
-  catch(_){ovToast('No microphone here — open the app from its own website to sing');return}
+  catch(e1){try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+    catch(e){const n=e&&e.name||'';ovToast(!navigator.mediaDevices?'Mic not supported in this browser — try Safari':n==='NotAllowedError'?'Mic blocked — allow it in iPhone Settings → (your browser) → Microphone, and for this site':('Mic error: '+n+' '+(e&&e.message||'')));return}}
   const c=actx();try{await c.resume()}catch(_){}
   const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=2048;src.connect(an);
   const spb=60/TEMPO,bl=BL(),t0=c.currentTime+.15,start=t0+bl*spb,lat=(c.baseLatency||0)+(c.outputLatency||0)*0+.05;   // music starts after one bar of count-in
