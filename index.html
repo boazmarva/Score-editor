@@ -793,15 +793,18 @@ takeBtn.addEventListener('click',async()=>{if(!lastTake)return;try{if(navigator.
 function writeSung(S){const F=S.frames.filter(f=>f.b>=-.25);
   // smooth: median of 5 frames kills one-off jumps (octave slips, consonants)
   const raw=F.map(f=>f.m),med=raw.map((m,i)=>{if(m===null)return null;const w=raw.slice(Math.max(0,i-2),i+3).filter(x=>x!==null).sort((a,b)=>a-b);return w[w.length>>1]});
+  // a frame is 'steady' when the pitch isn't sliding; slides (scoops into a note, glides between notes) don't decide pitches or start notes
+  const steady=med.map((v,i)=>v!==null&&med[i-1]!=null&&med[i+1]!=null&&Math.abs(med[i+1]-med[i-1])<.5);
+  const mid=a=>{const b=a.slice().sort((x,y)=>x-y);return b[b.length>>1]};
   const segs=[];let curS=null,gap=0;
-  F.forEach((f,i)=>{const v=med[i],m=v===null?null:Math.round(v);
-    if(m!==null&&curS&&Math.abs(v-curS.c)<.65){curS.e=f.b;curS.v.push(v);curS.cand=null;gap=0;return}   // still the same note (vibrato allowed)
-    if(m===null){if(curS){gap++;if(gap>3){segs.push(curS);curS=null;gap=0}}return}
-    if(curS){curS.cand=curS.cand&&curS.cand.m===m?{m,n:curS.cand.n+1,b:curS.cand.b,v:[...curS.cand.v,v]}:{m,n:1,b:f.b,v:[v]};
-      if(curS.cand.n>=3){segs.push(curS);curS={c:m,s:curS.cand.b,e:f.b,v:curS.cand.v}}else curS.e=f.b;return}
-    curS={c:m,s:f.b,e:f.b,v:[v]};gap=0});
+  F.forEach((f,i)=>{const v=med[i],st=steady[i];
+    if(v===null){if(curS){gap++;if(gap>3){segs.push(curS);curS=null;gap=0}}return}gap=0;
+    if(!curS){curS={c:v,s:f.b,e:f.b,v:st?[v]:[],all:[v]};return}
+    if(Math.abs(v-curS.c)<.75){curS.e=f.b;curS.all.push(v);if(st){curS.v.push(v);curS.c=mid(curS.v)}curS.cand=null;return}   // same note: center follows what's sung steadily
+    const cd=curS.cand&&Math.abs(v-curS.cand.c)<.75?curS.cand:(curS.cand={c:v,b:f.b,v:[],all:[]});cd.all.push(v);if(st){cd.v.push(v);cd.c=mid(cd.v)}
+    if(cd.v.length>=4){segs.push(curS);curS={c:cd.c,s:cd.b,e:f.b,v:cd.v,all:cd.all}}else curS.e=f.b});   // a new note needs ~0.1s of steady singing
   if(curS)segs.push(curS);
-  let notesOut=segs.filter(g=>g.e-g.s>=.18).map(g=>({m:Math.round(g.v.slice().sort((a,b)=>a-b)[g.v.length>>1]),s:Math.max(0,Math.round(g.s/SNAP)*SNAP),e:Math.round((g.e+.1)/SNAP)*SNAP}));
+  let notesOut=segs.filter(g=>g.e-g.s>=.18).map(g=>({m:Math.round(mid(g.v.length>=2?g.v:g.all)),s:Math.max(0,Math.round(g.s/SNAP)*SNAP),e:Math.round((g.e+.1)/SNAP)*SNAP}));
   notesOut=notesOut.filter(n=>n.e>n.s||(n.e=n.s+SNAP));for(let i=0;i+1<notesOut.length;i++)if(notesOut[i].e>notesOut[i+1].s)notesOut[i].e=notesOut[i+1].s;   // no overlaps
   notesOut=notesOut.filter(n=>n.e-n.s>=SNAP-EPS);
   S.out=notesOut;
