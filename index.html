@@ -493,7 +493,12 @@ function playOrder(from){let st=0;for(let j=from;j>=0;j--)if(isStartT(blines[j-1
     if(isEndT(t)&&!taken.has(i)){taken.add(i);i=st;continue}
     if(isStartT(t))st=i+1;i++}
   return seq}
-function startPlay(fromBar=cur,fromBeat=0){
+// iPhone can leave the audio engine paused (e.g. after the mic was used): wake it up first, or start a fresh one, then play
+function startPlay(fromBar=cur,fromBeat=0){try{if(silentEl&&silentEl.paused)silentEl.play().catch(()=>{})}catch(_){}
+  const c=actx();if(c.state==='running')return startPlay2(fromBar,fromBeat);
+  let done=false;const go=()=>{if(done)return;done=true;if(!ac||ac.state!=='running'){try{ac&&ac.close()}catch(_){}ac=null;actx()}startPlay2(fromBar,fromBeat)};
+  c.resume().then(go,go);setTimeout(go,350)}
+function startPlay2(fromBar=cur,fromBeat=0){
   stopPlay();bars[cur]={notes,tups};const c=actx(),bus=c.createGain();bus.connect(c.destination);
   const spb=60/TEMPO,from=fromBar,seq=playOrder(from),nb=seq.length,offs=[0];for(let i=0;i<nb;i++)offs.push(offs[i]+barLen(seq[i]));
   const shift=j=>j===0&&pickup?fullLen(0)-pickup:0,swB=(j,t)=>swingT(shift(j)+t)-shift(j);   // swing by where the beat falls in a full bar
@@ -771,21 +776,30 @@ async function startSing2(){stopPlay();let stream;
   const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=2048;
   // the metronome is pure tones at known pitches (1320 / 1760 Hz): filter exactly those out of what the pitch detector hears, keep the voice
   let node=src;[1320,1760,2640,3520].forEach(f=>{const q=c.createBiquadFilter();q.type='notch';q.frequency.value=f;q.Q.value=6;node.connect(q);node=q});node.connect(an);
+  const anRaw=c.createAnalyser();anRaw.fftSize=2048;src.connect(anRaw);const bufRaw=new Float32Array(2048),clk=[];   // the clicks as the mic hears them (to measure the phone's audio delay)
   const spb=60/TEMPO,bl=BL(),t0=c.currentTime+.15,start=t0+bl*spb,lat=(c.baseLatency||0)+(c.outputLatency||0)*0+.05;   // music starts after one bar of count-in
   const click=(t,acc)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:1320;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.5:.3,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.06)};
   let nb=0;const sched=()=>{while(t0+nb*spb<c.currentTime+.3){const k=nb%Math.max(1,Math.round(TSn*4/TSd/(TSd===8&&TSn%3===0?1.5:1)));click(t0+nb*spb,nb%TSn===0);nb++}};   // metronome, a click on every beat, louder on the first
   const buf=new Float32Array(an.fftSize),frames=[],noise=[];let gate=null;   // the room's noise level is measured during the count-in, so you don't have to sing loud
-  singing={stream,src,an,start,spb,rec,chunks,recT0,sr:c.sampleRate,lat,noise,frames,bar:ovOn?Math.min(playFrom.bar,bars.length-1):cur,j:stf,timer:setInterval(()=>{sched();const now=c.currentTime;
+  singing={stream,src,an,start,spb,t0,bl,clk,rec,chunks,recT0,sr:c.sampleRate,lat,noise,frames,bar:ovOn?Math.min(playFrom.bar,bars.length-1):cur,j:stf,timer:setInterval(()=>{sched();const now=c.currentTime;
+    if(now<start+.4){an.getFloatTimeDomainData(buf);anRaw.getFloatTimeDomainData(bufRaw);const a=rmsOf(bufRaw),b=rmsOf(buf);clk.push([now,Math.sqrt(Math.max(0,a*a-b*b))])}
     if(now<start){an.getFloatTimeDomainData(buf);noise.push(rmsOf(buf));singLive.textContent='Count-in… '+Math.max(1,Math.floor((now-t0)/spb)+1);singLive.classList.add('on');return}
-    an.getFloatTimeDomainData(buf);if(gate===null){const q=noise.slice().sort((a,b)=>a-b);gate=Math.max(.0012,2.5*(q[q.length>>1]||0))}if(singing)singing.gate=gate;const r=pitchOf(buf,c.sampleRate,gate);frames.push({b:(now-lat-start)/spb,m:r?r.midi:null,r:+rmsOf(buf).toFixed(5)});
+    an.getFloatTimeDomainData(buf);if(gate===null){const q=noise.slice().sort((a,b)=>a-b);gate=Math.max(.0012,2.5*(q[q.length>>1]||0))}if(singing)singing.gate=gate;const r=pitchOf(buf,c.sampleRate,gate);frames.push({t:now,b:(now-lat-start)/spb,m:r?r.midi:null,r:+rmsOf(buf).toFixed(5)});
     singLive.textContent=r?nameOfMidi(Math.round(r.midi)):'♪ sing';},15)};
   bMic.classList.add('rec');sched()}
 const nameOfMidi=m=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((m%12)+12)%12]+(Math.floor(m/12)-1);
 function stopSing(){const S=singing;if(!S)return;singing=null;clearInterval(S.timer);S.stream.getTracks().forEach(t=>t.stop());try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}try{S.src.disconnect()}catch(_){}
-  bMic.classList.remove('rec');singLive.classList.remove('on');writeSung(S);saveTake(S)}
+  bMic.classList.remove('rec');singLive.classList.remove('on');try{if(silentEl)silentEl.play().catch(()=>{})}catch(_){}try{actx()}catch(_){}
+  S.delay=clickDelay(S);if(S.delay!=null)S.frames.forEach(f=>{f.b=(f.t-S.delay-S.start)/S.spb});
+  writeSung(S);saveTake(S)}
+// how late a click reaches the mic (speaker + mic + processing): the same delay applies to the singer, who sings with the click they hear
+function clickDelay(S){const C=S.clk;if(!C||C.length<20)return null;const base=C.map(x=>x[1]).sort((a,b)=>a-b)[C.length>>2]||0,ds=[];
+  for(let n=0;n<=S.bl;n++){const ct=S.t0+n*S.spb,w=C.filter(x=>x[0]>=ct-.01&&x[0]<=ct+.35);if(w.length<4)continue;const mx=Math.max(...w.map(x=>x[1]));if(mx<4*base+1e-4)continue;
+    const f=w.find(x=>x[1]>=.5*mx);if(f)ds.push(f[0]-ct)}
+  if(ds.length<2)return null;ds.sort((a,b)=>a-b);const d=ds[ds.length>>1];return d>.01&&d<.3?d:null}
 // TEMP debugging: package the take (raw audio + what was detected) so it can be sent
 let lastTake=null;const takeBtn=document.createElement('button');takeBtn.className='takebtn';takeBtn.textContent='Send take';document.body.appendChild(takeBtn);
-function saveTake(S){const info={v:1,tempo:TEMPO,spb:S.spb,sr:S.sr,lat:S.lat,recT0:S.recT0,start:S.start,gate:S.gate,noise:S.noise,key:keyAt(S.bar),ts:[TSn,TSd],frames:S.frames.map(f=>[+f.b.toFixed(3),f.m===null?null:+f.m.toFixed(2),f.r]),out:S.out||null,ua:navigator.userAgent};
+function saveTake(S){const info={v:2,delay:S.delay,tempo:TEMPO,spb:S.spb,sr:S.sr,lat:S.lat,recT0:S.recT0,start:S.start,gate:S.gate,noise:S.noise,key:keyAt(S.bar),ts:[TSn,TSd],frames:S.frames.map(f=>[+f.b.toFixed(3),f.m===null?null:+f.m.toFixed(2),f.r,+f.t.toFixed(4)]),clk:S.clk.map(x=>[+x[0].toFixed(4),+x[1].toFixed(5)]),out:S.out||null,ua:navigator.userAgent};
   const done=blob=>{const fin=b64=>{lastTake=new File([JSON.stringify({...info,audioType:blob?blob.type:null,audio:b64})],'take.json',{type:'application/json'});takeBtn.classList.add('on');clearTimeout(takeBtn.t);takeBtn.t=setTimeout(()=>takeBtn.classList.remove('on'),20000)};
     if(!blob)return fin(null);const fr=new FileReader();fr.onload=()=>fin(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)};
   if(S.rec&&S.rec.state!=='inactive'){S.rec.onstop=()=>done(new Blob(S.chunks,{type:S.rec.mimeType||'audio/mp4'}));S.rec.stop()}else done(null)}
@@ -797,14 +811,15 @@ takeBtn.addEventListener('click',async()=>{if(!lastTake)return;takeBtn.classList
 //    Each 30ms frame is explained by "silence" or "note n"; staying on a note is cheap, changing costs, so wobbles, vibrato and quick slides stay inside notes.
 // 2) repeated notes (C, C): a dip in loudness or a short break inside one note starts a new one.
 // 3) rhythm: each beat picks the grid (quarter, eighths, 16ths or triplets) that fits the sung timing best, preferring the simpler one.
-function sungNotes(F,spb){
+function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=.05){
   const raw=F.map(f=>f.m),med=raw.map((m,i)=>{if(m===null)return null;const w=raw.slice(Math.max(0,i-2),i+3).filter(x=>x!==null).sort((a,b)=>a-b);return w[w.length>>1]});
   const V=med.filter(v=>v!==null);if(!V.length)return{notes:[],trip:new Set()};
   const lo=Math.round(Math.min(...V))-1,hi=Math.round(Math.max(...V))+1,K=hi-lo+1,S=K;   // states 0..K-1 = notes lo..hi, S = silence
   const sig=.35,lnN=d=>Math.log(.9*Math.exp(-d*d/(2*sig*sig))/(sig*2.5066)+.02);
   const pSw=.008,pSil=.01,stay=Math.log(1-pSw-pSil),toSil=Math.log(pSil),silStay=Math.log(.93),silTo=Math.log(.07/K);
   const sw=(a,b)=>Math.log(pSw)+(-Math.abs(a-b)/5)-Math.log(2.2);   // small leaps a bit likelier than big ones
-  const em=(v,s)=>v===null?(s===S?Math.log(.85):Math.log(.12)):(s===S?Math.log(.02):lnN(v-(lo+s)));
+  const kp=s=>inKey(lo+s)?0:-KX;   // notes outside the key need to be sung clearly to win (a flat A stays an A; a real G♯ is still a G♯)
+  const em=(v,s)=>v===null?(s===S?Math.log(.85):Math.log(.12)):(s===S?Math.log(.02):lnN(v-(lo+s))+kp(s));
   let D=new Float64Array(K+1).map((_,s)=>em(med[0],s)+(s===S?Math.log(.5):Math.log(.5/K)));const back=[];
   for(let i=1;i<med.length;i++){const N=new Float64Array(K+1),bk=new Int16Array(K+1);
     let bestN=-1e18,bestNs=0;for(let s=0;s<K;s++)if(D[s]>bestN){bestN=D[s];bestNs=s}
@@ -821,7 +836,7 @@ function sungNotes(F,spb){
   for(let i=0;i<path.length;){let j=i;while(j+1<path.length&&path[j+1]===path[i])j++;if(path[i]!==S)segs.push({m:lo+path[i],i0:i,i1:j,s:F[i].b,e:F[j].b+dt});i=j+1}
   // short blips (under ~0.4 beat) aren't notes: a scoop into a note or a slide between two notes belongs to the next note,
   // a wobble away and back belongs to the note, a fall-off at the end belongs to the note before
-  {let ch=true;while(ch){ch=false;const steadyT=g=>{let n=0;for(let i=g.i0;i<=g.i1;i++)if(med[i]!==null&&Math.abs(med[i]-g.m)<.5&&med[i-1]!=null&&med[i+1]!=null&&Math.abs(med[i+1]-med[i-1])<.3)n++;return n*dt*spb};   // seconds actually held on the note
+  {let ch=true;while(ch){ch=false;const steadyT=g=>{let n=0;const vs=med.slice(g.i0,g.i1+1).filter(v=>v!==null).sort((a,b)=>a-b),cm=vs[vs.length>>1];for(let i=g.i0;i<=g.i1;i++)if(med[i]!==null&&Math.abs(med[i]-cm)<.35&&med[i-1]!=null&&med[i+1]!=null&&Math.abs(med[i+1]-med[i-1])<.3)n++;return n*dt*spb};   // seconds actually held on the note
   for(let k=0;k<segs.length;k++){const g=segs[k];if(g.e-g.s>=.4||steadyT(g)>=.05)continue;
      const P=k>0&&segs[k-1].i1>=g.i0-2?segs[k-1]:null,N=k+1<segs.length&&segs[k+1].i0<=g.i1+2?segs[k+1]:null;
      if(P&&N&&P.m===N.m){P.i1=N.i1;P.e=N.e;segs.splice(k,2)}
@@ -844,7 +859,7 @@ function sungNotes(F,spb){
     out.push({m:g.m,s,e:g.e})});
   segs=out.filter(g=>g.e-g.s>=.15);
   // rhythm: notes after silence lean a little earlier (singers come in late)
-  segs.forEach((g,k)=>{g.o=g.s-(k===0||g.s-segs[k-1].e>.3?.15:0)});
+  segs.forEach((g,k)=>{g.o=g.s-(k===0||g.s-segs[k-1].e>.3?SB:0)});
   const GR=[[1,0,0],[2,.6,.3],[4,3,.8],[3,2.5,1]],tau=.14,trip=new Set();
   if(!segs.length)return{notes:[],trip};
   const last=Math.ceil(Math.max(...segs.map(g=>g.e)))+1,byBeat={};
@@ -857,11 +872,12 @@ function sungNotes(F,spb){
   for(let k=1;k<segs.length;k++)if(segs[k].q<=segs[k-1].q+EPS)segs[k].q=segs[k-1].q+1/(grid[Math.floor(segs[k-1].q+EPS)]||2);   // keep order
   segs.forEach((g,k)=>{const nx=segs[k+1];let e;
     if(nx&&nx.s-g.e<.4)e=nx.q;   // legato: up to the next note
-    else{const kk=Math.floor(g.e-.01),n=grid[kk]||2;e=Math.round((g.e+.08-kk)*n)/n+kk;if(nx)e=Math.min(e,nx.q)}
-    g.qe=Math.max(e,g.q+1/(grid[Math.floor(g.q+EPS)]||2))});
+    else{const kk=Math.floor(g.e-.01),n=Math.max(2,grid[kk]||2);e=Math.round((g.e+.08-kk)*n)/n+kk;if(nx)e=Math.min(e,nx.q)}
+    g.qe=Math.max(e,g.q+1/Math.max(2,grid[Math.floor(g.q+EPS)]||2))});
   return{notes:segs.map(g=>({m:g.m,s:Math.max(0,g.q),e:g.qe})).filter(n=>n.e>n.s+EPS),trip}}
 function writeSung(S){const F=S.frames.filter(f=>f.b>=-.25);
-  const R=sungNotes(F,S.spb),trip=R.trip;let notesOut=R.notes;
+  const kf=keyAt(S.bar),ton=((kf*7)%12+12)%12,scale=new Set([0,2,4,5,7,9,11].map(x=>(x+ton)%12));
+  const R=sungNotes(F,S.spb,m=>scale.has(((m%12)+12)%12)),trip=R.trip;let notesOut=R.notes;
   S.out=notesOut;
   if(!notesOut.length){ovToast('Didn’t catch any notes — try singing a bit louder');return}
   bars[cur]={notes,tups};const j=S.j,total=notesOut[notesOut.length-1].e;
