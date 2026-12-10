@@ -802,9 +802,10 @@ function writeSung(S){const F=S.frames.filter(f=>f.b>=-.25);
   F.forEach((f,i)=>{const v=med[i],st=steady[i];
     if(v===null){if(curS){gap++;if(gap>3){segs.push(curS);curS=null;gap=0}}return}gap=0;
     if(!curS){curS={c:v,s:f.b,e:f.b,v:st?[v]:[],all:[v]};return}
-    if(Math.abs(v-curS.c)<.75){curS.e=f.b;curS.all.push(v);if(st){curS.v.push(v);curS.c=mid(curS.v)}curS.cand=null;return}   // same note: center follows what's sung steadily
+    if(Math.abs(v-curS.c)<.75){curS.e=f.b;curS.all.push(v);if(st){curS.v.push(v);curS.c=mid(curS.v)}curS.cand=null;curS.dep=null;return}   // same note: center follows what's sung steadily
+    if(curS.dep==null)curS.dep=f.b;   // where the voice left the old note = where the new one starts
     const cd=curS.cand&&Math.abs(v-curS.cand.c)<.75?curS.cand:(curS.cand={c:v,b:f.b,v:[],all:[]});cd.all.push(v);if(st){cd.v.push(v);cd.c=mid(cd.v)}
-    if(cd.v.length>=4){segs.push(curS);curS={c:cd.c,s:cd.b,e:f.b,v:cd.v,all:cd.all}}else curS.e=f.b});   // a new note needs ~0.1s of steady singing
+    if(cd.v.length>=4){const s0=curS.dep??cd.b;curS.e=Math.min(curS.e,s0);segs.push(curS);curS={c:cd.c,s:s0,e:f.b,v:cd.v,all:cd.all}}else curS.e=f.b});   // a new note needs ~0.1s of steady singing
   if(curS)segs.push(curS);
   let notesOut=segs.filter(g=>g.e-g.s>=.18).map(g=>({m:Math.round(mid(g.v.length>=2?g.v:g.all)),s:Math.max(0,Math.round(g.s/SNAP)*SNAP),e:Math.round((g.e+.1)/SNAP)*SNAP}));
   notesOut=notesOut.filter(n=>n.e>n.s||(n.e=n.s+SNAP));for(let i=0;i+1<notesOut.length;i++)if(notesOut[i].e>notesOut[i+1].s)notesOut[i].e=notesOut[i+1].s;   // no overlaps
