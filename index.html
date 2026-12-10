@@ -758,7 +758,9 @@ function inKey(pc,kc){for(let a=0;a<7;a++){const nat=[0,2,4,5,7,9,11][a],l=a,alt
 // a sounding MIDI note -> how it's written on staff j in bar bi (spelled from the key)
 function headFor(m,j,bi){const kc=keyAt(bi);for(let a=-30;a<60;a++)if(natMidi(a)+keyAltK(a,kc)===m)return fromConcHead({a,alt:keyAltK(a,kc)},j,bi);
   for(let a=-30;a<60;a++)for(const al of[1,-1])if(natMidi(a)+al===m)return fromConcHead({a,alt:al},j,bi);return{p:4}}
-async function startSing(){if(singing)return;stopPlay();let stream;
+let singStarting=false;
+async function startSing(){if(singing||singStarting)return;singStarting=true;try{await startSing2()}finally{singStarting=false}}   // one session at a time (extra taps while the mic opens used to start extra metronomes)
+async function startSing2(){stopPlay();let stream;
   try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(_){}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
   catch(e1){try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
