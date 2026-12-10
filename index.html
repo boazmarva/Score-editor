@@ -743,11 +743,13 @@ iback.addEventListener('click',closeInst);
 // (The microphone only works where the page runs on its own website; inside the Claude app it's blocked.)
 const SNAP=.5;let singing=null;const bMic=document.getElementById('bMic'),singLive=document.getElementById('singLive');
 // pitch of a short piece of sound (autocorrelation, with a clarity check so noise and clicks don't count)
-function pitchOf(buf,sr){const n=buf.length;let rms=0;for(let i=0;i<n;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/n);if(rms<.012)return null;
-  const minL=Math.floor(sr/1100),maxL=Math.min(Math.floor(sr/70),n>>1);let best=-1,bestL=0;const c=new Float32Array(maxL+2);
-  for(let L=minL;L<=maxL+1;L++){let s=0,e1=0,e2=0;for(let i=0;i+L<n;i++){s+=buf[i]*buf[i+L];e1+=buf[i]*buf[i];e2+=buf[i+L]*buf[i+L]}c[L]=s/Math.sqrt(e1*e2+1e-12)}
-  for(let L=minL+1;L<=maxL;L++)if(c[L]>c[L-1]&&c[L]>=c[L+1]&&c[L]>.86){best=c[L];bestL=L;break}   // first clear peak = the period
-  if(!bestL)return null;const a=c[bestL-1],b=c[bestL],d=c[bestL+1],sh=(a-d)/(2*(a-2*b+d)||1),f=sr/(bestL+sh);return{midi:69+12*Math.log2(f/440),rms}}
+function pitchOf(buf,sr){const n=buf.length;let rms=0;for(let i=0;i<n;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/n);if(rms<.01)return null;
+  // YIN: cumulative-mean-normalized difference; first dip under the threshold = the period (avoids octave mistakes)
+  const W=n>>1,minL=Math.floor(sr/1100),maxL=Math.min(Math.floor(sr/65),W-1),d=new Float32Array(maxL+2);let run=0;d[0]=1;
+  for(let L=1;L<=maxL+1;L++){let t=0;for(let i=0;i<W;i++){const x=buf[i]-buf[i+L];t+=x*x}run+=t;d[L]=run?t*L/run:1}
+  let L=0;for(let k=minL;k<=maxL;k++)if(d[k]<.12){while(k+1<=maxL&&d[k+1]<d[k])k++;L=k;break}
+  if(!L){let m=1,mk=0;for(let k=minL;k<=maxL;k++)if(d[k]<m){m=d[k];mk=k}if(m<.25)L=mk;else return null}
+  const a=d[L-1],b=d[L],c=d[L+1],den=a-2*b+c,sh=den?(a-c)/(2*den):0,f=sr/(L+sh);return{midi:69+12*Math.log2(f/440),rms}}
 // nearest note of the key (concert pitch) — so it's always in tune
 function snapToKey(m,kc){let best=null,bd=1e9;for(let x=Math.floor(m)-2;x<=Math.ceil(m)+2;x++){const pc=((x%12)+12)%12;for(let a=-30;a<40;a++){}
     if(inKey(pc,kc)){const dd=Math.abs(x-m);if(dd<bd){bd=dd;best=x}}}return best}
@@ -774,18 +776,19 @@ async function startSing(){if(singing)return;stopPlay();let stream;
 const nameOfMidi=m=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((m%12)+12)%12]+(Math.floor(m/12)-1);
 function stopSing(){const S=singing;if(!S)return;singing=null;clearInterval(S.timer);S.stream.getTracks().forEach(t=>t.stop());try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}try{S.src.disconnect()}catch(_){}
   bMic.classList.remove('rec');singLive.classList.remove('on');writeSung(S)}
-// sung frames -> notes: snap pitch to the key, keep steady stretches, snap starts and ends to eighth notes
-function writeSung(S){const kc=keyAt(S.bar),F=S.frames.filter(f=>f.b>=-.25);
+// sung frames -> notes: nearest semitone, keep steady stretches, snap starts and ends to eighth notes
+function writeSung(S){const F=S.frames.filter(f=>f.b>=-.25);
+  // smooth: median of 5 frames kills one-off jumps (octave slips, consonants)
+  const raw=F.map(f=>f.m),med=raw.map((m,i)=>{if(m===null)return null;const w=raw.slice(Math.max(0,i-2),i+3).filter(x=>x!==null).sort((a,b)=>a-b);return w[w.length>>1]});
   const segs=[];let curS=null,gap=0;
-  F.forEach(f=>{const m=f.m===null?null:snapToKey(f.m,kc);
-    if(m!==null&&curS&&m===curS.m){curS.e=f.b;gap=0;return}
+  F.forEach((f,i)=>{const v=med[i],m=v===null?null:Math.round(v);
+    if(m!==null&&curS&&Math.abs(v-curS.c)<.65){curS.e=f.b;curS.v.push(v);curS.cand=null;gap=0;return}   // still the same note (vibrato allowed)
     if(m===null){if(curS){gap++;if(gap>3){segs.push(curS);curS=null;gap=0}}return}
-    if(curS){if(curS.n>=1)curS.alt=(curS.alt||0)+1;   // a different pitch: wait a moment to be sure it isn't a wobble
-      curS.cand=curS.cand&&curS.cand.m===m?{m,n:curS.cand.n+1,b:curS.cand.b}:{m,n:1,b:f.b};
-      if(curS.cand.n>=3){segs.push(curS);curS={m,s:curS.cand.b,e:f.b,n:1}}else curS.e=f.b;return}
-    curS={m,s:f.b,e:f.b,n:1};gap=0});
+    if(curS){curS.cand=curS.cand&&curS.cand.m===m?{m,n:curS.cand.n+1,b:curS.cand.b,v:[...curS.cand.v,v]}:{m,n:1,b:f.b,v:[v]};
+      if(curS.cand.n>=3){segs.push(curS);curS={c:m,s:curS.cand.b,e:f.b,v:curS.cand.v}}else curS.e=f.b;return}
+    curS={c:m,s:f.b,e:f.b,v:[v]};gap=0});
   if(curS)segs.push(curS);
-  let notesOut=segs.filter(g=>g.e-g.s>=.18).map(g=>({m:g.m,s:Math.max(0,Math.round(g.s/SNAP)*SNAP),e:Math.round((g.e+.1)/SNAP)*SNAP}));
+  let notesOut=segs.filter(g=>g.e-g.s>=.18).map(g=>({m:Math.round(g.v.slice().sort((a,b)=>a-b)[g.v.length>>1]),s:Math.max(0,Math.round(g.s/SNAP)*SNAP),e:Math.round((g.e+.1)/SNAP)*SNAP}));
   notesOut=notesOut.filter(n=>n.e>n.s||(n.e=n.s+SNAP));for(let i=0;i+1<notesOut.length;i++)if(notesOut[i].e>notesOut[i+1].s)notesOut[i].e=notesOut[i+1].s;   // no overlaps
   notesOut=notesOut.filter(n=>n.e-n.s>=SNAP-EPS);
   if(!notesOut.length){ovToast('Didn’t catch any notes — try singing a bit louder');return}
