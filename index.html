@@ -756,9 +756,10 @@ function inKey(pc,kc){for(let a=0;a<7;a++){const nat=[0,2,4,5,7,9,11][a],l=a,alt
 function headFor(m,j,bi){const kc=keyAt(bi);for(let a=-30;a<60;a++)if(natMidi(a)+keyAltK(a,kc)===m)return fromConcHead({a,alt:keyAltK(a,kc)},j,bi);
   for(let a=-30;a<60;a++)for(const al of[1,-1])if(natMidi(a)+al===m)return fromConcHead({a,alt:al},j,bi);return{p:4}}
 async function startSing(){if(singing)return;stopPlay();let stream;
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(_){}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
   catch(e1){try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
-    catch(e){const n=e&&e.name||'';ovToast(!navigator.mediaDevices?'Mic not supported in this browser — try Safari':n==='NotAllowedError'?'Mic blocked — allow it in iPhone Settings → (your browser) → Microphone, and for this site':('Mic error: '+n+' '+(e&&e.message||'')));return}}
+    catch(e){const n=e&&e.name||'';try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}ovToast(!navigator.mediaDevices?'Mic not supported in this browser — try Safari':n==='NotAllowedError'?'Mic blocked — allow it in iPhone Settings → (your browser) → Microphone, and for this site':('Mic error: '+n+' '+(e&&e.message||'')));return}}
   const c=actx();try{await c.resume()}catch(_){}
   const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=2048;src.connect(an);
   const spb=60/TEMPO,bl=BL(),t0=c.currentTime+.15,start=t0+bl*spb,lat=(c.baseLatency||0)+(c.outputLatency||0)*0+.05;   // music starts after one bar of count-in
@@ -771,7 +772,7 @@ async function startSing(){if(singing)return;stopPlay();let stream;
     singLive.textContent=r?nameOfMidi(Math.round(r.midi)):'♪ sing';},30)};
   bMic.classList.add('rec');sched()}
 const nameOfMidi=m=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((m%12)+12)%12]+(Math.floor(m/12)-1);
-function stopSing(){const S=singing;if(!S)return;singing=null;clearInterval(S.timer);S.stream.getTracks().forEach(t=>t.stop());try{S.src.disconnect()}catch(_){}
+function stopSing(){const S=singing;if(!S)return;singing=null;clearInterval(S.timer);S.stream.getTracks().forEach(t=>t.stop());try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}try{S.src.disconnect()}catch(_){}
   bMic.classList.remove('rec');singLive.classList.remove('on');writeSung(S)}
 // sung frames -> notes: snap pitch to the key, keep steady stretches, snap starts and ends to eighth notes
 function writeSung(S){const kc=keyAt(S.bar),F=S.frames.filter(f=>f.b>=-.25);
