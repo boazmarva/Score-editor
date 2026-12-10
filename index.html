@@ -777,60 +777,103 @@ async function startSing2(){stopPlay();let stream;
   const buf=new Float32Array(an.fftSize),frames=[],noise=[];let gate=null;   // the room's noise level is measured during the count-in, so you don't have to sing loud
   singing={stream,src,an,start,spb,rec,chunks,recT0,sr:c.sampleRate,lat,noise,frames,bar:ovOn?Math.min(playFrom.bar,bars.length-1):cur,j:stf,timer:setInterval(()=>{sched();const now=c.currentTime;
     if(now<start){an.getFloatTimeDomainData(buf);noise.push(rmsOf(buf));singLive.textContent='Count-in… '+Math.max(1,Math.floor((now-t0)/spb)+1);singLive.classList.add('on');return}
-    an.getFloatTimeDomainData(buf);if(gate===null){const q=noise.slice().sort((a,b)=>a-b);gate=Math.max(.0012,2.5*(q[q.length>>1]||0))}if(singing)singing.gate=gate;const r=pitchOf(buf,c.sampleRate,gate);frames.push({b:(now-lat-start)/spb,m:r?r.midi:null});
-    singLive.textContent=r?nameOfMidi(Math.round(r.midi)):'♪ sing';},30)};
+    an.getFloatTimeDomainData(buf);if(gate===null){const q=noise.slice().sort((a,b)=>a-b);gate=Math.max(.0012,2.5*(q[q.length>>1]||0))}if(singing)singing.gate=gate;const r=pitchOf(buf,c.sampleRate,gate);frames.push({b:(now-lat-start)/spb,m:r?r.midi:null,r:+rmsOf(buf).toFixed(5)});
+    singLive.textContent=r?nameOfMidi(Math.round(r.midi)):'♪ sing';},15)};
   bMic.classList.add('rec');sched()}
 const nameOfMidi=m=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((m%12)+12)%12]+(Math.floor(m/12)-1);
 function stopSing(){const S=singing;if(!S)return;singing=null;clearInterval(S.timer);S.stream.getTracks().forEach(t=>t.stop());try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}try{S.src.disconnect()}catch(_){}
   bMic.classList.remove('rec');singLive.classList.remove('on');writeSung(S);saveTake(S)}
 // TEMP debugging: package the take (raw audio + what was detected) so it can be sent
 let lastTake=null;const takeBtn=document.createElement('button');takeBtn.className='takebtn';takeBtn.textContent='Send take';document.body.appendChild(takeBtn);
-function saveTake(S){const info={v:1,tempo:TEMPO,spb:S.spb,sr:S.sr,lat:S.lat,recT0:S.recT0,start:S.start,gate:S.gate,noise:S.noise,key:keyAt(S.bar),ts:[TSn,TSd],frames:S.frames.map(f=>[+f.b.toFixed(3),f.m===null?null:+f.m.toFixed(2)]),out:S.out||null,ua:navigator.userAgent};
+function saveTake(S){const info={v:1,tempo:TEMPO,spb:S.spb,sr:S.sr,lat:S.lat,recT0:S.recT0,start:S.start,gate:S.gate,noise:S.noise,key:keyAt(S.bar),ts:[TSn,TSd],frames:S.frames.map(f=>[+f.b.toFixed(3),f.m===null?null:+f.m.toFixed(2),f.r]),out:S.out||null,ua:navigator.userAgent};
   const done=blob=>{const fin=b64=>{lastTake=new File([JSON.stringify({...info,audioType:blob?blob.type:null,audio:b64})],'take.json',{type:'application/json'});takeBtn.classList.add('on');clearTimeout(takeBtn.t);takeBtn.t=setTimeout(()=>takeBtn.classList.remove('on'),20000)};
     if(!blob)return fin(null);const fr=new FileReader();fr.onload=()=>fin(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)};
   if(S.rec&&S.rec.state!=='inactive'){S.rec.onstop=()=>done(new Blob(S.chunks,{type:S.rec.mimeType||'audio/mp4'}));S.rec.stop()}else done(null)}
 takeBtn.addEventListener('click',async()=>{if(!lastTake)return;takeBtn.classList.remove('on');try{if(navigator.canShare&&navigator.canShare({files:[lastTake]})){await navigator.share({files:[lastTake]});return}}catch(_){return}
   const a=document.createElement('a');a.href=URL.createObjectURL(lastTake);a.download='take.json';a.click()});
 // sung frames -> notes: nearest semitone, keep steady stretches, snap starts and ends to eighth notes
-function writeSung(S){const F=S.frames.filter(f=>f.b>=-.25);
-  // smooth: median of 5 frames kills one-off jumps (octave slips, consonants)
+// ===== sung frames -> notes =====
+// 1) note tracking: a hidden-Markov model (like Tony/pYIN) finds the most likely sequence of notes and silences behind the pitch track.
+//    Each 30ms frame is explained by "silence" or "note n"; staying on a note is cheap, changing costs, so wobbles, vibrato and quick slides stay inside notes.
+// 2) repeated notes (C, C): a dip in loudness or a short break inside one note starts a new one.
+// 3) rhythm: each beat picks the grid (quarter, eighths, 16ths or triplets) that fits the sung timing best, preferring the simpler one.
+function sungNotes(F,spb){
   const raw=F.map(f=>f.m),med=raw.map((m,i)=>{if(m===null)return null;const w=raw.slice(Math.max(0,i-2),i+3).filter(x=>x!==null).sort((a,b)=>a-b);return w[w.length>>1]});
-  // a frame is 'steady' when the pitch isn't sliding; slides (scoops into a note, glides between notes) don't decide pitches or start notes
-  const steady=med.map((v,i)=>v!==null&&med[i-1]!=null&&med[i+1]!=null&&Math.abs(med[i+1]-med[i-1])<.3);
-  const mid=a=>{const b=a.slice().sort((x,y)=>x-y);return b[b.length>>1]};
-  // same note: within a little of its center, or still rounding to the same semitone (vibrato). Center = what was sung steadily just now,
-  // so a half-step (even a flat one, like B → a slightly flat C) is a new note
-  const same=(v,c)=>Math.abs(v-c)<.45||(Math.round(v)===Math.round(c)&&Math.abs(v-c)<.75),ctr=a=>mid(a.slice(-8));
-  const segs=[];let curS=null,gap=0;
-  F.forEach((f,i)=>{const v=med[i],st=steady[i];
-    if(v===null){if(curS){gap++;if(gap>3){segs.push(curS);curS=null;gap=0}}return}gap=0;
-    if(!curS){curS={c:v,s:f.b,e:f.b,v:st?[v]:[],all:[v]};return}
-    if(same(v,curS.c)){curS.e=f.b;curS.all.push(v);if(st){curS.v.push(v);curS.c=ctr(curS.v)}curS.cand=null;curS.dep=null;return}   // same note: center follows what's sung steadily
-    if(curS.dep==null)curS.dep=f.b;   // where the voice left the old note = where the new one starts
-    const cd=curS.cand&&same(v,curS.cand.c)?curS.cand:(curS.cand={c:v,b:f.b,v:[],all:[]});cd.all.push(v);if(st){cd.v.push(v);cd.c=ctr(cd.v)}
-    if(cd.v.length>=4){const s0=curS.dep??cd.b;curS.e=Math.min(curS.e,s0);segs.push(curS);curS={c:cd.c,s:s0,e:f.b,v:cd.v,all:cd.all}}else curS.e=f.b});   // a new note needs ~0.1s of steady singing
-  if(curS)segs.push(curS);
-  // short blips (under about an eighth): a wobble away and back joins the note; a slide between two notes or into the first one belongs to the next note
-  {const pit=g=>mid(g.v.length?g.v:g.all),R=Math.round;let ch=true;
-   while(ch){ch=false;for(let k=0;k<segs.length;k++){const g=segs[k];if(g.e-g.s>=.4)continue;
-     const P=k>0&&g.s-segs[k-1].e<.3?segs[k-1]:null,N=k+1<segs.length&&segs[k+1].s-g.e<.3?segs[k+1]:null,pg=pit(g);
-     if(P&&N&&R(pit(P))===R(pit(N))){P.e=N.e;P.v=P.v.concat(N.v);P.all=P.all.concat(N.all);segs.splice(k,2)}
-     else if(P&&N&&(pg-pit(P))*(pg-pit(N))<0){N.s=g.s;segs.splice(k,1)}
-     else if(!P&&N&&Math.abs(pg-pit(N))<=2.5){N.s=g.s;segs.splice(k,1)}
-     else if(P&&!N&&Math.abs(pg-pit(P))<=2.5){P.e=g.e;segs.splice(k,1)}
+  const V=med.filter(v=>v!==null);if(!V.length)return{notes:[],trip:new Set()};
+  const lo=Math.round(Math.min(...V))-1,hi=Math.round(Math.max(...V))+1,K=hi-lo+1,S=K;   // states 0..K-1 = notes lo..hi, S = silence
+  const sig=.35,lnN=d=>Math.log(.9*Math.exp(-d*d/(2*sig*sig))/(sig*2.5066)+.02);
+  const pSw=.008,pSil=.01,stay=Math.log(1-pSw-pSil),toSil=Math.log(pSil),silStay=Math.log(.93),silTo=Math.log(.07/K);
+  const sw=(a,b)=>Math.log(pSw)+(-Math.abs(a-b)/5)-Math.log(2.2);   // small leaps a bit likelier than big ones
+  const em=(v,s)=>v===null?(s===S?Math.log(.85):Math.log(.12)):(s===S?Math.log(.02):lnN(v-(lo+s)));
+  let D=new Float64Array(K+1).map((_,s)=>em(med[0],s)+(s===S?Math.log(.5):Math.log(.5/K)));const back=[];
+  for(let i=1;i<med.length;i++){const N=new Float64Array(K+1),bk=new Int16Array(K+1);
+    let bestN=-1e18,bestNs=0;for(let s=0;s<K;s++)if(D[s]>bestN){bestN=D[s];bestNs=s}
+    for(let s=0;s<=K;s++){let b=-1e18,bs=0;
+      if(s===S){for(let r=0;r<K;r++){const c=D[r]+toSil;if(c>b){b=c;bs=r}}const c=D[S]+silStay;if(c>b){b=c;bs=S}}
+      else{let c=D[s]+stay;if(c>b){b=c;bs=s}c=D[S]+silTo;if(c>b){b=c;bs=S}
+        for(let r=0;r<K;r++)if(r!==s){const c2=D[r]+sw(r,s);if(c2>b){b=c2;bs=r}}}
+      N[s]=b+em(med[i],s);bk[s]=bs}
+    back.push(bk);D=N}
+  let st=0,bv=-1e18;for(let s=0;s<=K;s++)if(D[s]>bv){bv=D[s];st=s}
+  const path=new Int16Array(med.length);path[med.length-1]=st;for(let i=med.length-1;i>0;i--){st=back[i-1][st];path[i-1]=st}
+  // runs of the same note
+  const dt=F.length>1?(F[F.length-1].b-F[0].b)/(F.length-1):.05;let segs=[];
+  for(let i=0;i<path.length;){let j=i;while(j+1<path.length&&path[j+1]===path[i])j++;if(path[i]!==S)segs.push({m:lo+path[i],i0:i,i1:j,s:F[i].b,e:F[j].b+dt});i=j+1}
+  // short blips (under ~0.4 beat) aren't notes: a scoop into a note or a slide between two notes belongs to the next note,
+  // a wobble away and back belongs to the note, a fall-off at the end belongs to the note before
+  {let ch=true;while(ch){ch=false;const steadyT=g=>{let n=0;for(let i=g.i0;i<=g.i1;i++)if(med[i]!==null&&Math.abs(med[i]-g.m)<.3&&med[i-1]!=null&&med[i+1]!=null&&Math.abs(med[i+1]-med[i-1])<.3)n++;return n*dt*spb};   // seconds actually held on the note
+  for(let k=0;k<segs.length;k++){const g=segs[k];if(g.e-g.s>=.4||steadyT(g)>=.07)continue;
+     const P=k>0&&segs[k-1].i1>=g.i0-2?segs[k-1]:null,N=k+1<segs.length&&segs[k+1].i0<=g.i1+2?segs[k+1]:null;
+     if(P&&N&&P.m===N.m){P.i1=N.i1;P.e=N.e;segs.splice(k,2)}
+     else if(P&&N&&(g.m-P.m)*(g.m-N.m)<0){N.i0=g.i0;N.s=g.s;segs.splice(k,1)}
+     else if(N&&Math.abs(g.m-N.m)<=(P?2:3)&&(!P||Math.abs(g.m-N.m)<Math.abs(g.m-P.m))){N.i0=g.i0;N.s=g.s;segs.splice(k,1)}   // scoop into the next note
+     else if(P&&!N&&Math.abs(g.m-P.m)<=4){P.i1=g.i1;P.e=g.e;segs.splice(k,1)}
      else continue;ch=true;break}}}
-  for(let k=segs.length-1;k>0;k--){const a=segs[k-1],b=segs[k];if(b.s-a.e<.3&&Math.round(mid(a.v.length?a.v:a.all))===Math.round(mid(b.v.length?b.v:b.all))){a.e=b.e;a.v=a.v.concat(b.v);a.all=a.all.concat(b.all);segs.splice(k,1)}}   // a split on a wobble: same note, join it back
-  let notesOut=segs.filter(g=>g.e-g.s>=.18).map((g,k,A)=>({m:Math.round(mid(g.v.length>=2?g.v:g.all)),s:Math.max(0,Math.round(g.s/SNAP-(k===0||g.s-A[k-1].e>.3?.2:0))*SNAP),e:Math.round((g.e+.1)/SNAP)*SNAP}));
-  notesOut=notesOut.filter(n=>n.e>n.s||(n.e=n.s+SNAP));for(let i=0;i+1<notesOut.length;i++)if(notesOut[i].e>notesOut[i+1].s)notesOut[i].e=notesOut[i+1].s;   // no overlaps
-  notesOut=notesOut.filter(n=>n.e-n.s>=SNAP-EPS);
+  // a new note starts where the voice left the old one (not where it settled)
+  for(let k=1;k<segs.length;k++){const a=segs[k-1],g=segs[k];if(g.i0-a.i1!==1)continue;let i=g.i0;
+    while(i-1>a.i0&&med[i-1]!==null&&Math.abs(med[i-1]-a.m)>.35&&(med[i-1]-a.m)*(g.m-a.m)>0)i--;
+    if(i<g.i0){g.s=F[i].b;a.e=F[i].b}}
+  // repeated notes: a break (2+ silent frames) or a loudness valley splits a note
+  const hasR=F.some(f=>f.r!=null),out=[];
+  segs.forEach(g=>{let cuts=[];
+    for(let i=g.i0+1;i<g.i1;i++){if(med[i]===null&&med[i+1]===null&&med[i-1]!==null){let j=i;while(j<g.i1&&med[j]===null)j++;cuts.push([i,j]);i=j}}
+    if(hasR){for(let i=g.i0+3;i<g.i1-2;i++){const r=F[i].r||0,pk=Math.max(...F.slice(Math.max(g.i0,i-6),i).map(f=>f.r||0)),nx=Math.max(...F.slice(i+1,Math.min(g.i1+1,i+7)).map(f=>f.r||0));
+      if(pk>0&&r<.45*pk&&nx>.75*pk&&r<=(F[i-1].r||0)&&r<=(F[i+1].r||0)&&!cuts.some(c=>Math.abs(c[0]-i)<4)){cuts.push([i,i+1]);i+=3}}}
+    cuts.sort((a,b)=>a[0]-b[0]);let s=g.s,ii=g.i0;
+    cuts.forEach(([c0,c1])=>{if(F[c0].b-s>=.3&&g.e-F[c1].b>=.3){out.push({m:g.m,s,e:F[c0].b});s=F[Math.min(c1,F.length-1)].b}});
+    out.push({m:g.m,s,e:g.e})});
+  segs=out.filter(g=>g.e-g.s>=.15);
+  // rhythm: notes after silence lean a little earlier (singers come in late)
+  segs.forEach((g,k)=>{g.o=g.s-(k===0||g.s-segs[k-1].e>.3?.15:0)});
+  const GR=[[1,0,0],[2,.6,.3],[4,3,.8],[3,2.5,1]],tau=.14,trip=new Set();
+  if(!segs.length)return{notes:[],trip};
+  const last=Math.ceil(Math.max(...segs.map(g=>g.e)))+1,byBeat={};
+  segs.forEach(g=>{const k=Math.floor(g.o+.125);(byBeat[k]=byBeat[k]||[]).push(g)});
+  const grid={};
+  for(let k=-1;k<=last;k++){const os=byBeat[k];if(!os){grid[k]=2;continue}let best=null;
+    GR.forEach(([n,lam,off])=>{let c=lam,used=new Set();os.forEach(g=>{const j=Math.max(0,Math.min(n,Math.round((g.o-k)*n)));const q=k+j/n;c+=((g.o-q)/tau)**2+(j%n?off:0);if(used.has(j))c+=50;used.add(j);g['q'+n]=q});
+      if(!best||c<best.c)best={c,n}});
+    grid[k]=best.n;os.forEach(g=>{g.q=g['q'+best.n]});if(best.n===3)trip.add(k)}
+  for(let k=1;k<segs.length;k++)if(segs[k].q<=segs[k-1].q+EPS)segs[k].q=segs[k-1].q+1/(grid[Math.floor(segs[k-1].q+EPS)]||2);   // keep order
+  segs.forEach((g,k)=>{const nx=segs[k+1];let e;
+    if(nx&&nx.s-g.e<.4)e=nx.q;   // legato: up to the next note
+    else{const kk=Math.floor(g.e-.01),n=grid[kk]||2;e=Math.round((g.e+.08-kk)*n)/n+kk;if(nx)e=Math.min(e,nx.q)}
+    g.qe=Math.max(e,g.q+1/(grid[Math.floor(g.q+EPS)]||2))});
+  return{notes:segs.map(g=>({m:g.m,s:Math.max(0,g.q),e:g.qe})).filter(n=>n.e>n.s+EPS),trip}}
+function writeSung(S){const F=S.frames.filter(f=>f.b>=-.25);
+  const R=sungNotes(F,S.spb),trip=R.trip;let notesOut=R.notes;
   S.out=notesOut;
   if(!notesOut.length){ovToast('Didn’t catch any notes — try singing a bit louder');return}
   bars[cur]={notes,tups};const j=S.j,total=notesOut[notesOut.length-1].e;
   // beats from the start bar -> (bar, beat); clear what's under the recording, then write (long notes tie over barlines)
   let bi=S.bar,b0=0;const at=B=>{let i=S.bar,o=0;while(B>=o+barLen(i)-EPS){o+=barLen(i);i++;while(i>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}))}return[i,B-o]};
   for(let B=0;B<total-EPS;){const [i,T]=at(B),br=STV()[j].b[i],E=Math.min(barLen(i),T+(total-B));clearIn(br,T,E);B+=E-T}
-  notesOut.forEach(n=>{let B=n.s;while(B<n.e-EPS){const [i,T]=at(B),len=Math.min(n.e-B,barLen(i)-T),h=headFor(n.m,j,i),br=STV()[j].b[i];
+  const cutAt=B=>{let x=Infinity;const k=Math.floor(B+EPS);if(trip.has(k))x=k+1;if(trip.has(k+1)&&B<k+1-EPS)x=Math.min(x,k+1);return x};   // triplet beats: notes can't cross their edges
+  notesOut.forEach(n=>{let B=n.s;while(B<n.e-EPS){const [i,T]=at(B),len=Math.min(n.e-B,barLen(i)-T,cutAt(B)-B),h=headFor(n.m,j,i),br=STV()[j].b[i];
     const o={T,d:len,p:h.p};if(h.alt!==undefined)o.alt=h.alt;if(B+len<n.e-EPS)o.tie=true;br.notes.push(o);br.notes.sort((a,b)=>a.T-b.T);B+=len}});
+  trip.forEach(k=>{if(k<0||k+1>total+EPS)return;const [i,T]=at(k),br=STV()[j].b[i];if(T+1>barLen(i)+EPS)return;
+    for(let x=0;x<3;x++){const t=T+x/3;if(!br.notes.some(m=>m.T<t+EPS&&m.T+m.d>t+EPS))br.notes.push({T:t,d:1/3,rest:true})}
+    br.notes.sort((a,b)=>a.T-b.T);br.tups.push({T,span:1,n:3,unit:1/3,wf:1.5})});
   ({notes,tups}=STV()[stf].b[cur]=STV()[stf].b[cur]);sel=null;rng=null;render();ovToast('Wrote '+notesOut.length+' notes');if(ovOn)openOverview()}
 bMic.addEventListener('click',()=>{if(singing)stopSing();else startSing()});
 function setConcert(v){if(v===CONCERT)return;bars[cur]={notes,tups};parts.forEach(pt=>retunePart(pt,pt.inst,CONCERT,pt.inst,v));CONCERT=v;({notes,tups}=bars[cur]);sel=null;rng=null;render();if(ovOn)openOverview()}
