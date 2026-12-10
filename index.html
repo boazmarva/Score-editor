@@ -142,7 +142,7 @@ body.ovmode #sc{visibility:hidden}
 </head>
 <body>
 <div class="score" id="scoreArea"><div class="itabs" id="itabs"></div><div class="ov" id="ov"></div><button class="keybtn" id="keyBtn" aria-label="Key signature"></button><button class="micbtn" id="bMic" aria-label="Sing"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="singlive" id="singLive"></div><button class="playbtn" id="bPlay" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button><div class="ur"><button id="bUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="bRedo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div><svg id="sc" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"></svg></div>
-<div class="editbar" id="editBar"><button data-e="cut">Cut</button><button data-e="copy">Copy</button><button data-e="paste">Paste</button></div><div class="nextwrap"><div class="nextchip" id="nextChip" aria-label="Next tap writes"></div></div>
+<div class="editbar" id="editBar"><button data-e="cut">Cut</button><button data-e="copy">Copy</button><button data-e="paste">Paste</button><button data-e="del">Delete bars</button></div><div class="nextwrap"><div class="nextchip" id="nextChip" aria-label="Next tap writes"></div></div>
 <div class="pad" id="pad">
   <button class="k" id="kRest" aria-label="Rest" disabled><svg viewBox="0 0 30 40"><text x="15" y="20" text-anchor="middle" font-family="Bravura" font-size="40" fill="currentColor">&#xE4E5;</text></svg></button>
   <button class="k" id="kShort" aria-label="Shorter" disabled><svg viewBox="0 0 30 40"></svg></button>
@@ -614,7 +614,7 @@ function placeEdit(){
   if(OV_BARE)return;const sh=(n,v)=>{editBar.querySelector(`[data-e="${n}"]`).style.display=v?'':'none'};
   const canPaste=!!clip&&(rng||(spMode&&sel&&!tupOf(sel)));if(ovOn)return;   // Paste shows on a blue selection, or right after Copy/Cut on the spot you tap
   if(ovOn||(!rng&&!canPaste)){editBar.classList.remove('on');return}
-  sh('cut',!!rng);sh('copy',!!rng);sh('paste',canPaste);
+  sh('cut',!!rng);sh('copy',!!rng);sh('paste',canPaste);sh('del',false);
   let x0,x1;if(rng){const g=items.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);if(!g.length){editBar.classList.remove('on');return}x0=g[0].x0;x1=g[g.length-1].x1}
   else{const it=items.find(it=>it.n===sel)||items.find(it=>Math.abs(it.T-sel.T)<EPS);if(!it){editBar.classList.remove('on');return}x0=it.x-8;x1=it.x+8}
   const m=sc.getScreenCTM();if(!m)return;const top=Math.min(...items.filter(it=>!rng||(it.T>=rng.T0-EPS&&it.T<rng.T1-EPS)).map(it=>it.rest?0:y(it.p)-36),y(0)-24);
@@ -923,6 +923,7 @@ kTie.addEventListener('click',()=>{if(!sel||sel.rest||rng)return;if(sel.tie)dele
 kDot.addEventListener('click',()=>{if(!rng)armed=true;const f=d=>dotted(d)?d/1.5:d*1.5;if(!sel){if(!rng){lastLen=f(lastLen);keys()}return}if(tupOf(sel))return;const nd=f(sel.d);if(sel.T+nd<=BL()+EPS)resize(sel,nd)});
 kLong.addEventListener('click',()=>{if(!rng)armed=true;if(!sel&&!rng){if(lastLen*2<=Math.min(4,BL())+EPS)lastLen*=2;keys();return}if(sel&&sel.T+sel.d*2<=BL()+EPS)resize(sel,sel.d*2)});
 kRest.addEventListener('click',()=>{
+  if(ovOn&&ovSel){ovEdit('clear');return}   // full score: the rest key clears the selection, like in a bar
   if(rng){const {T0,T1}=rng;notes=notes.filter(m=>m.T+m.d<=T0+EPS||m.T>=T1-EPS);tups=tups.filter(u=>u.T+u.span<=T0+EPS||u.T>=T1-EPS);rng=null;render();return} // kill the range
   armed=true;
   if(sel&&!sel.rest&&sel.ch&&sel.ch.length){const h=selHd.n===sel?selHd.h:0;   // in a chord: remove just the selected note
@@ -1161,14 +1162,27 @@ function drawOvSel(){const svg=document.getElementById('ovsvg');if(!svg)return;c
     o+=`<rect x="${x0}" y="${g.sy+staffY(j)-TT-16}" width="${Math.max(4,x1-x0)}" height="${4*SP+32}" rx="4" fill="#2b6cd6" opacity=".2"/>`}
   const gg=document.createElementNS('http://www.w3.org/2000/svg','g');gg.id='ovsel';gg.setAttribute('pointer-events','none');gg.innerHTML=o;svg.insertBefore(gg,svg.querySelector('rect[data-b]'))}
 function placeOvEdit(){if(!ovOn||!ovSel){editBar.classList.remove('on');return}const r=document.getElementById('ovsel');if(!r||!r.firstChild){editBar.classList.remove('on');return}
-  ['cut','copy'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='');editBar.querySelector('[data-e="paste"]').style.display=clip?'':'none';
+  ['cut','copy'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='');editBar.querySelector('[data-e="paste"]').style.display=clip?'':'none';editBar.querySelector('[data-e="del"]').style.display=ovSel.a.T<EPS&&ovSel.z.T>=barLen(ovSel.z.b)-EPS?'':'none';
   const bb=r.firstChild.getBoundingClientRect(),w=editBar.offsetWidth||180;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,bb.left+bb.width/2))+'px';editBar.style.top=Math.max(60,bb.top-8)+'px';editBar.classList.add('on')}
 const ovToastEl=document.createElement('div');ovToastEl.className='ovtoast';document.body.appendChild(ovToastEl);let ovToastT=0;
 function ovToast(t){ovToastEl.textContent=t;ovToastEl.classList.add('on');clearTimeout(ovToastT);ovToastT=setTimeout(()=>ovToastEl.classList.remove('on'),2600)}
+// remove bars A..Z from every instrument (signatures and barlines after them move along)
+function delBars(A,Z){bars[cur]={notes,tups};const n=Z-A+1;if(n>=bars.length){STV().forEach(t=>{t.b.length=0;t.b.push({notes:[],tups:[]})});sig=sig[0]?{0:sig[0]}:{};blines={};breaks=null;pickup=0}
+  else{const lastSig=Object.keys(sig).map(Number).filter(k=>k<=Z).sort((a,b)=>a-b).pop();const ns={};
+    Object.keys(sig).map(Number).forEach(k=>{if(k<A)ns[k]=sig[k];else if(k>Z)ns[k-n]=sig[k]});
+    if(lastSig!==undefined&&lastSig>=A&&ns[A]===undefined)ns[A]=sig[lastSig];sig=ns;   // a change of key/time inside what's deleted carries on
+    const nb={};Object.keys(blines).map(Number).forEach(k=>{if(k<A)nb[k]=blines[k];else if(k>Z)nb[k-n]=blines[k]});blines=nb;
+    breaks=breaks&&breaks.filter(x=>x<=A||x>Z+1).map(x=>x>Z?x-n:x).filter(x=>x>0&&x<bars.length-n);
+    if(A===0&&pickup)pickup=0;STV().forEach(t=>t.b.splice(A,n))}
+  cur=Math.min(cur>Z?cur-n:cur>=A?A:cur,bars.length-1);({notes,tups}=bars[cur]);sel=null;rng=null;ovSel=null;ovPaste=false;
+  if(playFrom.bar>=A)playFrom={bar:Math.min(playFrom.bar>Z?playFrom.bar-n:A,bars.length-1),beat:0};
+  editBar.classList.remove('on');openOverview()}
 function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
+  if(k==='del'){delBars(a.b,z.b);return}
   const segs=[];for(let b=a.b;b<=z.b;b++)segs.push([b,b===a.b?a.T:0,b===z.b?z.T:barLen(b)]);
   if(k==='copy'||k==='cut')clip={segs:segs.map(([b,T0,T1])=>grab(j,b,T0,T1))};
-  if(k==='cut'){segs.forEach(([b,T0,T1])=>clearIn(barOf(j,b),T0,T1));ovSel=null}
+  if(k==='cut'||k==='clear'){segs.forEach(([b,T0,T1])=>clearIn(barOf(j,b),T0,T1));ovSel=null}
+  if(k==='clear'){({notes,tups}=bars[cur]);ovPaste=false;openOverview();return}
   if(k==='paste'&&clip){let e=null;clip.segs.forEach((sg,n)=>{const r=put(sg,j,a.b+n,n?0:a.T);e={b:a.b+n,T:r.Z}});ovSel={j,a,z:e}}
   ({notes,tups}=bars[cur]);if(k==='copy'||k==='cut'){ovPaste=true;ovToast('Tap where it should go, then Paste')}else ovPaste=false;if(k==='copy'){ovSel=null;drawOvSel();editBar.classList.remove('on');return}
   openOverview()}
