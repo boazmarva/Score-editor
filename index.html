@@ -137,7 +137,7 @@ body.ovmode #sc{visibility:hidden}
 .isheet small{display:block;font-size:13px;color:#8e8e93}
 .iback{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s}
 .iback.on{opacity:1;pointer-events:auto}
-.takebtn{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);z-index:60;display:none;border:0;border-radius:18px;padding:8px 16px;background:#1a73e8;color:#fff;font:600 14px -apple-system,system-ui}.takebtn.on{display:block}
+.takebtn{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 66px);z-index:60;display:none;border:0;border-radius:14px;padding:5px 10px;opacity:.85;background:#1a73e8;color:#fff;font:600 12px -apple-system,system-ui}.takebtn.on{display:block}
 </style>
 </head>
 <body>
@@ -760,7 +760,7 @@ function inKey(pc,kc){for(let a=0;a<7;a++){const nat=[0,2,4,5,7,9,11][a],l=a,alt
 function headFor(m,j,bi){const kc=keyAt(bi);for(let a=-30;a<60;a++)if(natMidi(a)+keyAltK(a,kc)===m)return fromConcHead({a,alt:keyAltK(a,kc)},j,bi);
   for(let a=-30;a<60;a++)for(const al of[1,-1])if(natMidi(a)+al===m)return fromConcHead({a,alt:al},j,bi);return{p:4}}
 let singStarting=false;
-async function startSing(){if(singing||singStarting)return;singStarting=true;try{await startSing2()}finally{singStarting=false}}   // one session at a time (extra taps while the mic opens used to start extra metronomes)
+async function startSing(){if(singing||singStarting)return;takeBtn.classList.remove('on');lastTake=null;singStarting=true;try{await startSing2()}finally{singStarting=false}}   // one session at a time (extra taps while the mic opens used to start extra metronomes)
 async function startSing2(){stopPlay();let stream;
   try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(_){}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
