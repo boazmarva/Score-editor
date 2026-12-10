@@ -137,6 +137,7 @@ body.ovmode #sc{visibility:hidden}
 .isheet small{display:block;font-size:13px;color:#8e8e93}
 .iback{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s}
 .iback.on{opacity:1;pointer-events:auto}
+.takebtn{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);z-index:60;display:none;border:0;border-radius:18px;padding:8px 16px;background:#1a73e8;color:#fff;font:600 14px -apple-system,system-ui}.takebtn.on{display:block}
 </style>
 </head>
 <body>
@@ -766,19 +767,28 @@ async function startSing2(){stopPlay();let stream;
   catch(e1){try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
     catch(e){const n=e&&e.name||'';try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}ovToast(!navigator.mediaDevices?'Mic not supported in this browser — try Safari':n==='NotAllowedError'?'Mic blocked — allow it in iPhone Settings → (your browser) → Microphone, and for this site':('Mic error: '+n+' '+(e&&e.message||'')));return}}
   const c=actx();try{await c.resume()}catch(_){}
+  let rec=null;const chunks=[];try{rec=new MediaRecorder(stream);rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.start()}catch(_){rec=null}const recT0=c.currentTime;   // TEMP: raw take for debugging
   const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=2048;src.connect(an);
   const spb=60/TEMPO,bl=BL(),t0=c.currentTime+.15,start=t0+bl*spb,lat=(c.baseLatency||0)+(c.outputLatency||0)*0+.05;   // music starts after one bar of count-in
   const click=(t,acc)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:1320;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.5:.3,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.06)};
   let nb=0;const sched=()=>{while(t0+nb*spb<c.currentTime+.3){const k=nb%Math.max(1,Math.round(TSn*4/TSd/(TSd===8&&TSn%3===0?1.5:1)));click(t0+nb*spb,nb%TSn===0);nb++}};   // metronome, a click on every beat, louder on the first
   const buf=new Float32Array(an.fftSize),frames=[],noise=[];let gate=null;   // the room's noise level is measured during the count-in, so you don't have to sing loud
-  singing={stream,src,an,start,spb,frames,bar:ovOn?Math.min(playFrom.bar,bars.length-1):cur,j:stf,timer:setInterval(()=>{sched();const now=c.currentTime;
+  singing={stream,src,an,start,spb,rec,chunks,recT0,sr:c.sampleRate,lat,noise,frames,bar:ovOn?Math.min(playFrom.bar,bars.length-1):cur,j:stf,timer:setInterval(()=>{sched();const now=c.currentTime;
     if(now<start){an.getFloatTimeDomainData(buf);noise.push(rmsOf(buf));singLive.textContent='Count-in… '+Math.max(1,Math.floor((now-t0)/spb)+1);singLive.classList.add('on');return}
-    an.getFloatTimeDomainData(buf);if(gate===null){const q=noise.slice().sort((a,b)=>a-b);gate=Math.max(.0012,2.5*(q[q.length>>1]||0))}const r=pitchOf(buf,c.sampleRate,gate);frames.push({b:(now-lat-start)/spb,m:r?r.midi:null});
+    an.getFloatTimeDomainData(buf);if(gate===null){const q=noise.slice().sort((a,b)=>a-b);gate=Math.max(.0012,2.5*(q[q.length>>1]||0))}if(singing)singing.gate=gate;const r=pitchOf(buf,c.sampleRate,gate);frames.push({b:(now-lat-start)/spb,m:r?r.midi:null});
     singLive.textContent=r?nameOfMidi(Math.round(r.midi)):'♪ sing';},30)};
   bMic.classList.add('rec');sched()}
 const nameOfMidi=m=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((m%12)+12)%12]+(Math.floor(m/12)-1);
 function stopSing(){const S=singing;if(!S)return;singing=null;clearInterval(S.timer);S.stream.getTracks().forEach(t=>t.stop());try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}try{S.src.disconnect()}catch(_){}
-  bMic.classList.remove('rec');singLive.classList.remove('on');writeSung(S)}
+  bMic.classList.remove('rec');singLive.classList.remove('on');writeSung(S);saveTake(S)}
+// TEMP debugging: package the take (raw audio + what was detected) so it can be sent
+let lastTake=null;const takeBtn=document.createElement('button');takeBtn.className='takebtn';takeBtn.textContent='Send take';document.body.appendChild(takeBtn);
+function saveTake(S){const info={v:1,tempo:TEMPO,spb:S.spb,sr:S.sr,lat:S.lat,recT0:S.recT0,start:S.start,gate:S.gate,noise:S.noise,key:keyAt(S.bar),ts:[TSn,TSd],frames:S.frames.map(f=>[+f.b.toFixed(3),f.m===null?null:+f.m.toFixed(2)]),out:S.out||null,ua:navigator.userAgent};
+  const done=blob=>{const fin=b64=>{lastTake=new File([JSON.stringify({...info,audioType:blob?blob.type:null,audio:b64})],'take.json',{type:'application/json'});takeBtn.classList.add('on')};
+    if(!blob)return fin(null);const fr=new FileReader();fr.onload=()=>fin(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)};
+  if(S.rec&&S.rec.state!=='inactive'){S.rec.onstop=()=>done(new Blob(S.chunks,{type:S.rec.mimeType||'audio/mp4'}));S.rec.stop()}else done(null)}
+takeBtn.addEventListener('click',async()=>{if(!lastTake)return;try{if(navigator.canShare&&navigator.canShare({files:[lastTake]})){await navigator.share({files:[lastTake]});return}}catch(_){return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(lastTake);a.download='take.json';a.click()});
 // sung frames -> notes: nearest semitone, keep steady stretches, snap starts and ends to eighth notes
 function writeSung(S){const F=S.frames.filter(f=>f.b>=-.25);
   // smooth: median of 5 frames kills one-off jumps (octave slips, consonants)
@@ -794,6 +804,7 @@ function writeSung(S){const F=S.frames.filter(f=>f.b>=-.25);
   let notesOut=segs.filter(g=>g.e-g.s>=.18).map(g=>({m:Math.round(g.v.slice().sort((a,b)=>a-b)[g.v.length>>1]),s:Math.max(0,Math.round(g.s/SNAP)*SNAP),e:Math.round((g.e+.1)/SNAP)*SNAP}));
   notesOut=notesOut.filter(n=>n.e>n.s||(n.e=n.s+SNAP));for(let i=0;i+1<notesOut.length;i++)if(notesOut[i].e>notesOut[i+1].s)notesOut[i].e=notesOut[i+1].s;   // no overlaps
   notesOut=notesOut.filter(n=>n.e-n.s>=SNAP-EPS);
+  S.out=notesOut;
   if(!notesOut.length){ovToast('Didn’t catch any notes — try singing a bit louder');return}
   bars[cur]={notes,tups};const j=S.j,total=notesOut[notesOut.length-1].e;
   // beats from the start bar -> (bar, beat); clear what's under the recording, then write (long notes tie over barlines)
