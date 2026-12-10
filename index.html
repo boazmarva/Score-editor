@@ -768,7 +768,9 @@ async function startSing2(){stopPlay();let stream;
     catch(e){const n=e&&e.name||'';try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}ovToast(!navigator.mediaDevices?'Mic not supported in this browser — try Safari':n==='NotAllowedError'?'Mic blocked — allow it in iPhone Settings → (your browser) → Microphone, and for this site':('Mic error: '+n+' '+(e&&e.message||'')));return}}
   const c=actx();try{await c.resume()}catch(_){}
   let rec=null;const chunks=[];try{rec=new MediaRecorder(stream);rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.start()}catch(_){rec=null}const recT0=c.currentTime;   // TEMP: raw take for debugging
-  const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=2048;src.connect(an);
+  const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=2048;
+  // the metronome is pure tones at known pitches (1320 / 1760 Hz): filter exactly those out of what the pitch detector hears, keep the voice
+  let node=src;[1320,1760,2640,3520].forEach(f=>{const q=c.createBiquadFilter();q.type='notch';q.frequency.value=f;q.Q.value=6;node.connect(q);node=q});node.connect(an);
   const spb=60/TEMPO,bl=BL(),t0=c.currentTime+.15,start=t0+bl*spb,lat=(c.baseLatency||0)+(c.outputLatency||0)*0+.05;   // music starts after one bar of count-in
   const click=(t,acc)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:1320;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.5:.3,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.06)};
   let nb=0;const sched=()=>{while(t0+nb*spb<c.currentTime+.3){const k=nb%Math.max(1,Math.round(TSn*4/TSd/(TSd===8&&TSn%3===0?1.5:1)));click(t0+nb*spb,nb%TSn===0);nb++}};   // metronome, a click on every beat, louder on the first
