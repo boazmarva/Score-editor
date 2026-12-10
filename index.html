@@ -669,7 +669,7 @@ function keys(){
   kUp.disabled=kDown.disabled=!sel||!!sel.rest||!!rng;     // arrows move the selected note one line/space
   // in rests (next tap writes a rest, or a rest is selected) the rest key turns into a note: tap it to go back to notes
   // one key for note/rest: it shows what tapping it switches to (the blue icon shows what you're writing now)
-  {const toNote=!rng&&(sel?!!sel.rest:armed&&arm.rest),showNote=rng?false:(sel?!!sel.rest:!armed||arm.rest);
+  {const toNote=!rng&&(sel?!!sel.rest:armed&&arm.rest),showNote=rng?false:(sel?!!sel.rest:armed&&arm.rest);
    kRest.firstChild.innerHTML=showNote?icon0(1):REST_KEY;kRest.setAttribute('aria-label',showNote?'Notes':'Rests')}
   kRest.classList.remove('on');
   // the blue icon above the keypad: exactly what your next tap will write
@@ -784,10 +784,10 @@ function stopSing(){const S=singing;if(!S)return;singing=null;clearInterval(S.ti
 // TEMP debugging: package the take (raw audio + what was detected) so it can be sent
 let lastTake=null;const takeBtn=document.createElement('button');takeBtn.className='takebtn';takeBtn.textContent='Send take';document.body.appendChild(takeBtn);
 function saveTake(S){const info={v:1,tempo:TEMPO,spb:S.spb,sr:S.sr,lat:S.lat,recT0:S.recT0,start:S.start,gate:S.gate,noise:S.noise,key:keyAt(S.bar),ts:[TSn,TSd],frames:S.frames.map(f=>[+f.b.toFixed(3),f.m===null?null:+f.m.toFixed(2)]),out:S.out||null,ua:navigator.userAgent};
-  const done=blob=>{const fin=b64=>{lastTake=new File([JSON.stringify({...info,audioType:blob?blob.type:null,audio:b64})],'take.json',{type:'application/json'});takeBtn.classList.add('on')};
+  const done=blob=>{const fin=b64=>{lastTake=new File([JSON.stringify({...info,audioType:blob?blob.type:null,audio:b64})],'take.json',{type:'application/json'});takeBtn.classList.add('on');clearTimeout(takeBtn.t);takeBtn.t=setTimeout(()=>takeBtn.classList.remove('on'),20000)};
     if(!blob)return fin(null);const fr=new FileReader();fr.onload=()=>fin(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)};
   if(S.rec&&S.rec.state!=='inactive'){S.rec.onstop=()=>done(new Blob(S.chunks,{type:S.rec.mimeType||'audio/mp4'}));S.rec.stop()}else done(null)}
-takeBtn.addEventListener('click',async()=>{if(!lastTake)return;try{if(navigator.canShare&&navigator.canShare({files:[lastTake]})){await navigator.share({files:[lastTake]});return}}catch(_){return}
+takeBtn.addEventListener('click',async()=>{if(!lastTake)return;takeBtn.classList.remove('on');try{if(navigator.canShare&&navigator.canShare({files:[lastTake]})){await navigator.share({files:[lastTake]});return}}catch(_){return}
   const a=document.createElement('a');a.href=URL.createObjectURL(lastTake);a.download='take.json';a.click()});
 // sung frames -> notes: nearest semitone, keep steady stretches, snap starts and ends to eighth notes
 function writeSung(S){const F=S.frames.filter(f=>f.b>=-.25);
