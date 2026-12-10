@@ -771,7 +771,7 @@ async function startSing2(){stopPlay();let stream;
   const click=(t,acc)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:1320;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.5:.3,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.06)};
   let nb=0;const sched=()=>{while(t0+nb*spb<c.currentTime+.3){const k=nb%Math.max(1,Math.round(TSn*4/TSd/(TSd===8&&TSn%3===0?1.5:1)));click(t0+nb*spb,nb%TSn===0);nb++}};   // metronome, a click on every beat, louder on the first
   const buf=new Float32Array(an.fftSize),frames=[],noise=[];let gate=null;   // the room's noise level is measured during the count-in, so you don't have to sing loud
-  singing={stream,src,an,start,spb,frames,bar:cur,j:stf,timer:setInterval(()=>{sched();const now=c.currentTime;
+  singing={stream,src,an,start,spb,frames,bar:ovOn?Math.min(playFrom.bar,bars.length-1):cur,j:stf,timer:setInterval(()=>{sched();const now=c.currentTime;
     if(now<start){an.getFloatTimeDomainData(buf);noise.push(rmsOf(buf));singLive.textContent='Count-in… '+Math.max(1,Math.floor((now-t0)/spb)+1);singLive.classList.add('on');return}
     an.getFloatTimeDomainData(buf);if(gate===null){const q=noise.slice().sort((a,b)=>a-b);gate=Math.max(.0012,2.5*(q[q.length>>1]||0))}const r=pitchOf(buf,c.sampleRate,gate);frames.push({b:(now-lat-start)/spb,m:r?r.midi:null});
     singLive.textContent=r?nameOfMidi(Math.round(r.midi)):'♪ sing';},30)};
