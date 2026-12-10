@@ -821,8 +821,8 @@ function sungNotes(F,spb){
   for(let i=0;i<path.length;){let j=i;while(j+1<path.length&&path[j+1]===path[i])j++;if(path[i]!==S)segs.push({m:lo+path[i],i0:i,i1:j,s:F[i].b,e:F[j].b+dt});i=j+1}
   // short blips (under ~0.4 beat) aren't notes: a scoop into a note or a slide between two notes belongs to the next note,
   // a wobble away and back belongs to the note, a fall-off at the end belongs to the note before
-  {let ch=true;while(ch){ch=false;const steadyT=g=>{let n=0;for(let i=g.i0;i<=g.i1;i++)if(med[i]!==null&&Math.abs(med[i]-g.m)<.3&&med[i-1]!=null&&med[i+1]!=null&&Math.abs(med[i+1]-med[i-1])<.3)n++;return n*dt*spb};   // seconds actually held on the note
-  for(let k=0;k<segs.length;k++){const g=segs[k];if(g.e-g.s>=.4||steadyT(g)>=.07)continue;
+  {let ch=true;while(ch){ch=false;const steadyT=g=>{let n=0;for(let i=g.i0;i<=g.i1;i++)if(med[i]!==null&&Math.abs(med[i]-g.m)<.5&&med[i-1]!=null&&med[i+1]!=null&&Math.abs(med[i+1]-med[i-1])<.3)n++;return n*dt*spb};   // seconds actually held on the note
+  for(let k=0;k<segs.length;k++){const g=segs[k];if(g.e-g.s>=.4||steadyT(g)>=.05)continue;
      const P=k>0&&segs[k-1].i1>=g.i0-2?segs[k-1]:null,N=k+1<segs.length&&segs[k+1].i0<=g.i1+2?segs[k+1]:null;
      if(P&&N&&P.m===N.m){P.i1=N.i1;P.e=N.e;segs.splice(k,2)}
      else if(P&&N&&(g.m-P.m)*(g.m-N.m)<0){N.i0=g.i0;N.s=g.s;segs.splice(k,1)}
