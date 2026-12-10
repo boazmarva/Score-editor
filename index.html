@@ -743,12 +743,13 @@ iback.addEventListener('click',closeInst);
 // (The microphone only works where the page runs on its own website; inside the Claude app it's blocked.)
 const SNAP=.5;let singing=null;const bMic=document.getElementById('bMic'),singLive=document.getElementById('singLive');
 // pitch of a short piece of sound (autocorrelation, with a clarity check so noise and clicks don't count)
-function pitchOf(buf,sr){const n=buf.length;let rms=0;for(let i=0;i<n;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/n);if(rms<.01)return null;
+const rmsOf=b=>{let r=0;for(let i=0;i<b.length;i++)r+=b[i]*b[i];return Math.sqrt(r/b.length)};
+function pitchOf(buf,sr,gate=.003){const n=buf.length,rms=rmsOf(buf);if(rms<gate)return null;
   // YIN: cumulative-mean-normalized difference; first dip under the threshold = the period (avoids octave mistakes)
   const W=n>>1,minL=Math.floor(sr/1100),maxL=Math.min(Math.floor(sr/65),W-1),d=new Float32Array(maxL+2);let run=0;d[0]=1;
   for(let L=1;L<=maxL+1;L++){let t=0;for(let i=0;i<W;i++){const x=buf[i]-buf[i+L];t+=x*x}run+=t;d[L]=run?t*L/run:1}
-  let L=0;for(let k=minL;k<=maxL;k++)if(d[k]<.12){while(k+1<=maxL&&d[k+1]<d[k])k++;L=k;break}
-  if(!L){let m=1,mk=0;for(let k=minL;k<=maxL;k++)if(d[k]<m){m=d[k];mk=k}if(m<.25)L=mk;else return null}
+  let L=0;for(let k=minL;k<=maxL;k++)if(d[k]<.15){while(k+1<=maxL&&d[k+1]<d[k])k++;L=k;break}
+  if(!L){let m=1,mk=0;for(let k=minL;k<=maxL;k++)if(d[k]<m){m=d[k];mk=k}if(m<.3)L=mk;else return null}
   const a=d[L-1],b=d[L],c=d[L+1],den=a-2*b+c,sh=den?(a-c)/(2*den):0,f=sr/(L+sh);return{midi:69+12*Math.log2(f/440),rms}}
 // nearest note of the key (concert pitch) — so it's always in tune
 function snapToKey(m,kc){let best=null,bd=1e9;for(let x=Math.floor(m)-2;x<=Math.ceil(m)+2;x++){const pc=((x%12)+12)%12;for(let a=-30;a<40;a++){}
@@ -767,10 +768,10 @@ async function startSing(){if(singing)return;stopPlay();let stream;
   const spb=60/TEMPO,bl=BL(),t0=c.currentTime+.15,start=t0+bl*spb,lat=(c.baseLatency||0)+(c.outputLatency||0)*0+.05;   // music starts after one bar of count-in
   const click=(t,acc)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:1320;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.5:.3,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.06)};
   let nb=0;const sched=()=>{while(t0+nb*spb<c.currentTime+.3){const k=nb%Math.max(1,Math.round(TSn*4/TSd/(TSd===8&&TSn%3===0?1.5:1)));click(t0+nb*spb,nb%TSn===0);nb++}};   // metronome, a click on every beat, louder on the first
-  const buf=new Float32Array(an.fftSize),frames=[];
+  const buf=new Float32Array(an.fftSize),frames=[],noise=[];let gate=null;   // the room's noise level is measured during the count-in, so you don't have to sing loud
   singing={stream,src,an,start,spb,frames,bar:cur,j:stf,timer:setInterval(()=>{sched();const now=c.currentTime;
-    if(now<start){singLive.textContent='Count-in… '+Math.max(1,Math.floor((now-t0)/spb)+1);singLive.classList.add('on');return}
-    an.getFloatTimeDomainData(buf);const r=pitchOf(buf,c.sampleRate);frames.push({b:(now-lat-start)/spb,m:r?r.midi:null});
+    if(now<start){an.getFloatTimeDomainData(buf);noise.push(rmsOf(buf));singLive.textContent='Count-in… '+Math.max(1,Math.floor((now-t0)/spb)+1);singLive.classList.add('on');return}
+    an.getFloatTimeDomainData(buf);if(gate===null){const q=noise.slice().sort((a,b)=>a-b);gate=Math.max(.0012,2.5*(q[q.length>>1]||0))}const r=pitchOf(buf,c.sampleRate,gate);frames.push({b:(now-lat-start)/spb,m:r?r.midi:null});
     singLive.textContent=r?nameOfMidi(Math.round(r.midi)):'♪ sing';},30)};
   bMic.classList.add('rec');sched()}
 const nameOfMidi=m=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((m%12)+12)%12]+(Math.floor(m/12)-1);
