@@ -1123,12 +1123,12 @@ const pmenu=document.createElement('div');pmenu.className='tmenu pmenu';document
  ['pointerdown','pointermove','pointerup','touchstart','touchmove','click'].forEach(t=>mback.addEventListener(t,e=>{e.preventDefault();e.stopPropagation();if(t==='pointerdown')ms().forEach(m=>m.classList.remove('open'))},{passive:false}))}
 function drawPmenu(){pmenu.innerHTML=`<div class="kh">Playback</div>
   <div class="prow"><span class="pl">♩ =</span><button data-t="-5">−</button><b>${TEMPO}</b><button data-t="5">+</button></div>
-  <input type="range" min="40" max="240" step="1" value="${TEMPO}" aria-label="Tempo">
+  <input type="range" min="1" max="500" step="1" value="${TEMPO}" aria-label="Tempo">
   <div class="pseg"><button data-s="0" class="${SWING?'':'on'}">Straight</button><button data-s="1" class="${SWING?'on':''}">Swing</button></div>`;
   pmenu.querySelector('input').oninput=e=>{TEMPO=+e.target.value;pmenu.querySelector('b').textContent=TEMPO}}
 function openPmenu(){drawPmenu();const r=document.getElementById('bPlay').getBoundingClientRect();pmenu.style.left='50%';pmenu.style.marginLeft='-130px';pmenu.style.width='260px';pmenu.style.bottom='auto';pmenu.style.top=(r.bottom+10)+'px';pmenu.style.transformOrigin='50% 0';pmenu.classList.add('open')}
 pmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.t){TEMPO=Math.max(40,Math.min(240,TEMPO+ +b.dataset.t));drawPmenu()}
+  if(b.dataset.t){TEMPO=Math.max(1,Math.min(500,TEMPO+ +b.dataset.t));drawPmenu()}
   if(b.dataset.s!==undefined){SWING=b.dataset.s==='1';drawPmenu()}
   if(playing)startPlay()});
 document.addEventListener('pointerdown',e=>{if(pmenu.classList.contains('open')&&!pmenu.contains(e.target)&&!e.target.closest('#bPlay'))pmenu.classList.remove('open')},true);
@@ -1480,7 +1480,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797009265';
+const APPV='1797009459';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
