@@ -819,7 +819,7 @@ takeBtn.addEventListener('click',async()=>{if(!lastTake)return;takeBtn.classList
 //    Each 30ms frame is explained by "silence" or "note n"; staying on a note is cheap, changing costs, so wobbles, vibrato and quick slides stay inside notes.
 // 2) repeated notes (C, C): a dip in loudness or a short break inside one note starts a new one.
 // 3) rhythm: each beat picks the grid (quarter, eighths, 16ths or triplets) that fits the sung timing best, preferring the simpler one.
-function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0,extra=[]){
+function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0,extra=[],useScale=false){
   // octave slips: plucked strings (and some voices) briefly read 1-2 octaves (or an octave+fifth) too low at the pluck and as the note dies.
   // A reading far below the notes around it is moved up by the slip that brings it back in line.
   const raw=F.map(f=>f.m),fixd=new Uint8Array(F.length);{const r0=raw.slice();for(let i=0;i<r0.length;i++){const v=r0[i];if(v===null)continue;
@@ -914,11 +914,27 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0,extra=[]){
   if(hasR0){const pk=g=>{let m=0;F.forEach(f=>{if(f.b>=g.s-1e-9&&f.b<g.e)m=Math.max(m,f.r||0)});return m};
     segs=segs.filter((g,k)=>{const P=segs[k-1],N=segs[k+1],far=x=>!x||Math.abs(x.m-g.m)>12;let nf2=0,nv=0;F.forEach((f,i)=>{if(f.b>=g.s-1e-9&&f.b<g.e&&f.m!=null){nv++;if(fixd[i])nf2++}});if(!(far(P)&&far(N))&&!(nv&&nf2>.5*nv&&(!N||N.s-g.e>1)))return true;   // far from its neighbours, or heard only as a slipped reading
     const ref=Math.max(P?pk(P):0,N?pk(N):0);return !(ref&&pk(g)<.5*ref)})}
+  const ctrOf=g=>{const v=[];F.forEach((f,i)=>{if(f.b>=g.s-1e-9&&f.b<g.e&&med[i]!==null)v.push(med[i])});if(!v.length)return g.m;v.sort((a,b)=>a-b);return v[v.length>>1]};
+  const pickT=(s0,e0)=>{let i0=F.findIndex(f=>f.b>=s0),i1=i0;while(i1+1<F.length&&F[i1+1].b<e0)i1++;return i0<0?null:pick(i0,i1)};
+  // notes sung straight into each other (no break, no new syllable): where the AI model clearly heard a new note start, split there
+  if(extra.length)for(let k=0;k<segs.length;k++){const g=segs[k];if(g.e-g.s>.8)continue;const xs=extra.filter(x=>x.a>=.45&&x.s>g.s+.15&&x.s<g.e-.15).sort((a,b)=>a.s-b.s);
+    for(const x of xs){const p1=pickT(g.s,x.s),p2=pickT(x.s,g.e);if(p1==null||p2==null||Math.abs(p1-p2)<1)continue;
+      const h={m:p2,s:x.s,e:g.e,att:1};g.e=x.s;g.m=p1;segs.splice(k+1,0,h);break}}
   // notes the AI model heard where this engine heard nothing (soft plucks): add them, never touching notes already found
   if(extra.length){const ms=segs.map(g=>g.m),lo2=ms.length?Math.min(...ms)-5:0,hi2=ms.length?Math.max(...ms)+5:200,add=[];
     extra.filter(x=>x.a>=.4&&x.e-x.s>=.1&&x.m>=lo2&&x.m<=hi2).sort((a,b)=>a.s-b.s).forEach(x=>{
       if(segs.some(g=>x.s>=g.s-.12&&x.s<=g.e)||add.some(y=>Math.abs(y.s-x.s)<.15))return;add.push({m:x.m,s:x.s,e:x.e,att:1,ai:1})});
     if(add.length){segs=segs.concat(add).sort((a,b)=>a.s-b.s);for(let k=0;k+1<segs.length;k++)if(segs[k].e>segs[k+1].s)segs[k].e=Math.max(segs[k].s+.05,segs[k+1].s)}}
+  // quick step-by-step runs in the chosen key: a listener hears consecutive notes of the scale, even when the singing drifts a little flat/sharp.
+  // Anchor on the most in-tune note of the run and name the others by stepping through the scale.
+  if(useScale){const deg=m=>{for(let d=0;d<=2;d++){if(inKey(m-d)&&d===0)return m}return m};const scaleUp=m=>{let x=m+1;while(!inKey(x))x++;return x},scaleDn=m=>{let x=m-1;while(!inKey(x))x--;return x};
+    const C=segs.map(ctrOf);let k=0;
+    while(k<segs.length){let j=k;
+      while(j+1<segs.length&&segs[j+1].s-segs[j].e<.2&&segs[j].e-segs[j].s<=.6&&segs[j+1].e-segs[j+1].s<=.6){const st=C[j+1]-C[j],pst=j>k?C[j]-C[j-1]:st;if(Math.abs(st)<.5||Math.abs(st)>2.6||Math.sign(st)!==Math.sign(pst))break;j++}
+      if(j-k>=3){let ai=k,bd=9;for(let i=k;i<=j;i++){let n=Math.round(C[i]);let best=null;for(const c of[n-1,n,n+1])if(inKey(c)&&(best===null||Math.abs(c-C[i])<Math.abs(best-C[i])))best=c;const dv=best===null?9:Math.abs(best-C[i]);if(dv<bd){bd=dv;ai=i}}
+        let an=Math.round(C[ai]);{let best=null;for(const c of[an-1,an,an+1])if(inKey(c)&&(best===null||Math.abs(c-C[ai])<Math.abs(best-C[ai])))best=c;an=best??an}
+        const up=C[j]>C[k],P=new Array(j-k+1);P[ai-k]=an;for(let i=ai+1;i<=j;i++)P[i-k]=up?scaleUp(P[i-k-1]):scaleDn(P[i-k-1]);for(let i=ai-1;i>=k;i--)P[i-k]=up?scaleDn(P[i-k+1]):scaleUp(P[i-k+1]);
+        if(P.every((p,i)=>Math.abs(p-C[k+i])<=1.2))for(let i=k;i<=j;i++)segs[i].m=P[i-k];k=j+1}else k++}}
   // rhythm: notes after silence lean a little earlier (singers come in late)
   segs.forEach((g,k)=>{g.o=g.s-(k===0||g.s-segs[k-1].e>.3?SB:0)});
   const GR=[[1,0,0],[2,.6,.3],[4,2,.4],[3,1.8,.5]],tau=.17,trip=new Set();
@@ -937,7 +953,7 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0,extra=[]){
     g.qe=Math.max(e,g.q+1/Math.max(2,grid[Math.floor(g.q+EPS)]||2))});
   return{notes:segs.map(g=>({m:g.m,s:Math.max(0,g.q),e:g.qe})).filter(n=>n.e>n.s+EPS),trip}}
 function sungFor(S,extra=[]){const F=S.frames.filter(f=>f.b>=-.25),kf=keyAt(S.bar),ton=((kf*7)%12+12)%12,scale=new Set([0,2,4,5,7,9,11].map(x=>(x+ton)%12));
-  return sungNotes(F,S.spb,m=>scale.has(((m%12)+12)%12),SNAPKEY?6:1.5,0,extra)}   // the key leans notes in gently; with "Snap to key" on, strongly (like Melodyne's Correct Pitch)
+  return sungNotes(F,S.spb,m=>scale.has(((m%12)+12)%12),SNAPKEY?6:1.5,0,extra,SNAPKEY||kf!==0)}   // the key leans notes in gently; with "Snap to key" on, strongly (like Melodyne's Correct Pitch)
 let SNAPKEY=false;try{SNAPKEY=localStorage.getItem('snapKey')==='1'}catch(_){}
 // ===== second pass: Spotify's Basic Pitch (an AI note model) listens to the raw recording and adds soft notes the first pass missed =====
 // loaded only when needed, from the app's own site (bp/); if it can't load (offline the first time), the first pass simply stands
