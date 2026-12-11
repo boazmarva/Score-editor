@@ -438,7 +438,7 @@ function redo(){if(!fut.length)return;hist.push({m:snap.m,cur});applySnap(fut.po
 // ===== sound: sampled grand piano (Salamander, one sample every minor third, repitched in between) =====
 let ac=null;const SAMPLES={};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}     // iPhone: play even with the silent switch on
-function actx(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{});return ac}
+function actx(){if(!ac||ac.state==='closed')ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{});return ac}
 // iPhone mutes web audio when the silent switch is on, unless a normal <audio> element is playing. So on the first touch
 // we start a looping, silent audio clip; that moves the page into "media playback" and the piano can be heard.
 let silentEl=null;
@@ -499,7 +499,7 @@ function playOrder(from){let st=0;for(let j=from;j>=0;j--)if(isStartT(blines[j-1
 // iPhone can leave the audio engine paused (e.g. after the mic was used): wake it up first, or start a fresh one, then play
 function startPlay(fromBar=cur,fromBeat=0){try{if(silentEl&&silentEl.paused)silentEl.play().catch(()=>{})}catch(_){}
   const c=actx();if(c.state==='running')return startPlay2(fromBar,fromBeat);
-  let done=false;const go=()=>{if(done)return;done=true;if(!ac||ac.state!=='running'){try{ac&&ac.close()}catch(_){}ac=null;actx()}startPlay2(fromBar,fromBeat)};
+  let done=false;const go=()=>{if(done)return;done=true;if(!ac||ac.state!=='running'){try{if(ac&&ac.state!=='closed')ac.close().catch(()=>{})}catch(_){}ac=null;actx()}startPlay2(fromBar,fromBeat)};
   c.resume().then(go,go);setTimeout(go,350)}
 function startPlay2(fromBar=cur,fromBeat=0){
   stopPlay();bars[cur]={notes,tups};const c=actx(),bus=c.createGain();bus.connect(c.destination);
@@ -795,7 +795,9 @@ async function startSing2(){stopPlay();let stream;
   bMic.classList.add('rec');sched()}
 const nameOfMidi=m=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((m%12)+12)%12]+(Math.floor(m/12)-1);
 function stopSing(){const S=singing;if(!S)return;singing=null;clearInterval(S.timer);S.stream.getTracks().forEach(t=>t.stop());try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}try{S.src.disconnect()}catch(_){}try{S.sp&&S.sp.disconnect()}catch(_){}
-  bMic.classList.remove('rec');singLive.classList.remove('on');try{if(silentEl)silentEl.play().catch(()=>{})}catch(_){}try{actx()}catch(_){}
+  bMic.classList.remove('rec');singLive.classList.remove('on');try{if(silentEl)silentEl.play().catch(()=>{})}catch(_){}
+  // iPhone keeps a page's audio routed for recording (quiet earpiece / silent) after the mic was used: start a fresh audio engine for playback
+  setTimeout(()=>{try{if(ac&&ac.state!=='closed')ac.close().catch(()=>{})}catch(_){}ac=null;try{actx()}catch(_){}},300);
   S.delay=clickDelay(S);if(S.delay!=null)S.frames.forEach(f=>{f.b=(f.t-S.delay-S.start)/S.spb});
   writeSung(S);saveTake(S);S.w1=model();aiPass(S)}
 // how late a click reaches the mic (speaker + mic + processing): the same delay applies to the singer, who sings with the click they hear
