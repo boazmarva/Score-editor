@@ -605,8 +605,8 @@ function render(){
   sc.innerHTML=o;keys();placeEdit();
   if(ovOn&&!OVBUILD&&!OV_BARE&&!ovQ)ovQ=requestAnimationFrame(()=>{ovQ=0;if(ovOn)openOverview()});   // full score open: show the change there
 }
-let hpHit=[],spHit=[],selSpan=null;   // selSpan: a tapped slur/hairpin {n,t} — blue, with Delete
-function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=[];spHit=[]}
+let hpHit=[],spHit=[],selSpan=null,vHit=null,selVolta=null;   // vHit: the ending bracket in this bar; selVolta: a tapped ending {b}   // selSpan: a tapped slur/hairpin {n,t} — blue, with Delete
+function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=[];spHit=[];vHit=null}
   if(OV_BARE&&cur+1<bars.length&&clefAt(stf,cur+1)!==CLEF)o0=clefChgSvg(clefAt(stf,cur+1),R-blPad()-21,y);else o0='';
   let o='';if(active&&rng){const g=its.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);  // blue box behind the selected range
     if(g.length){const a=g[0].x0-2,b=g[g.length-1].x1;o+=`<rect x="${a}" y="${y(0)-24}" width="${b-a}" height="${4*SP+36}" rx="4" fill="#2b6cd6" opacity=".18"/>`}}
@@ -674,8 +674,8 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
        const cl=selSpan&&selSpan.n===S.n&&selSpan.t===S.t?'#2b6cd6':'#000';o+=`<path d="M${xa} ${Y-wa}L${xb} ${Y-wb}M${xa} ${Y+wa}L${xb} ${Y+wb}" fill="none" stroke="${cl}" stroke-width="${cl==='#000'?1.2:2}" stroke-linecap="round"/>`;if(active&&inZ)hpHit.push({S,x:xb,y:Y});if(active)spHit.push({S,x1:xa,x2:xb,y:Y})}})}
   {const v=sig[cur]&&sig[cur].v;if(v&&(stf===VIS()[0]||OV_BARE&&stf===VIS()[0])){const pv=sig[cur-1]&&sig[cur-1].v,nv=sig[cur+1]&&sig[cur+1].v,first=pv!==v,last=nv!==v;   // 1st / 2nd ending bracket
      let top=y(0)-26;its.forEach(it=>{if(it.n&&!it.rest)top=Math.min(top,y(Math.min(...heads(it.n).map(h=>h.p)))-(it.p>4&&it.v<4?44:16))});const yb=top;
-     const x1=first?(OV_BARE?L+4:X0-6):L,x2=R-(last&&v===1?6:0);o+=`<path d="M${x1} ${first?yb+16:yb}V${yb}H${x2}${last&&v===1?'v16':''}" fill="none" stroke="#000" stroke-width="1.2"/>`;
-     if(first)o+=`<text x="${x1+5}" y="${yb+13}" font-family="Georgia,serif" font-weight="bold" font-size="12">${v}.</text>`}}
+     const x1=first?(OV_BARE?L+4:X0-6):L,x2=R-(last&&v===1?6:0),vc=active&&selVolta&&voltaGroup(cur).includes(selVolta.b)?'#2b6cd6':'#000';o+=`<path d="M${x1} ${first?yb+16:yb}V${yb}H${x2}${last&&v===1?'v16':''}" fill="none" stroke="${vc}" stroke-width="${vc==='#000'?1.2:2}"/>`;if(active&&!OV_BARE)vHit={x1,x2,y:yb,v,last};
+     if(first)o+=`<text x="${x1+5}" y="${yb+13}" font-family="Georgia,serif" font-weight="bold" font-size="12" fill="${vc}">${v}.</text>`}}
   // triplet mark: just the 3 by the beam when one beam covers the whole group; otherwise a bracket with the 3 above the group
   {const groups=new Map();its.forEach(it=>{if(it.tup){if(!groups.has(it.tup))groups.set(it.tup,[]);groups.get(it.tup).push(it)}});
    groups.forEach(g=>{const x1=g[0].x-7,x2=g[g.length-1].x+7,mx=(x1+x2)/2,ns=g.filter(it=>!it.rest);
@@ -704,6 +704,7 @@ let clip=null,spMode=false;const editBar=document.getElementById('editBar');
 function placeEdit(){
   if(OV_BARE)return;const sh=(n,v)=>{editBar.querySelector(`[data-e="${n}"]`).style.display=v?'':'none'};
   const canPaste=!!clip&&(rng||(spMode&&sel&&!tupOf(sel)));if(ovOn)return;   // Paste shows on a blue selection, or right after Copy/Cut on the spot you tap
+  if(selVolta&&!rng&&vHit){['cut','copy','paste'].forEach(n=>sh(n,false));sh('clear',true);const m=sc.getScreenCTM();if(!m)return;const cx=m.a*(vHit.x1+vHit.x2)/2+m.e,sy=m.d*vHit.y+m.f-12,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,cx))+'px';editBar.style.top=Math.max(60,sy)+'px';editBar.classList.add('on');return}
   if(selSpan&&!rng){const g=spHit.find(g=>g.S.n===selSpan.n&&g.S.t===selSpan.t);if(!g){editBar.classList.remove('on');return}['cut','copy','paste'].forEach(n=>sh(n,false));sh('clear',true);
     const m=sc.getScreenCTM();if(!m)return;const cx=m.a*(g.x1+g.x2)/2+m.e,sy=m.d*Math.min(g.y,y(0))+m.f-26,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,cx))+'px';editBar.style.top=Math.max(60,sy)+'px';editBar.classList.add('on');return}
   if(ovOn||(!rng&&!canPaste)){editBar.classList.remove('on');return}
@@ -741,6 +742,7 @@ editBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)re
   if(ovOn){ovEdit(k);return}
   if(k==='copy'&&rng){copyRange();spMode=true;rng=null;sel=null;render();ovToast('Tap where it should go, then Paste')}
   else if(k==='cut'&&rng){copyRange();clearRange(rng.T0,rng.T1);rng=null;sel=null;spMode=true;render();ovToast('Tap where it should go, then Paste')}
+  else if(k==='clear'&&selVolta&&!rng){voltaGroup(selVolta.b).forEach(b=>{delete sig[b].v});selVolta=null;render()}
   else if(k==='clear'&&selSpan&&!rng){const sp=selSpan.n.sp||[],i=sp.findIndex(x=>x.t===selSpan.t);if(i>=0)sp.splice(i,1);if(!sp.length)delete selSpan.n.sp;selSpan=null;render()}
   else if(k==='clear'&&rng){clearRange(rng.T0,rng.T1);rng=null;sel=null;spMode=false;render()}   // Delete: the selection becomes rests
   else if(k==='paste'&&clip){spMode=false;pasteAt(rng?rng.T0:sel.T)}});
@@ -1287,12 +1289,10 @@ function addSpan(t){bars[cur]={notes,tups};let a=null,zb=cur,zT=null;
   else return;
   a.sp=a.sp||[];const k=a.sp.findIndex(x=>x.t===t);if(k>=0){a.sp.splice(k,1);if(!a.sp.length)delete a.sp}else a.sp.push({t,db:zb-cur,T:zT});render()}   // tap again on the same note: removed
 [['sl','kSlur'],['cr','kCresc'],['dc','kDim'],['gl','kGl']].forEach(([t,id])=>document.getElementById(id).addEventListener('click',()=>addSpan(t)));
-// 1st / 2nd endings: sig[bar].v = 1 or 2 (a run of bars with the same number is one bracket). A 1st ending gets an end-repeat barline
+// 1st / 2nd endings: sig[bar].v = 1 or 2 (a run of bars with the same number is one bracket)
 ['kV1','kV2'].forEach((id,ix)=>document.getElementById(id).addEventListener('click',()=>{const v=ix+1,at=cur;sig[at]=sig[at]||{};
-  if(sig[at].v===v){delete sig[at].v;if(v===1&&blines[at]==='repEnd')delete blines[at]}
-  else{sig[at].v=v;if(v===1){if(sig[at-1]&&sig[at-1].v===1&&blines[at-1]==='repEnd')delete blines[at-1];blines[at]=isStartT(blines[at])?'repBoth':blines[at]==='repBoth'?'repBoth':'repEnd'}
-    else if(blines[at]==='repEnd'&&!(sig[at+1]&&sig[at+1].v))delete blines[at]}
-  render()}));
+  if(sig[at].v===v)delete sig[at].v;else sig[at].v=v;selVolta=null;render()}));
+const voltaGroup=b=>{const v=sig[b]&&sig[b].v;if(!v)return[];let a=b,z=b;while(sig[a-1]&&sig[a-1].v===v)a--;while(sig[z+1]&&sig[z+1].v===v)z++;const r=[];for(let k=a;k<=z;k++)r.push(k);return r};
 const spansOf=j=>{const out=[];STV()[j].b.forEach((br,b)=>((j===stf&&b===cur?notes:br.notes)||[]).forEach(n=>(n.sp||[]).forEach(x=>out.push({t:x.t,n,a:{b,T:n.T},z:{b:b+x.db,T:x.T}}))));return out};
 ART.forEach(([a,id])=>document.getElementById(id).addEventListener('click',()=>{
   if(rng){const ns=notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS).sort((x,y)=>x.T-y.T);if(!ns.length)return;const all=ns.every(m=>m.art&&m.art[a]);   // a blue selection: all its notes (or off for all, if they all have it)
@@ -1350,7 +1350,8 @@ sc.addEventListener('pointerdown',e=>{
   e.preventDefault();if(!e.isPrimary||pinching)return;stopPlay();try{sc.setPointerCapture(e.pointerId)}catch(_){}
   {const q=hitAt(e).q,h=hpHit.find(h=>Math.abs(q.x-h.x)<16&&Math.abs(q.y-h.y)<16);if(h){selSpan={n:h.S.n,t:h.S.t};sel=null;rng=null;press={hp:h.S};render();return}   // the end of a hairpin: drag it
    const g=spHit.find(g=>q.x>=g.x1-6&&q.x<=g.x2+6&&Math.abs(q.y-g.y)<14);if(g){selSpan={n:g.S.n,t:g.S.t};sel=null;rng=null;press={spTap:1};render();return}   // tap a slur / hairpin: it's selected (Delete removes it)
-   if(selSpan){selSpan=null;render()}}
+   if(vHit&&q.x>=vHit.x1-6&&q.x<=vHit.x2+18&&Math.abs(q.y-vHit.y)<16){selVolta={b:cur};selSpan=null;sel=null;rng=null;press={vd:{v:vHit.v,x2:vHit.x2,done:false}};render();return}   // an ending: selected; drag its end sideways to make it longer/shorter
+   if(selSpan||selVolta){selSpan=null;selVolta=null;render()}}
   if(VIS().length>1){const q=hitAt(e).q;let k=stf,bd=1e9;VIS().forEach(j=>{const d=Math.abs(q.y-(staffY(j)+2*SP));if(d<bd){bd=d;k=j}});if(k!==stf){const wasFocus=FOCUS;setStaff(k);render();if(wasFocus){press=null;return}}}   // touching a staff writes in it; a faded one (focus view) is only brought forward by the tap
   const h=hitAt(e);
   const inY=h.q.y>y(0)-30&&h.q.y<y(8)+30,sR=isStartT(blines[cur-1]),atStart=(cur>0&&sR&&h.q.x>X0-24&&h.q.x<X0)||h.q.x<L+16;   // the barline a bar starts with
@@ -1361,6 +1362,10 @@ sc.addEventListener('pointerdown',e=>{
 });
 sc.addEventListener('pointermove',e=>{
   if(pinching)return;
+  if(press&&press.vd){const d=press.vd,q=hitAt(e).q;if(d.done)return;const g=voltaGroup(cur);
+    if(q.x>d.x2+30&&g[g.length-1]===cur){const nb=cur+1;if(nb>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));sig[nb]=sig[nb]||{};if(!sig[nb].v){sig[nb].v=d.v;d.done=true;render();ovToast('Ending now covers bar'+(g.length>0?'s ':' ')+(g[0]+(pickup?0:1))+'–'+(nb+(pickup?0:1)))}}   // dragged past the barline: the next bar joins
+    else if(q.x<X0+(R-X0)*.35&&g.length>1&&g[g.length-1]===cur){delete sig[cur].v;d.done=true;selVolta={b:g[0]};render();ovToast('This bar left the ending')}   // dragged back: this bar leaves it
+    return}
   if(press&&press.hp){const S=press.hp,q=hitAt(e).q,cands=[...new Set(items.flatMap(it=>[it.T,it.T+(it.len||it.v||0)]).concat([BL()]))].filter(T=>S.a.b<cur||T>S.a.T+EPS);   // snap to where notes start or end
     const xOf=T=>T>=BL()-EPS?R-8:(items.find(it=>Math.abs(it.T-T)<EPS)||{x:X0}).x-8;let best=null,bd=1e9;cands.forEach(T=>{const d=Math.abs(xOf(T)-q.x);if(d<bd){bd=d;best=T}});
     const x=(S.n.sp||[]).find(z=>z.t===S.t);if(x&&best!==null&&Math.abs(x.T-best)>EPS){x.T=best;x.db=cur-S.a.b;render()}return}
@@ -1383,7 +1388,7 @@ sc.addEventListener('pointermove',e=>{
   if(!rng||r.T0!==rng.T0||r.T1!==rng.T1){rng=r;render()}
 });
 sc.addEventListener('pointerup',e=>{
-  if(press&&(press.hp||press.spTap)){press=null;render();return}
+  if(press&&(press.hp||press.spTap||press.vd)){press=null;render();return}
   if(press&&pinching&&(press.swipe||press.vswipe)){const p=press;press=null;if(p.swipe)swipeEnd(0);if(p.vswipe)instEnd(0,0);return}
   if(!press||pinching)return;clearTimeout(press.timer);clearTimeout(press.timer2);const {p,it,q,hold,bar,swipe,cx,gx,shown,gt,bl,vswipe,cy,t0}=press;clearTimeout(gt);press=null;
   if(vswipe){const d=e.clientY-cy;instEnd(d,d/Math.max(1,performance.now()-t0));return}
@@ -1605,7 +1610,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797017438';
+const APPV='1797018056';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
