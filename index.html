@@ -29,6 +29,9 @@ body.tabs .itabs{display:flex}body.tabs .ov{top:100px}
 .keybtn svg{width:12px;height:12px}
 .updbtn{position:absolute;top:18px;left:14px;border:0;border-radius:999px;padding:7px 12px;font:600 13px -apple-system,system-ui,sans-serif;color:#3a3a3c;background:rgba(120,120,128,.12);z-index:5;touch-action:manipulation}
 .updbtn.new{background:#2b6cd6;color:#fff}
+.ud{position:absolute;right:6px;bottom:calc(50% + 27px);display:flex;gap:8px;z-index:5}
+.ud .k{width:38px;height:38px;border-radius:50%}
+.ud .k svg{width:22px;height:30px}
 .ur{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:8px;z-index:5}
 .micbtn{position:absolute;top:14px;left:calc(50% - 69px);width:38px;height:38px;border-radius:50%;border:0;background:rgba(120,120,128,.12);color:#1c1c1e;display:grid;place-items:center;padding:0;touch-action:manipulation;z-index:5}
 .micbtn svg{width:20px;height:20px}
@@ -151,7 +154,7 @@ body.ovmode #sc{visibility:hidden}
 </head>
 <body>
 <div class="score" id="scoreArea"><div class="itabs" id="itabs"></div><div class="ov" id="ov"></div><button class="keybtn" id="keyBtn" aria-label="Key signature"></button><button class="updbtn" id="bUpd">Update</button><button class="micbtn" id="bMic" aria-label="Sing"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="singlive" id="singLive"></div><button class="playbtn" id="bPlay" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button><svg id="sc" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"></svg></div>
-<div class="editbar" id="editBar"><button data-e="cut">Cut</button><button data-e="copy">Copy</button><button data-e="paste">Paste</button><button data-e="clear">Delete</button></div><div class="nextwrap"><div class="nextchip" id="nextChip" aria-label="Next tap writes"></div><div class="ur"><button id="bUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="bRedo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div>
+<div class="editbar" id="editBar"><button data-e="cut">Cut</button><button data-e="copy">Copy</button><button data-e="paste">Paste</button><button data-e="clear">Delete</button></div><div class="nextwrap"><div class="nextchip" id="nextChip" aria-label="Next tap writes"></div><div class="ud"><button class="k" id="kUp" aria-label="Up a step" disabled><svg viewBox="0 0 30 40"><path d="M8 23l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="k" id="kDown" aria-label="Down a step" disabled><svg viewBox="0 0 30 40"><path d="M8 17l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="ur"><button id="bUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="bRedo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div>
 <div class="pad" id="pad">
   <button class="k" id="kRest" aria-label="Rest" disabled><svg viewBox="0 0 30 40"><text x="15" y="20" text-anchor="middle" font-family="Bravura" font-size="40" fill="currentColor">&#xE4E5;</text></svg></button>
   <button class="k" id="kShort" aria-label="Shorter" disabled><svg viewBox="0 0 30 40"></svg></button>
@@ -162,9 +165,7 @@ body.ovmode #sc{visibility:hidden}
   <button class="k" id="kFlat" aria-label="Flat" disabled><svg viewBox="0 0 30 40"><text x="15" y="24" text-anchor="middle" font-family="Bravura" font-size="34" fill="currentColor">&#xE260;</text></svg></button>
   <button class="k" id="kNat" aria-label="Natural" disabled><svg viewBox="0 0 30 40"><text x="15" y="24" text-anchor="middle" font-family="Bravura" font-size="34" fill="currentColor">&#xE261;</text></svg></button>
   <button class="k" id="kSharp" aria-label="Sharp" disabled><svg viewBox="0 0 30 40"><text x="15" y="24" text-anchor="middle" font-family="Bravura" font-size="34" fill="currentColor">&#xE262;</text></svg></button>
-  <button class="k" id="kUp" aria-label="Up a step" disabled><svg viewBox="0 0 30 40"><path d="M8 23l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <button class="k" id="kDown" aria-label="Down a step" disabled><svg viewBox="0 0 30 40"><path d="M8 17l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <span></span>
+  <span></span><span></span><span></span>
 </div>
 <div class="ihint" id="iHint" role="button" aria-label="Instruments"><svg viewBox="0 0 12 8" width="12" height="8"><path d="M1 7l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Swipe up for instruments</div>
 <script>
@@ -789,7 +790,7 @@ iback.addEventListener('click',closeInst);
  isheet.addEventListener('touchend',end);isheet.addEventListener('touchcancel',end)}
 // the strip with the blue icon (above the keypad): a flick up there opens the instruments too — also in the full score
 {const nw=document.querySelector('.nextwrap');let f=null;
- nw.addEventListener('pointerdown',e=>{if(e.target.closest('.ur'))return;f={y:e.clientY,t:performance.now(),on:false};try{nw.setPointerCapture(e.pointerId)}catch(_){}});
+ nw.addEventListener('pointerdown',e=>{if(e.target.closest('.ur,.ud'))return;f={y:e.clientY,t:performance.now(),on:false};try{nw.setPointerCapture(e.pointerId)}catch(_){}});
  nw.addEventListener('pointermove',e=>{if(!f)return;const dy=e.clientY-f.y;if(!f.on&&dy<-12)f.on=true;if(f.on)instDrag(dy)});
  const up=e=>{if(!f)return;const g=f;f=null;if(g.on){const dy=e.clientY-g.y;instEnd(dy,dy/Math.max(1,performance.now()-g.t))}};nw.addEventListener('pointerup',up);nw.addEventListener('pointercancel',up)}
 {const h=document.getElementById('iHint');let f=null;   // the line under the keypad: swipe up (or tap) for the instruments
@@ -1491,7 +1492,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797011336';
+const APPV='1797011747';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
