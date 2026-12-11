@@ -310,14 +310,18 @@ const isInt=x=>Math.abs(x-Math.round(x))<1e-6;
 // - Rests show each beat (half rests only on beats 1 or 3, no dotted rests); an empty bar gets a centred whole rest.
 // - Eighths and shorter are beamed by beat; two beats of plain eighths may join into a half-bar group. Rests break beams.
 // - Stems: up below the middle line, down on or above it; a beamed group follows the note farthest from the middle line.
-const VALS2=[{v:4},{v:3,dot:1},{v:2},{v:1.5,dot:1},{v:1},{v:.75,dot:1},{v:.5},{v:.375,dot:1},{v:.25},{v:.125}];
+const VALS2=[{v:6,dot:1},{v:4},{v:3,dot:1},{v:2},{v:1.5,dot:1},{v:1},{v:.75,dot:1},{v:.5},{v:.375,dot:1},{v:.25},{v:.125}];
 function fits(pos,v,rest,dot){
   const bl=BL(),bt=beatLen();
   if(pos+v>bl+EPS)return false;
+  if(rest&&v>4+EPS)return false;                                             // a full bar of rest is a whole rest, in any meter
   if(Math.abs(v-bl)<EPS)return pos<EPS&&(!rest||!dot||COMPOUND());          // a value filling the bar (e.g. dotted half in 3/4)
   const cross=barriers().some(b=>pos<b-EPS&&pos+v>b+EPS);
+  // compound meters: a value of whole dotted-quarter beats, starting on a beat, may span beats (dotted half in 9/8 or 12/8, dotted whole in 12/8) — but in 12/8 not across the middle
+  const cWhole=COMPOUND()&&isInt(v/1.5)&&isInt(pos/1.5)&&!(TSn===12&&pos<3-EPS&&pos+v>3+EPS)&&(!rest||(dot&&Math.abs(v-3)<EPS&&(TSn===12?isInt(pos/3):pos<EPS)));
+  if(cWhole)return true;
   if(rest){if(cross)return false;
-    if(dot)return COMPOUND()&&isInt(pos/1.5)&&(Math.abs(v-1.5)<EPS||Math.abs(v-3)<EPS); // dotted rests only for whole beats in 6/8 etc.
+    if(dot)return (COMPOUND()&&isInt(pos/1.5)&&(Math.abs(v-1.5)<EPS||Math.abs(v-3)<EPS))||(TSd===4&&TSn%3===0&&TSn>=6&&Math.abs(v-3)<EPS&&isInt(pos/3)); // dotted rests only for whole beats in 6/8 etc. (and the dotted-half halves of 6/4)
     return isInt(pos/v)&&(v<=bt+EPS||isInt(pos/bt))}
   if(cross&&!(pos<EPS&&isInt(v/bt)&&!COMPOUND()))return false;                // e.g. a dotted half on beat 1 of 4/4 is fine
   if(v>=4)return pos<EPS;
@@ -329,7 +333,7 @@ function split(pos,len,rest){
   while(len>EPS&&g++<64){const c=VALS2.find(c=>c.v<=len+EPS&&fits(pos,c.v,rest,c.dot))||{v:.125};out.push({pos,...c});pos+=c.v;len-=c.v}
   return out;
 }
-const RW={4:16,3:20,2:14,1.5:18,1:12,.5:12,.25:14,.125:16};
+const RW={6:20,4:16,3:20,2:14,1.5:18,1:12,.5:12,.25:14,.125:16};
 // one staff's symbols (notes, rests, pieces), each with the least room it needs (_mw) and the room it would like (_id)
 function buildItems(notes,tups){
   const ns=[...notes].sort((a,b)=>a.T-b.T),tps=[...tups].sort((a,b)=>a.T-b.T);
@@ -668,7 +672,7 @@ function keys(){
   if(rng){kRest.disabled=false;kShort.disabled=kLong.disabled=kTrip.disabled=true} // range selected: the rest key clears it
   else if(!sel){kRest.disabled=kTrip.disabled=false;kShort.disabled=base(sh)<.125-EPS;kLong.disabled=lg>Math.min(4,BL())+EPS} // nothing selected: keys choose what the next tap writes
   // dot: adds or removes a dot (×1.5); the music after it slides along, as with the length keys
-  kDot.disabled=rng?true:sel?(!!t||(!dotted(sel.d)&&(sel.d>2||sel.T+sel.d*1.5>BL()+EPS))):(!dotted(lastLen)&&lastLen*1.5>BL()+EPS);
+  kDot.disabled=rng?true:sel?(!!t||(!dotted(sel.d)&&(sel.d>4||sel.T+sel.d*1.5>BL()+EPS))):(!dotted(lastLen)&&lastLen*1.5>BL()+EPS);
   kDot.classList.toggle('on',!rng&&dotted(sel?sel.d:lastLen));
   // accidentals: on the selected note they set it (tap again to take it off); with nothing selected they apply to the next note
   const curA=sel?(sel.rest||curHead().alt===undefined?null:curHead().alt):arm.alt; // lit = an accidental you gave it
