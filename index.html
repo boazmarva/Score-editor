@@ -59,12 +59,12 @@ body.ovmode #sc{visibility:hidden}
 .nextwrap{display:none}body.ovmode #sc{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.ov.show{animation:none}}
 .nextwrap{display:flex;justify-content:center;margin:0 12px -4px;touch-action:none;position:relative}
-.ihint{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:rgba(60,60,67,.5);font:500 11px -apple-system,system-ui,sans-serif;width:84px;line-height:1.2;padding:4px;text-align:center}
+.ihint{display:flex;justify-content:center;align-items:center;gap:6px;color:rgba(60,60,67,.5);font:500 12px -apple-system,system-ui,sans-serif;padding:0 0 max(8px,env(safe-area-inset-bottom));margin-top:-4px;touch-action:none;-webkit-user-select:none;user-select:none}
 .nextchip{width:54px;height:54px;border-radius:50%;background:rgba(0,122,255,.1);color:#0a6ee0;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px rgba(0,122,255,.3)}
 .nextchip.empty{background:none;box-shadow:inset 0 0 0 1.5px rgba(60,60,67,.22)}
 .nextchip svg{width:34px;height:44px;overflow:visible}
 /* Keypad: a floating Liquid Glass-style panel (iOS 26), 44pt+ round keys, room for more keys */
-.pad{margin:10px 12px max(12px,env(safe-area-inset-bottom));padding:10px;border-radius:30px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
+.pad{margin:10px 12px 8px;padding:10px;border-radius:30px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
   background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
   border:.5px solid rgba(255,255,255,.9);box-shadow:0 8px 30px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.8)}
 .k{height:56px;border-radius:20px;border:0;background:rgba(120,120,128,.12);display:grid;place-items:center;color:#1c1c1e;padding:0;touch-action:manipulation;transition:transform .12s,background .12s,opacity .15s}
@@ -148,7 +148,7 @@ body.ovmode #sc{visibility:hidden}
 </head>
 <body>
 <div class="score" id="scoreArea"><div class="itabs" id="itabs"></div><div class="ov" id="ov"></div><button class="keybtn" id="keyBtn" aria-label="Key signature"></button><button class="micbtn" id="bMic" aria-label="Sing"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="singlive" id="singLive"></div><button class="playbtn" id="bPlay" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button><svg id="sc" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"></svg></div>
-<div class="editbar" id="editBar"><button data-e="cut">Cut</button><button data-e="copy">Copy</button><button data-e="paste">Paste</button><button data-e="clear">Delete</button></div><div class="nextwrap"><div class="nextchip" id="nextChip" aria-label="Next tap writes"></div><div class="ur"><button id="bUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="bRedo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div><button class="ihint" id="iHint" aria-label="Instruments"><svg viewBox="0 0 12 8" width="12" height="8"><path d="M1 7l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Swipe up for instruments</button></div>
+<div class="editbar" id="editBar"><button data-e="cut">Cut</button><button data-e="copy">Copy</button><button data-e="paste">Paste</button><button data-e="clear">Delete</button></div><div class="nextwrap"><div class="nextchip" id="nextChip" aria-label="Next tap writes"></div><div class="ur"><button id="bUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="bRedo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div>
 <div class="pad" id="pad">
   <button class="k" id="kRest" aria-label="Rest" disabled><svg viewBox="0 0 30 40"><text x="15" y="20" text-anchor="middle" font-family="Bravura" font-size="40" fill="currentColor">&#xE4E5;</text></svg></button>
   <button class="k" id="kShort" aria-label="Shorter" disabled><svg viewBox="0 0 30 40"></svg></button>
@@ -163,6 +163,7 @@ body.ovmode #sc{visibility:hidden}
   <span></span>
   <button class="k" id="kDown" aria-label="Down a step" disabled><svg viewBox="0 0 30 40"><path d="M8 17l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
+<div class="ihint" id="iHint" role="button" aria-label="Instruments"><svg viewBox="0 0 12 8" width="12" height="8"><path d="M1 7l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Swipe up for instruments</div>
 <script>
 {
 // One 4/4 bar that always adds up to exactly 4 beats; gaps are filled with rests.
@@ -780,9 +781,14 @@ iback.addEventListener('click',closeInst);
  isheet.addEventListener('touchend',end);isheet.addEventListener('touchcancel',end)}
 // the strip with the blue icon (above the keypad): a flick up there opens the instruments too — also in the full score
 {const nw=document.querySelector('.nextwrap');let f=null;
- nw.addEventListener('pointerdown',e=>{if(e.target.closest('.ur'))return;f={y:e.clientY,t:performance.now(),on:false,hint:!!e.target.closest('#iHint')};try{nw.setPointerCapture(e.pointerId)}catch(_){}});
+ nw.addEventListener('pointerdown',e=>{if(e.target.closest('.ur'))return;f={y:e.clientY,t:performance.now(),on:false};try{nw.setPointerCapture(e.pointerId)}catch(_){}});
  nw.addEventListener('pointermove',e=>{if(!f)return;const dy=e.clientY-f.y;if(!f.on&&dy<-12)f.on=true;if(f.on)instDrag(dy)});
- const up=e=>{if(!f)return;const g=f;f=null;if(!g.on&&g.hint&&e.type==='pointerup'){openInst();return}if(g.on){const dy=e.clientY-g.y;instEnd(dy,dy/Math.max(1,performance.now()-g.t))}};nw.addEventListener('pointerup',up);nw.addEventListener('pointercancel',up)}
+ const up=e=>{if(!f)return;const g=f;f=null;if(g.on){const dy=e.clientY-g.y;instEnd(dy,dy/Math.max(1,performance.now()-g.t))}};nw.addEventListener('pointerup',up);nw.addEventListener('pointercancel',up)}
+{const h=document.getElementById('iHint');let f=null;   // the line under the keypad: swipe up (or tap) for the instruments
+ h.addEventListener('pointerdown',e=>{f={y:e.clientY,t:performance.now(),on:false};try{h.setPointerCapture(e.pointerId)}catch(_){}});
+ h.addEventListener('pointermove',e=>{if(!f)return;const dy=e.clientY-f.y;if(!f.on&&dy<-10)f.on=true;if(f.on)instDrag(dy)});
+ let sw=false;const up=e=>{if(!f)return;const g=f;f=null;sw=g.on;if(g.on){const dy=e.clientY-g.y;instEnd(dy,dy/Math.max(1,performance.now()-g.t))}};h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);
+ h.addEventListener('click',()=>{if(!sw)openInst();sw=false})}   // (opened on the click itself, so that click can't land on the shade and close it again)
 // ===== sing it in: a bar of count-in, then sing with the metronome; Stop writes what you sang into the staff you're on,
 // from the start of the bar you're in. Pitches snap to the nearest note of the key, rhythm to eighth notes. =====
 // (The microphone only works where the page runs on its own website; inside the Claude app it's blocked.)
@@ -1472,7 +1478,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797008885';
+const APPV='1797009072';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const check=()=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
