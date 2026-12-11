@@ -167,11 +167,11 @@ body.ovmode #sc{visibility:hidden}
   <button class="k" id="kTrip" aria-label="Tuplet (hold for more)" data-tip="Tuplets" disabled><svg viewBox="0 0 30 40"><ellipse cx="5" cy="33" rx="3.6" ry="2.6" transform="rotate(-20 5 33)" fill="currentColor"/><path d="M8.2 32V19" stroke="currentColor" stroke-width="1.3"/><ellipse cx="14" cy="33" rx="3.6" ry="2.6" transform="rotate(-20 14 33)" fill="currentColor"/><path d="M17.2 32V19" stroke="currentColor" stroke-width="1.3"/><ellipse cx="23" cy="33" rx="3.6" ry="2.6" transform="rotate(-20 23 33)" fill="currentColor"/><path d="M26.2 32V19" stroke="currentColor" stroke-width="1.3"/><path d="M7.6 18H26.8V21.5H7.6Z" fill="currentColor"/><text x="17" y="13" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="12" fill="currentColor">3</text></svg></button>
   <button class="k" id="kTie" aria-label="Tie" disabled><svg viewBox="0 0 30 40"><path d="M5 18 Q15 30 25 18 Q15 26 5 18Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></svg></button>
   <span></span>
+<button class="k kwide" id="kRest" aria-label="Rest" disabled><svg viewBox="0 0 30 40"><text x="15" y="20" text-anchor="middle" font-family="Bravura" font-size="40" fill="currentColor">&#xE4E5;</text></svg></button>
   <button class="k" id="kFlat" aria-label="Flat" disabled><svg viewBox="0 0 30 40"><text x="15" y="24" text-anchor="middle" font-family="Bravura" font-size="34" fill="currentColor">&#xE260;</text></svg></button>
   <button class="k" id="kNat" aria-label="Natural" disabled><svg viewBox="0 0 30 40"><text x="15" y="24" text-anchor="middle" font-family="Bravura" font-size="34" fill="currentColor">&#xE261;</text></svg></button>
   <button class="k" id="kSharp" aria-label="Sharp" disabled><svg viewBox="0 0 30 40"><text x="15" y="24" text-anchor="middle" font-family="Bravura" font-size="34" fill="currentColor">&#xE262;</text></svg></button>
-  <button class="k kwide" id="kRest" aria-label="Rest" disabled><svg viewBox="0 0 30 40"><text x="15" y="20" text-anchor="middle" font-family="Bravura" font-size="40" fill="currentColor">&#xE4E5;</text></svg></button>
-<button class="k pg2" id="kStac" aria-label="Staccato"><svg viewBox="0 0 30 40"><circle cx="15" cy="20" r="3.4" fill="currentColor"/></svg></button>
+  <button class="k pg2" id="kStac" aria-label="Staccato"><svg viewBox="0 0 30 40"><circle cx="15" cy="20" r="3.4" fill="currentColor"/></svg></button>
   <button class="k pg2" id="kTen" aria-label="Tenuto"><svg viewBox="0 0 30 40"><rect x="5" y="18.5" width="20" height="3" rx="1" fill="currentColor"/></svg></button>
   <button class="k pg2" id="kAcc" aria-label="Accent"><svg viewBox="0 0 30 40"><path d="M5 13 L25 20 L5 27" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
   <span class="pg2"></span><span class="pg2"></span><span class="pg2"></span><span class="pg2"></span><span class="pg2"></span><span class="pg2"></span><span class="pg2"></span><span class="pg2"></span><span class="pg2"></span>
@@ -1529,7 +1529,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797013565';
+const APPV='1797013650';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
