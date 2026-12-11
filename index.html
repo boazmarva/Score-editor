@@ -118,7 +118,7 @@ body.ovmode #sc{visibility:hidden}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
 .editbar{position:fixed;z-index:9;display:flex;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
 .editbar.on{opacity:1;pointer-events:auto}
-.editbar button{background:none;border:0;color:#fff;font:500 15px -apple-system,system-ui,sans-serif;padding:10px 14px;touch-action:manipulation}
+.editbar button{background:none;border:0;color:#fff;font:500 15px -apple-system,system-ui,sans-serif;padding:10px 14px;touch-action:manipulation;white-space:nowrap}
 .editbar button+button{border-left:1px solid rgba(255,255,255,.18)}
 .editbar button:active{background:rgba(255,255,255,.12)}
 .editbar::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#1c1c1e}
@@ -159,7 +159,7 @@ body.ovmode #sc{visibility:hidden}
 </head>
 <body>
 <div class="score" id="scoreArea"><div class="itabs" id="itabs"></div><div class="ov" id="ov"></div><button class="keybtn" id="keyBtn" aria-label="Key signature"></button><button class="updbtn" id="bUpd">Update</button><button class="micbtn" id="bMic" aria-label="Sing" data-tip="Record (sing or play)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="singlive" id="singLive"></div><button class="playbtn" id="bPlay" aria-label="Play" data-tip="Play · keep holding for tempo"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button><svg id="sc" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"></svg></div>
-<div class="editbar" id="editBar"><button data-e="cut">Cut</button><button data-e="copy">Copy</button><button data-e="paste">Paste</button><button data-e="clear">Delete</button></div><div class="nextwrap"><div class="nextchip" id="nextChip" aria-label="Next tap writes" data-tip="Next tap writes this"></div><div class="ud"><button class="k" id="kUp" aria-label="Up a step" disabled><svg viewBox="0 0 30 40"><path d="M8 23l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="k" id="kDown" aria-label="Down a step" disabled><svg viewBox="0 0 30 40"><path d="M8 17l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="ur"><button id="bUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="bRedo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div>
+<div class="editbar" id="editBar"><button data-e="cut">Cut</button><button data-e="copy">Copy</button><button data-e="paste">Paste</button><button data-e="clear">Delete</button><button data-e="rmbar">Remove bar</button></div><div class="nextwrap"><div class="nextchip" id="nextChip" aria-label="Next tap writes" data-tip="Next tap writes this"></div><div class="ud"><button class="k" id="kUp" aria-label="Up a step" disabled><svg viewBox="0 0 30 40"><path d="M8 23l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="k" id="kDown" aria-label="Down a step" disabled><svg viewBox="0 0 30 40"><path d="M8 17l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="ur"><button id="bUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="bRedo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div>
 <div class="pad" id="pad">
   <button class="k" id="kShort" aria-label="Shorter" disabled><svg viewBox="0 0 30 40"></svg></button>
   <button class="k" id="kLong" aria-label="Longer" disabled><svg viewBox="0 0 30 40"></svg></button>
@@ -702,14 +702,27 @@ const icon0=v=>`<text x="15" y="31" text-anchor="middle" font-family="Bravura" f
 // Blue selection → Cut · Copy · Paste (paste replaces the selection). A selected note or rest → Paste starts there.
 // What's pasted overwrites the bar from that point; anything that would run past the barline is left out.
 let clip=null,spMode=false;const editBar=document.getElementById('editBar');
+// remove bars a..z from every staff. A time/key signature or clef set inside them carries over to the bar after, so the music after keeps its meter, key and clef.
+function removeBars(a,z){bars[cur]={notes,tups};const n=z-a+1,all=n>=bars.length;
+  if(all){STV().forEach(t=>{t.b.splice(0,t.b.length,{notes:[],tups:[]});if(t.pt.cl)t.pt.cl[t.k]={}});sig={};blines={};breaks=null;pickup=0;cur=0;({notes,tups}=bars[0]);sel=null;rng=null;ovSel=null;playFrom={bar:0,beat:0};return}
+  const shift=(o,carry)=>{const r={},keep={};for(const k in o){const b=+k;if(b<a)r[b]=o[k];else if(b>z)r[b-n]=o[k];else if(carry)carry(keep,o[k])}return[r,keep]};
+  let [ns,ks]=shift(sig,(kp,v)=>{if(v.ts)kp.ts=v.ts;if(v.key!==undefined){kp.key=v.key;kp.min=v.min}});
+  if((ks.ts||ks.key!==undefined)&&z+1<bars.length){const t=ns[a]=ns[a]||{};if(!t.ts&&ks.ts)t.ts=ks.ts;if(t.key===undefined&&ks.key!==undefined){t.key=ks.key;t.min=ks.min}}
+  sig=ns;
+  {const r={};for(const k in blines){const b=+k;if(b<a)r[b]=blines[k];else if(b>z)r[b-n]=blines[k]}blines=r}
+  STV().forEach(t=>{const m=t.pt.cl&&t.pt.cl[t.k];if(m){let last;const r={};for(const k in m){const b=+k;if(b<a)r[b]=m[k];else if(b>z)r[b-n]=m[k];else last=m[k]}if(last!==undefined&&z+1<t.b.length&&r[a]===undefined)r[a]=last;t.pt.cl[t.k]=r}
+    t.b.splice(a,n)});
+  if(breaks)breaks=breaks.filter(b=>b<a||b>z).map(b=>b>z?b-n:b);
+  if(a===0)pickup=0;
+  cur=Math.min(a,bars.length-1);({notes,tups}=bars[cur]);sel=null;rng=null;ovSel=null;if(playFrom.bar>=bars.length||playFrom.bar>=a)playFrom={bar:0,beat:0}}
 function placeEdit(){
   if(OV_BARE)return;const sh=(n,v)=>{editBar.querySelector(`[data-e="${n}"]`).style.display=v?'':'none'};
   const canPaste=!!clip&&(rng||(spMode&&sel&&!tupOf(sel)));if(ovOn)return;   // Paste shows on a blue selection, or right after Copy/Cut on the spot you tap
-  if(selVolta&&!rng&&vHit){['cut','copy','paste'].forEach(n=>sh(n,false));sh('clear',true);const m=sc.getScreenCTM();if(!m)return;const cx=m.a*(vHit.x1+vHit.x2)/2+m.e,sy=m.d*vHit.y+m.f-12,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,cx))+'px';editBar.style.top=Math.max(60,sy)+'px';editBar.classList.add('on');return}
-  if(selSpan&&!rng){const g=spHit.find(g=>g.S.n===selSpan.n&&g.S.t===selSpan.t);if(!g){editBar.classList.remove('on');return}['cut','copy','paste'].forEach(n=>sh(n,false));sh('clear',true);
+  if(selVolta&&!rng&&vHit){['cut','copy','paste','rmbar'].forEach(n=>sh(n,false));sh('clear',true);const m=sc.getScreenCTM();if(!m)return;const cx=m.a*(vHit.x1+vHit.x2)/2+m.e,sy=m.d*vHit.y+m.f-12,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,cx))+'px';editBar.style.top=Math.max(60,sy)+'px';editBar.classList.add('on');return}
+  if(selSpan&&!rng){const g=spHit.find(g=>g.S.n===selSpan.n&&g.S.t===selSpan.t);if(!g){editBar.classList.remove('on');return}['cut','copy','paste','rmbar'].forEach(n=>sh(n,false));sh('clear',true);
     const m=sc.getScreenCTM();if(!m)return;const cx=m.a*(g.x1+g.x2)/2+m.e,sy=m.d*Math.min(g.y,y(0))+m.f-26,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,cx))+'px';editBar.style.top=Math.max(60,sy)+'px';editBar.classList.add('on');return}
   if(ovOn||(!rng&&!canPaste)){editBar.classList.remove('on');return}
-  sh('cut',!!rng);sh('copy',!!rng);sh('paste',canPaste);sh('clear',!!rng);
+  sh('cut',!!rng);sh('copy',!!rng);sh('paste',canPaste);sh('clear',!!rng);sh('rmbar',!!rng);editBar.querySelector('[data-e="rmbar"]').textContent='Remove bar';
   let x0,x1;if(rng){const g=items.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);if(!g.length){editBar.classList.remove('on');return}x0=g[0].x0;x1=g[g.length-1].x1}
   else{const it=items.find(it=>it.n===sel)||items.find(it=>Math.abs(it.T-sel.T)<EPS);if(!it){editBar.classList.remove('on');return}x0=it.x-8;x1=it.x+8}
   const m=sc.getScreenCTM();if(!m)return;const top=Math.min(...items.filter(it=>!rng||(it.T>=rng.T0-EPS&&it.T<rng.T1-EPS)).map(it=>it.rest?0:y(it.p)-36),y(0)-24);
@@ -741,6 +754,7 @@ function pasteAt(P){bars[cur]={notes,tups};let first=null;clip.segs.forEach((sg,
 editBar.addEventListener('pointerdown',e=>e.stopPropagation());
 editBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.e;
   if(ovOn){ovEdit(k);return}
+  if(k==='rmbar'&&rng){removeBars(cur,cur);render();ovToast('Bar removed');return}
   if(k==='copy'&&rng){copyRange();spMode=true;rng=null;sel=null;render();ovToast('Tap where it should go, then Paste')}
   else if(k==='cut'&&rng){copyRange();clearRange(rng.T0,rng.T1);rng=null;sel=null;spMode=true;render();ovToast('Tap where it should go, then Paste')}
   else if(k==='clear'&&selVolta&&!rng){voltaGroup(selVolta.b).forEach(b=>{delete sig[b].v});selVolta=null;render()}
@@ -1568,11 +1582,12 @@ function drawOvSel(){const svg=document.getElementById('ovsvg');if(!svg)return;c
     o+=`<rect x="${x0}" y="${g.sy+staffY(j)-TT-16}" width="${Math.max(4,x1-x0)}" height="${4*SP+32}" rx="4" fill="#2b6cd6" opacity=".2"/>`}
   const gg=document.createElementNS('http://www.w3.org/2000/svg','g');gg.id='ovsel';gg.setAttribute('pointer-events','none');gg.innerHTML=o;svg.insertBefore(gg,svg.querySelector('rect[data-b]'))}
 function placeOvEdit(){if(!ovOn||!ovSel){editBar.classList.remove('on');return}const r=document.getElementById('ovsel');if(!r||!r.firstChild){editBar.classList.remove('on');return}
-  ['cut','copy','clear'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='');editBar.querySelector('[data-e="paste"]').style.display=clip?'':'none';
+  ['cut','copy','clear','rmbar'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='');editBar.querySelector('[data-e="rmbar"]').textContent=ovSel.z.b>ovSel.a.b?'Remove bars':'Remove bar';editBar.querySelector('[data-e="paste"]').style.display=clip?'':'none';
   const bb=r.firstChild.getBoundingClientRect(),w=editBar.offsetWidth||180;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,bb.left+bb.width/2))+'px';editBar.style.top=Math.max(60,bb.top-8)+'px';editBar.classList.add('on')}
 const ovToastEl=document.createElement('div');ovToastEl.className='ovtoast';document.body.appendChild(ovToastEl);let ovToastT=0;
 function ovToast(t){ovToastEl.textContent=t;ovToastEl.classList.add('on');clearTimeout(ovToastT);ovToastT=setTimeout(()=>ovToastEl.classList.remove('on'),2600)}
 function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
+  if(k==='rmbar'){removeBars(a.b,z.b);ovPaste=false;render();openOverview();return}
   const segs=[];for(let b=a.b;b<=z.b;b++)segs.push([b,b===a.b?a.T:0,b===z.b?z.T:barLen(b)]);
   if(k==='copy'||k==='cut')clip={segs:segs.map(([b,T0,T1])=>grab(j,b,T0,T1))};
   if(k==='cut'||k==='clear'){segs.forEach(([b,T0,T1])=>clearIn(barOf(j,b),T0,T1));ovSel=null}
@@ -1620,7 +1635,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797018841';
+const APPV='1797019131';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
