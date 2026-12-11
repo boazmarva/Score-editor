@@ -1175,8 +1175,10 @@ function openPickup(){   // swiping back from the first bar
 }
 let blIdx=0,blSel=null;   // blSel: the barline being changed (blue while its menu is open)
 function openBarlines(idx=cur){blIdx=idx;blSel=idx;render();
-  const now=idx<0?(blines[-1]||'normal'):blT(idx),ic=t=>`<svg viewBox="0 0 34 40" width="30" height="36">${blSvg(t,t==='repStart'?31:27,6,34,17,23,'currentColor')}<line x1="0" x2="${t==='repStart'?31:27}" y1="6" y2="6" stroke="currentColor" stroke-width=".7" opacity=".35"/><line x1="0" x2="${t==='repStart'?31:27}" y1="34" y2="34" stroke="currentColor" stroke-width=".7" opacity=".35"/></svg>`;
-  kmenu.innerHTML='<div class="kh">Barline</div><div class="kg kb">'+BL_TYPES.map(([t,n])=>`<button data-bl="${t}" class="${t===now?'on':''}">${ic(t)}<span>${n}</span></button>`).join('')+'</div>';
+  const left=idx===cur-1,BW={normal:1,double:5,final:6,repEnd:12,repStart:16,repBoth:24},   // the barline at the start of the bar: icons show it on the left, with the staff going on to the right
+    ic=t=>{const x=left?3+BW[t]:t==='repStart'?31:27,a=left?3:0,z=left?34:x,sl=yy=>`<line x1="${a}" x2="${z}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-width=".7" opacity=".35"/>`;return`<svg viewBox="0 0 34 40" width="30" height="36">${blSvg(t,x,6,34,17,23,'currentColor')}${sl(6)}${sl(34)}</svg>`};
+  const now=idx<0?(blines[-1]||'normal'):blT(idx);
+  kmenu.innerHTML='<div class="kh">Barline</div><div class="kg kb">'+BL_TYPES.filter(([t])=>!(idx<0&&isEndT(t))).map(([t,n])=>`<button data-bl="${t}" class="${t===now?'on':''}">${ic(t)}<span>${n}</span></button>`).join('')+'</div>';
   const r=sc.getBoundingClientRect();kmenu.style.left='12px';kmenu.style.right='12px';kmenu.style.width='auto';kmenu.style.bottom='auto';kmenu.style.top=Math.max(8,Math.min(r.top+r.height*.62,innerHeight-kmenu.offsetHeight-12))+'px';
   kmenu.style.transformOrigin='85% 0';kmenu.classList.add('open');
 }
@@ -1612,7 +1614,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797018165';
+const APPV='1797018440';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
