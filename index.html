@@ -116,7 +116,7 @@ body.ovmode #sc{visibility:hidden}
 .isheet .list{background:#fff;border-radius:12px;overflow:hidden}
 .isheet button{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;padding:10px 14px;font:400 17px -apple-system,system-ui,sans-serif;color:#1c1c1e;text-align:left}
 .isheet button+button{border-top:.5px solid rgba(60,60,67,.2)}
-.isheet .iscroll{max-height:68vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-bottom:6px}
+.isheet .iscroll{max-height:68vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-bottom:6px}
 .isheet .gh{font:400 13px -apple-system,system-ui,sans-serif;color:#6d6d72;text-transform:uppercase;margin:16px 16px 6px}
 .isheet .list+.list{margin-top:14px}
 .isheet .prow{display:flex;align-items:center;gap:6px;padding:9px 10px 9px 14px;font:400 17px -apple-system,system-ui,sans-serif;color:#1c1c1e}
@@ -741,9 +741,14 @@ function openInst(){fillInst();isheet.classList.add('open');iback.classList.add(
 function closeInst(){isheet.classList.remove('open');iback.classList.remove('on');if(chg!==null){chg=null}}
 iback.addEventListener('click',closeInst);
 // swipe the sheet down to close it
-{let sy=null,st=0;isheet.addEventListener('pointerdown',e=>{if(!e.target.closest('.ihead'))return;sy=e.clientY;st=performance.now();isheet.style.transition='none';isheet.setPointerCapture(e.pointerId)});
- isheet.addEventListener('pointermove',e=>{if(sy===null)return;isheet.style.transform=`translateY(${Math.max(0,e.clientY-sy)}px)`});
- isheet.addEventListener('pointerup',e=>{if(sy===null)return;const d=e.clientY-sy,v=d/(performance.now()-st);sy=null;isheet.style.transition='';isheet.style.transform='';if(d>60||v>.5)closeInst()})}
+{let d=null;const sc2=()=>isheet.querySelector('.iscroll');   // anywhere on the sheet: drag down (when its list is at the top) and it follows the finger and closes
+ isheet.addEventListener('touchstart',e=>{d={y:e.touches[0].clientY,t:performance.now(),on:false,dy:0}},{passive:true});
+ isheet.addEventListener('touchmove',e=>{if(!d)return;const dy=e.touches[0].clientY-d.y,l=sc2(),inList=l&&l.contains(e.target);
+   if(!d.on&&dy>8&&(!inList||l.scrollTop<=0))d.on=true;
+   if(!d.on){if(!inList||l.scrollHeight<=l.clientHeight+1)e.preventDefault();return}
+   e.preventDefault();d.dy=Math.max(0,dy);isheet.style.transition='none';isheet.style.transform=`translateY(${d.dy}px)`},{passive:false});
+ const end=()=>{if(!d)return;const g=d;d=null;if(!g.on)return;const v=g.dy/Math.max(1,performance.now()-g.t);isheet.style.transition='';isheet.style.transform='';if(g.dy>60||v>.5)closeInst()};
+ isheet.addEventListener('touchend',end);isheet.addEventListener('touchcancel',end)}
 // the strip with the blue icon (above the keypad): a flick up there opens the instruments too — also in the full score
 {const nw=document.querySelector('.nextwrap');let f=null;
  nw.addEventListener('pointerdown',e=>{f={y:e.clientY,t:performance.now(),on:false,hint:!!e.target.closest('#iHint')};try{nw.setPointerCapture(e.pointerId)}catch(_){}});
