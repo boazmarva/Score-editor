@@ -138,6 +138,9 @@ body.ovmode #sc{visibility:hidden}
 .iback{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s}
 .iback.on{opacity:1;pointer-events:auto}
 .takebtn{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 66px);z-index:60;display:none;border:0;border-radius:14px;padding:5px 10px;opacity:.85;background:#1a73e8;color:#fff;font:600 12px -apple-system,system-ui}.takebtn.on{display:block}
+.kmenu .pseg.sk{display:flex;margin:4px 16px 14px;background:rgba(120,120,128,.12);border-radius:10px;padding:2px}
+.kmenu .pseg.sk button{flex:1;width:auto;justify-content:center;text-align:center;padding:8px;border-radius:8px;border:0!important;background:transparent;font-size:15px;margin:0}
+.kmenu .pseg.sk button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);font-weight:600}
 </style>
 </head>
 <body>
@@ -777,22 +780,24 @@ async function startSing2(){stopPlay();let stream;
   const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=2048;
   // the metronome is pure tones at known pitches (1320 / 1760 Hz): filter exactly those out of what the pitch detector hears, keep the voice
   let node=src;[1320,1760,2640,3520].forEach(f=>{const q=c.createBiquadFilter();q.type='notch';q.frequency.value=f;q.Q.value=6;node.connect(q);node=q});node.connect(an);
-  const anRaw=c.createAnalyser();anRaw.fftSize=2048;src.connect(anRaw);const bufRaw=new Float32Array(2048),clk=[];   // the clicks as the mic hears them (to measure the phone's audio delay)
+  const anRaw=c.createAnalyser();anRaw.fftSize=2048;src.connect(anRaw);
+  const pcm=[],pcmI={t0:null};let sp=null;try{sp=c.createScriptProcessor(4096,1,1);sp.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);pcm.push(new Float32Array(d));if(pcmI.t0===null)pcmI.t0=(isFinite(e.playbackTime)&&e.playbackTime>0?e.playbackTime:c.currentTime)-d.length/c.sampleRate};const z=c.createGain();z.gain.value=0;src.connect(sp);sp.connect(z);z.connect(c.destination)}catch(_){sp=null}   // the raw sound, for the second (AI) pass
+  const bufRaw=new Float32Array(2048),clk=[];   // the clicks as the mic hears them (to measure the phone's audio delay)
   const spb=60/TEMPO,bl=BL(),t0=c.currentTime+.15,start=t0+bl*spb,lat=(c.baseLatency||0)+(c.outputLatency||0)*0+.05;   // music starts after one bar of count-in
   const click=(t,acc)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:1320;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.5:.3,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.06)};
   let nb=0;const sched=()=>{while(t0+nb*spb<c.currentTime+.3){const k=nb%Math.max(1,Math.round(TSn*4/TSd/(TSd===8&&TSn%3===0?1.5:1)));click(t0+nb*spb,nb%TSn===0);nb++}};   // metronome, a click on every beat, louder on the first
   const buf=new Float32Array(an.fftSize),frames=[],noise=[];let gate=null;   // the room's noise level is measured during the count-in, so you don't have to sing loud
-  singing={stream,src,an,start,spb,t0,bl,clk,rec,chunks,recT0,sr:c.sampleRate,lat,noise,frames,bar:ovOn?Math.min(playFrom.bar,bars.length-1):cur,j:stf,timer:setInterval(()=>{sched();const now=c.currentTime;
+  singing={stream,src,an,start,spb,t0,bl,clk,pcm,pcmI,sp,rec,chunks,recT0,sr:c.sampleRate,lat,noise,frames,bar:ovOn?Math.min(playFrom.bar,bars.length-1):cur,j:stf,timer:setInterval(()=>{sched();const now=c.currentTime;
     if(now<start+.4){an.getFloatTimeDomainData(buf);anRaw.getFloatTimeDomainData(bufRaw);const a=rmsOf(bufRaw),b=rmsOf(buf);clk.push([now,Math.sqrt(Math.max(0,a*a-b*b))])}
     if(now<start){an.getFloatTimeDomainData(buf);noise.push(rmsOf(buf));singLive.textContent='Count-in… '+Math.max(1,Math.floor((now-t0)/spb)+1);singLive.classList.add('on');return}
     an.getFloatTimeDomainData(buf);if(gate===null){const q=noise.slice().sort((a,b)=>a-b);gate=Math.max(.0004,1.5*(q[q.length>>1]||0))}if(singing)singing.gate=gate;const r=pitchOf(buf,c.sampleRate,gate);frames.push({t:now,b:(now-lat-start)/spb,m:r?r.midi:null,r:+rmsOf(buf).toFixed(5)});
     singLive.textContent=r?nameOfMidi(Math.round(r.midi)):'♪ sing';},15)};
   bMic.classList.add('rec');sched()}
 const nameOfMidi=m=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((m%12)+12)%12]+(Math.floor(m/12)-1);
-function stopSing(){const S=singing;if(!S)return;singing=null;clearInterval(S.timer);S.stream.getTracks().forEach(t=>t.stop());try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}try{S.src.disconnect()}catch(_){}
+function stopSing(){const S=singing;if(!S)return;singing=null;clearInterval(S.timer);S.stream.getTracks().forEach(t=>t.stop());try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}try{S.src.disconnect()}catch(_){}try{S.sp&&S.sp.disconnect()}catch(_){}
   bMic.classList.remove('rec');singLive.classList.remove('on');try{if(silentEl)silentEl.play().catch(()=>{})}catch(_){}try{actx()}catch(_){}
   S.delay=clickDelay(S);if(S.delay!=null)S.frames.forEach(f=>{f.b=(f.t-S.delay-S.start)/S.spb});
-  writeSung(S);saveTake(S)}
+  writeSung(S);saveTake(S);S.w1=model();aiPass(S)}
 // how late a click reaches the mic (speaker + mic + processing): the same delay applies to the singer, who sings with the click they hear
 function clickDelay(S){const C=S.clk;if(!C||C.length<20)return null;const base=C.map(x=>x[1]).sort((a,b)=>a-b)[C.length>>2]||0,ds=[];
   for(let n=0;n<=S.bl;n++){const ct=S.t0+n*S.spb,w=C.filter(x=>x[0]>=ct-.01&&x[0]<=ct+.35);if(w.length<4)continue;const mx=Math.max(...w.map(x=>x[1]));if(mx<4*base+1e-4)continue;
@@ -800,7 +805,7 @@ function clickDelay(S){const C=S.clk;if(!C||C.length<20)return null;const base=C
   if(ds.length<2)return null;ds.sort((a,b)=>a-b);const d=ds[ds.length>>1];return d>.01&&d<.3?d:null}
 // TEMP debugging: package the take (raw audio + what was detected) so it can be sent
 let lastTake=null;const takeBtn=document.createElement('button');takeBtn.className='takebtn';takeBtn.textContent='Send take';document.body.appendChild(takeBtn);
-function saveTake(S){const info={v:2,delay:S.delay,tempo:TEMPO,spb:S.spb,sr:S.sr,lat:S.lat,recT0:S.recT0,start:S.start,gate:S.gate,noise:S.noise,key:keyAt(S.bar),ts:[TSn,TSd],frames:S.frames.map(f=>[+f.b.toFixed(3),f.m===null?null:+f.m.toFixed(2),f.r,+f.t.toFixed(4)]),clk:S.clk.map(x=>[+x[0].toFixed(4),+x[1].toFixed(5)]),out:S.out||null,ua:navigator.userAgent};
+function saveTake(S){const info={v:3,ai:S.ai||null,delay:S.delay,tempo:TEMPO,spb:S.spb,sr:S.sr,lat:S.lat,recT0:S.recT0,start:S.start,gate:S.gate,noise:S.noise,key:keyAt(S.bar),ts:[TSn,TSd],frames:S.frames.map(f=>[+f.b.toFixed(3),f.m===null?null:+f.m.toFixed(2),f.r,+f.t.toFixed(4)]),clk:S.clk.map(x=>[+x[0].toFixed(4),+x[1].toFixed(5)]),out:S.out||null,ua:navigator.userAgent};
   const done=blob=>{const fin=b64=>{lastTake=new File([JSON.stringify({...info,audioType:blob?blob.type:null,audio:b64})],'take.json',{type:'application/json'});takeBtn.classList.add('on');clearTimeout(takeBtn.t);takeBtn.t=setTimeout(()=>takeBtn.classList.remove('on'),20000)};
     if(!blob)return fin(null);const fr=new FileReader();fr.onload=()=>fin(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)};
   if(S.rec&&S.rec.state!=='inactive'){S.rec.onstop=()=>done(new Blob(S.chunks,{type:S.rec.mimeType||'audio/mp4'}));S.rec.stop()}else done(null)}
@@ -812,7 +817,7 @@ takeBtn.addEventListener('click',async()=>{if(!lastTake)return;takeBtn.classList
 //    Each 30ms frame is explained by "silence" or "note n"; staying on a note is cheap, changing costs, so wobbles, vibrato and quick slides stay inside notes.
 // 2) repeated notes (C, C): a dip in loudness or a short break inside one note starts a new one.
 // 3) rhythm: each beat picks the grid (quarter, eighths, 16ths or triplets) that fits the sung timing best, preferring the simpler one.
-function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0){
+function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0,extra=[]){
   // octave slips: plucked strings (and some voices) briefly read 1-2 octaves (or an octave+fifth) too low at the pluck and as the note dies.
   // A reading far below the notes around it is moved up by the slip that brings it back in line.
   const raw=F.map(f=>f.m),fixd=new Uint8Array(F.length);{const r0=raw.slice();for(let i=0;i<r0.length;i++){const v=r0[i];if(v===null)continue;
@@ -899,7 +904,7 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0){
   segs=out.filter(g=>g.e-g.s>=.1||(g.att&&g.e-g.s>=.04));
   // a note ends where its loudness suddenly falls away (a muted string, the end of a sung note), even if a faint ring goes on
   if(hasR0)segs.forEach(g=>{const i0=F.findIndex(f=>f.b>=g.s-1e-9);if(i0<0)return;let pk=0,pi=i0;for(let i=i0;i<Math.min(F.length,i0+8)&&F[i].b<g.e;i++)if((F[i].r||0)>pk){pk=F[i].r;pi=i}
-    for(let i=pi+1;i+1<F.length&&F[i].b<g.e;i++)if((F[i].r||0)<.4*pk&&(F[i+1].r||0)<.4*pk){g.e=Math.max(g.s+.1,F[i].b);break}});
+    const q=2;for(let i=pi+1;i+1<F.length&&F[i].b<g.e;i++)if((F[i].r||0)<.4*pk&&(F[i+1].r||0)<.4*pk&&(F[i].r||0)<q*nf&&(F[i+1].r||0)<q*nf){g.e=Math.max(g.s+.1,F[i].b);break}});   // only where the sound has really stopped (near the room's noise)
   // the pitch is only readable once the voice has settled a moment; the loudness rises right at the start — use that as the start
   if(hasR0)segs.forEach(g=>{let i=F.findIndex(f=>f.b>=g.s-1e-9);if(i<1)return;const ref=Rr[Math.min(F.length-1,i+1)];let j=i;
     while(j-1>=0&&med[j-1]===null&&Rr[j-1]>=.4*ref&&i-j<4)j--;if(j<i)g.s=F[j].b});
@@ -907,6 +912,11 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0){
   if(hasR0){const pk=g=>{let m=0;F.forEach(f=>{if(f.b>=g.s-1e-9&&f.b<g.e)m=Math.max(m,f.r||0)});return m};
     segs=segs.filter((g,k)=>{const P=segs[k-1],N=segs[k+1],far=x=>!x||Math.abs(x.m-g.m)>12;let nf2=0,nv=0;F.forEach((f,i)=>{if(f.b>=g.s-1e-9&&f.b<g.e&&f.m!=null){nv++;if(fixd[i])nf2++}});if(!(far(P)&&far(N))&&!(nv&&nf2>.5*nv&&(!N||N.s-g.e>1)))return true;   // far from its neighbours, or heard only as a slipped reading
     const ref=Math.max(P?pk(P):0,N?pk(N):0);return !(ref&&pk(g)<.5*ref)})}
+  // notes the AI model heard where this engine heard nothing (soft plucks): add them, never touching notes already found
+  if(extra.length){const ms=segs.map(g=>g.m),lo2=ms.length?Math.min(...ms)-5:0,hi2=ms.length?Math.max(...ms)+5:200,add=[];
+    extra.filter(x=>x.a>=.4&&x.e-x.s>=.1&&x.m>=lo2&&x.m<=hi2).sort((a,b)=>a.s-b.s).forEach(x=>{
+      if(segs.some(g=>x.s>=g.s-.12&&x.s<=g.e)||add.some(y=>Math.abs(y.s-x.s)<.15))return;add.push({m:x.m,s:x.s,e:x.e,att:1,ai:1})});
+    if(add.length){segs=segs.concat(add).sort((a,b)=>a.s-b.s);for(let k=0;k+1<segs.length;k++)if(segs[k].e>segs[k+1].s)segs[k].e=Math.max(segs[k].s+.05,segs[k+1].s)}}
   // rhythm: notes after silence lean a little earlier (singers come in late)
   segs.forEach((g,k)=>{g.o=g.s-(k===0||g.s-segs[k-1].e>.3?SB:0)});
   const GR=[[1,0,0],[2,.6,.3],[4,2,.4],[3,1.8,.5]],tau=.17,trip=new Set();
@@ -924,11 +934,40 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0){
     else{const kk=Math.floor(g.e-.01),n=Math.max(2,grid[kk]||2);e=Math.round((g.e+.08-kk)*n)/n+kk;if(nx)e=Math.min(e,nx.q)}
     g.qe=Math.max(e,g.q+1/Math.max(2,grid[Math.floor(g.q+EPS)]||2))});
   return{notes:segs.map(g=>({m:g.m,s:Math.max(0,g.q),e:g.qe})).filter(n=>n.e>n.s+EPS),trip}}
-function writeSung(S){const F=S.frames.filter(f=>f.b>=-.25);
-  const kf=keyAt(S.bar);let scale;
-  if(kf!==0){const ton=((kf*7)%12+12)%12;scale=new Set([0,2,4,5,7,9,11].map(x=>(x+ton)%12))}   // a key was chosen: use it
-  else scale=new Set([0,2,4,5,7,9,11]);
-  const R=sungNotes(F,S.spb,scale?m=>scale.has(((m%12)+12)%12):()=>true),trip=R.trip;let notesOut=R.notes;
+function sungFor(S,extra=[]){const F=S.frames.filter(f=>f.b>=-.25),kf=keyAt(S.bar),ton=((kf*7)%12+12)%12,scale=new Set([0,2,4,5,7,9,11].map(x=>(x+ton)%12));
+  return sungNotes(F,S.spb,m=>scale.has(((m%12)+12)%12),SNAPKEY?6:1.5,0,extra)}   // the key leans notes in gently; with "Snap to key" on, strongly (like Melodyne's Correct Pitch)
+let SNAPKEY=false;try{SNAPKEY=localStorage.getItem('snapKey')==='1'}catch(_){}
+// ===== second pass: Spotify's Basic Pitch (an AI note model) listens to the raw recording and adds soft notes the first pass missed =====
+// loaded only when needed, from the app's own site (bp/); if it can't load (offline the first time), the first pass simply stands
+let bpLoad=null,bpModel=null;
+function loadBP(){if(window.BP)return Promise.resolve();if(bpLoad)return bpLoad;bpLoad=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='bp/bp.js';sc.onload=ok;sc.onerror=()=>{bpLoad=null;no()};document.head.appendChild(sc)});return bpLoad}
+// where each beat falls in the raw recording: find the metronome clicks in it (pure 1320/1760 Hz tones)
+function beatZero(x,sr,S){const hop=Math.round(sr/200),win=hop*2,G=f=>{const w=2*Math.PI*f/sr,c=Math.cos(w),sn=Math.sin(w),out=new Float32Array(Math.floor((x.length-win)/hop));
+    for(let k=0;k<out.length;k++){let re=0,im=0;const o=k*hop;for(let n=0;n<win;n+=2){const v=x[o+n];re+=v*Math.cos(w*n);im+=v*Math.sin(w*n)}out[k]=re*re+im*im}return out};
+  const e1=G(1320),e2=G(1760),e=e1.map((v,i)=>v+e2[i]),dt=hop/sr,taus=[],half=Math.min(.22,.45*S.spb),d0=(S.delay!=null?S.delay:S.lat);
+  for(let n=0;n<200;n++){const est=S.t0+n*S.spb-S.pcmI.t0+d0;const a=Math.round((est-half)/dt),b=Math.round((est+half)/dt);if(b>=e.length)break;if(a<10)continue;
+    let mx=0;for(let i=a;i<b;i++)mx=Math.max(mx,e[i]);const base=[...e.slice(Math.max(0,a-40),a)].sort((p,q)=>p-q)[20]||0;if(mx<20*Math.max(base,1e-12))continue;
+    let i=a;while(i<b&&e[i]<.5*mx)i++;taus.push(i*dt-n*S.spb)}
+  if(taus.length<3)return null;taus.sort((p,q)=>p-q);return taus[taus.length>>1]+S.bl*S.spb}
+async function aiPass(S){try{
+  if(!S.pcm||!S.pcm.length||S.pcmI.t0==null||!S.out||!S.out.length)return;
+  const sr=S.sr,len=S.pcm.reduce((a,b)=>a+b.length,0),x=new Float32Array(len);let o=0;S.pcm.forEach(b=>{x.set(b,o);o+=b.length});S.pcm=null;
+  const z=beatZero(x,sr,S);if(z==null)return;   // no clicks heard (headphones): keep the first pass
+  await loadBP();
+  // filter out the metronome and resample to the model's 22.05 kHz
+  const oc=new OfflineAudioContext(1,Math.ceil(len*22050/sr),22050),ab=oc.createBuffer(1,len,sr);ab.copyToChannel(x,0);const src=oc.createBufferSource();src.buffer=ab;
+  let node=src;[1320,1760,2640,3520].forEach(f=>{const q=oc.createBiquadFilter();q.type='notch';q.frequency.value=f;q.Q.value=6;node.connect(q);node=q});node.connect(oc.destination);src.start();
+  const y=(await oc.startRendering()).getChannelData(0);
+  if(!bpModel)bpModel=new BP.BasicPitch('bp/model.json');const Fr=[],On=[],Co=[];
+  await bpModel.evaluateModel(y,(f,on,co)=>{Fr.push(...f);On.push(...on);Co.push(...co)},()=>{});
+  const ev=BP.noteFramesToTime(BP.addPitchBendsToNoteEvents(Co,BP.outputToNotesPoly(Fr,On,.5,.3,5)));
+  const extra=ev.map(n=>({s:(n.startTimeSeconds-z)/S.spb,e:(n.startTimeSeconds+n.durationSeconds-z)/S.spb,m:n.pitchMidi,a:n.amplitude}));S.ai=extra;
+  const before=S.out.length,R2=sungFor(S,extra);if(R2.notes.length<=before)return;   // nothing new
+  if(model()!==S.w1||!hist.length)return;   // you've already edited it: leave it alone
+  applySnap(hist.pop());writeSung(S,extra);ovToast('Added '+(R2.notes.length-before)+' soft note'+(R2.notes.length-before>1?'s':'')+' the first pass missed');
+}catch(_){}}
+function writeSung(S,extra=[]){
+  const R=sungFor(S,extra),trip=R.trip;let notesOut=R.notes;
   S.out=notesOut;
   if(!notesOut.length){ovToast('Didn’t catch any notes — try singing a bit louder');return}
   bars[cur]={notes,tups};const j=S.j,total=notesOut[notesOut.length-1].e;
@@ -980,7 +1019,7 @@ function openBarlines(idx=cur){blIdx=idx;
   kmenu.style.transformOrigin='85% 0';kmenu.classList.add('open');
 }
 function openKeys(){
-  kmenu.innerHTML='<div class="kh">Time signature</div><div class="kg">'+TSIGS.map(([n,d])=>`<button data-ts="${n}/${d}" class="${n===TSn&&d===TSd?'on':''}"><b>${n}/${d}</b></button>`).join('')+'</div><div class="kh">Key signature</div><div class="kg">'+KEYS.map(([f,n])=>`<button data-f="${f}" class="${f===keyF?'on':''}"><b>${n}</b><span>${f===0?'none':Math.abs(f)+(f>0?' ♯':' ♭')}</span></button>`).join('')+'</div>';
+  kmenu.innerHTML='<div class="kh">Time signature</div><div class="kg">'+TSIGS.map(([n,d])=>`<button data-ts="${n}/${d}" class="${n===TSn&&d===TSd?'on':''}"><b>${n}/${d}</b></button>`).join('')+'</div><div class="kh">Key signature</div><div class="kg">'+KEYS.map(([f,n])=>`<button data-f="${f}" class="${f===keyF?'on':''}"><b>${n}</b><span>${f===0?'none':Math.abs(f)+(f>0?' ♯':' ♭')}</span></button>`).join('')+'</div>'+'<div class="kh">Recording 🎤</div><div class="pseg sk"><button data-sk="0" class="'+(SNAPKEY?'':'on')+'">Exact pitch</button><button data-sk="1" class="'+(SNAPKEY?'on':'')+'">Snap to key</button></div>';
   const r=sc.getBoundingClientRect();kmenu.style.left='12px';kmenu.style.right='12px';kmenu.style.width='auto';kmenu.style.bottom='auto';kmenu.style.top=Math.max(8,Math.min(r.top+r.height*.62,innerHeight-kmenu.offsetHeight-12))+'px';
   kmenu.style.transformOrigin='15% 0';kmenu.classList.add('open');
 }
@@ -1005,6 +1044,7 @@ document.addEventListener('pointerdown',e=>{if(pmenu.classList.contains('open')&
 document.getElementById('bUndo').addEventListener('click',undo);document.getElementById('bRedo').addEventListener('click',redo);
 document.getElementById('keyBtn').addEventListener('click',e=>{e.stopPropagation();openKeys()});
 kmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sk!==undefined){SNAPKEY=b.dataset.sk==='1';try{localStorage.setItem('snapKey',SNAPKEY?'1':'0')}catch(_){}kmenu.querySelectorAll('[data-sk]').forEach(x=>x.classList.toggle('on',x===b));return}
   if(b.dataset.bl){bars[cur]={notes,tups};const t=b.dataset.bl,i=blIdx;if(t==='normal')delete blines[i];else blines[i]=t;
     // an end repeat with nothing to go back to gets a start repeat at the beginning (after the clef, key and time signature)
     if(isEndT(t)){let has=false;for(let j=i;j>=0;j--)if(isStartT(blines[j-1])&&(j-1)!==i){has=true;break}if(!has){const at=pickup&&i>0&&!blines[0]?0:-1;blines[at]='repStart'}}kmenu.classList.remove('open');render();return}
