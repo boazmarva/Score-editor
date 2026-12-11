@@ -790,9 +790,9 @@ function keys(){
   {const toNote=!rng&&(sel?!!sel.rest:armed&&arm.rest),showNote=rng?false:(sel?!!sel.rest:armed&&arm.rest);
    kRest.firstChild.innerHTML=showNote?NOTES2_KEY:RESTS2_KEY;{let l=kRest.querySelector('b');if(!l){l=document.createElement('b');kRest.appendChild(l)}const chd=!rng&&sel&&!sel.rest&&sel.ch&&sel.ch.length;l.textContent=chd?'Remove notes':showNote?'Write notes':'Write rests'}kRest.setAttribute('aria-label',(!rng&&sel&&!sel.rest&&sel.ch&&sel.ch.length)?'Remove notes':showNote?'Notes':'Rests')}   // a chord selected: this key removes its notes
   kRest.classList.remove('on');kResp.disabled=!sel||!!sel.rest||!!rng;
-  {const sp=sel&&!sel.rest?sel.sp||[]:[];const rns=rng?notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS):[];[['sl','kSlur'],['cr','kCresc'],['dc','kDim']].forEach(([t,id])=>{const k=document.getElementById(id);k.disabled=!rng&&!(sel&&!sel.rest);k.classList.toggle('on',sp.some(x=>x.t===t))});document.getElementById('kGl').disabled=!(sel&&!sel.rest);document.getElementById('kGl').classList.toggle('on',sp.some(x=>x.t==='gl'));
+  {const sp=sel&&!sel.rest?sel.sp||[]:[];const rns=rng?notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS):[];[['sl','kSlur'],['cr','kCresc'],['dc','kDim']].forEach(([t,id])=>{const k=document.getElementById(id);k.disabled=!rng&&!(sel&&!sel.rest)&&!(ovOn&&ovSel);k.classList.toggle('on',sp.some(x=>x.t===t))});document.getElementById('kGl').disabled=!(sel&&!sel.rest);document.getElementById('kGl').classList.toggle('on',sp.some(x=>x.t==='gl'));
    ['kV1','kV2'].forEach((id,ix)=>document.getElementById(id).classList.toggle('on',!!(sig[cur]&&sig[cur].v===ix+1)));
-   const src=sel?(sel.rest?null:sel.art||{}):arm.art||{};ART.forEach(([a,id])=>{const k=document.getElementById(id);k.disabled=rng?!rns.length:(!!sel&&!!sel.rest)||(!sel&&arm.rest);k.classList.toggle('on',rng?rns.length>0&&rns.every(m=>m.art&&m.art[a]):!!src&&!!src[a])})}
+   const src=sel?(sel.rest?null:sel.art||{}):arm.art||{};ART.forEach(([a,id])=>{const k=document.getElementById(id);k.disabled=ovOn&&ovSel?false:rng?!rns.length:(!!sel&&!!sel.rest)||(!sel&&arm.rest);k.classList.toggle('on',rng?rns.length>0&&rns.every(m=>m.art&&m.art[a]):!!src&&!!src[a])})}
   // the blue icon above the keypad: exactly what your next tap will write
   {const chip=document.getElementById('nextChip'),v=arm.tup?lastLen:lastLen,gl=arm.rest?restIcon(v):icon(v);
    const acc=arm.alt===null||arm.rest?'':`<text x="-1" y="24" font-family="Bravura" font-size="24" fill="currentColor">${String.fromCodePoint(ACC[arm.alt])}</text>`;
@@ -1312,18 +1312,26 @@ const setAcc=a=>{if(rng)return;armed=true;const now=performance.now(),dbl=accTap
 const ART=[['st','kStac'],['te','kTen'],['ac','kAcc'],['tr','kTr']];
 // slurs and hairpins: kept on the note they start from: n.sp=[{t:'sl'|'cr'|'dc', db: bars ahead, T: where they end in that bar}]
 function nextNoteAfter(b,T){const B=STV()[stf].b;for(let k=b;k<B.length&&k<b+8;k++){const ns=((k===cur?notes:B[k].notes)||[]).filter(m=>!m.rest&&(k>b||m.T>T+EPS)).sort((x,y)=>x.T-y.T);if(ns.length)return{b:k,n:ns[0]}}return null}
+// the notes inside the full-score selection, in order: [{b, n}]
+const ovNotes=()=>{const {j,a,z}=ovSel,out=[];for(let b=a.b;b<=z.b;b++){const T0=b===a.b?a.T:0,T1=b===z.b?z.T:barLen(b);(barOf(j,b).notes||[]).filter(m=>!m.rest&&m.T>=T0-EPS&&m.T<T1-EPS).sort((x,y)=>x.T-y.T).forEach(n=>out.push({b,n}))}return out};
 function addSpan(t){bars[cur]={notes,tups};let a=null,zb=cur,zT=null;
+  if(ovOn&&ovSel){const ns=ovNotes();if(!ns.length)return;const f=ns[0],l=ns[ns.length-1];if(t==='sl'&&f===l)return;   // full score: from the first to the last note of the selection, across bars
+    const zEnd=l.b===ovSel.z.b?ovSel.z.T:barLen(l.b),T=t==='sl'||t==='gl'?l.n.T:Math.min(zEnd,l.n.T+l.n.d);
+    f.n.sp=f.n.sp||[];const k=f.n.sp.findIndex(x=>x.t===t);if(k>=0){f.n.sp.splice(k,1);if(!f.n.sp.length)delete f.n.sp}else f.n.sp.push({t,db:l.b-f.b,T});({notes,tups}=bars[cur]);render();openOverview();return}
   if(rng){const ns=notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS).sort((x,y)=>x.T-y.T);if(!ns.length)return;a=ns[0];const l=ns[ns.length-1];zT=t==='sl'?l.T:Math.min(rng.T1,l.T+l.d);if(t==='sl'&&l===a)return}
   else if(sel&&!sel.rest){a=sel;const nx=nextNoteAfter(cur,sel.T);if(t==='sl'||t==='gl'){if(!nx)return;zb=nx.b;zT=nx.n.T}else{if(nx&&nx.b===cur)zT=nx.n.T;else zT=sel.T+sel.d}}
   else return;
   a.sp=a.sp||[];const k=a.sp.findIndex(x=>x.t===t);if(k>=0){a.sp.splice(k,1);if(!a.sp.length)delete a.sp}else a.sp.push({t,db:zb-cur,T:zT});render()}   // tap again on the same note: removed
 [['sl','kSlur'],['cr','kCresc'],['dc','kDim'],['gl','kGl']].forEach(([t,id])=>document.getElementById(id).addEventListener('click',()=>addSpan(t)));
 // 1st / 2nd endings: sig[bar].v = 1 or 2 (a run of bars with the same number is one bracket)
-['kV1','kV2'].forEach((id,ix)=>document.getElementById(id).addEventListener('click',()=>{const v=ix+1,at=cur;sig[at]=sig[at]||{};
+['kV1','kV2'].forEach((id,ix)=>document.getElementById(id).addEventListener('click',()=>{const v=ix+1,at=cur;
+  if(ovOn&&ovSel){const {a,z}=ovSel,all=[];for(let b=a.b;b<=z.b;b++)all.push(b);const on=all.every(b=>sig[b]&&sig[b].v===v);all.forEach(b=>{sig[b]=sig[b]||{};if(on)delete sig[b].v;else sig[b].v=v});render();openOverview();return}   // full score: the ending covers the selected bars
+  sig[at]=sig[at]||{};
   if(sig[at].v===v)delete sig[at].v;else sig[at].v=v;selVolta=null;render()}));
 const voltaGroup=b=>{const v=sig[b]&&sig[b].v;if(!v)return[];let a=b,z=b;while(sig[a-1]&&sig[a-1].v===v)a--;while(sig[z+1]&&sig[z+1].v===v)z++;const r=[];for(let k=a;k<=z;k++)r.push(k);return r};
 const spansOf=j=>{const out=[];STV()[j].b.forEach((br,b)=>((j===stf&&b===cur?notes:br.notes)||[]).forEach(n=>(n.sp||[]).forEach(x=>out.push({t:x.t,n,a:{b,T:n.T},z:{b:b+x.db,T:x.T}}))));return out};
 ART.forEach(([a,id])=>document.getElementById(id).addEventListener('click',()=>{
+  if(ovOn&&ovSel){const ns=ovNotes().map(x=>x.n);if(!ns.length)return;const all=ns.every(m=>m.art&&m.art[a]);ns.forEach(m=>{m.art=m.art||{};if(all)delete m.art[a];else m.art[a]=1;if(!Object.keys(m.art).length)delete m.art});({notes,tups}=bars[cur]);render();openOverview();if(!all)playN(ns[0]);return}   // full score: every note in the selection
   if(rng){const ns=notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS).sort((x,y)=>x.T-y.T);if(!ns.length)return;const all=ns.every(m=>m.art&&m.art[a]);   // a blue selection: all its notes (or off for all, if they all have it)
     ns.forEach(m=>{m.art=m.art||{};if(all)delete m.art[a];else m.art[a]=1;if(!Object.keys(m.art).length)delete m.art});render();if(!all)playN(ns[0]);return}
   if(sel&&!sel.rest){sel.art=sel.art||{};if(sel.art[a])delete sel.art[a];else sel.art[a]=1;if(!Object.keys(sel.art).length)delete sel.art;render();playN(sel);return}
@@ -1599,7 +1607,7 @@ const ovPt=e=>{const svg=document.getElementById('ovsvg'),pt=svg.createSVGPoint(
 const ovStaff=(i,q)=>{const V=VIS();return V[Math.max(0,Math.min(V.length-1,Math.round((q.y-ovGeo[i].sy-2*SP)/SGAP)))]};
 function ovItem(i,j,qx){const L0=ovGeo[i].x-L,its=(OVIT[i]&&OVIT[i][j])||[];let best=its[0];for(const it of its){if(qx>=L0+it.x0-2)best=it}return best||{T:0,E:barLen(i)}}
 function ovX(b,j,T){const g=ovGeo[b];if(T>=barLen(b)-EPS)return g.x+g.w;const its=(OVIT[b]&&OVIT[b][j])||[],it=its.find(x=>x.T>=T-EPS);return it?g.x+it.x0-L-2:g.x+g.w}
-function drawOvSel(){const svg=document.getElementById('ovsvg');if(!svg)return;const old=document.getElementById('ovsel');if(old)old.remove();if(!ovSel)return;
+function drawOvSel(){const svg=document.getElementById('ovsvg');if(!svg)return;keys();const old=document.getElementById('ovsel');if(old)old.remove();if(!ovSel)return;
   const {j,a,z}=ovSel;let o='';for(let b=a.b;b<=z.b;b++){const T0=b===a.b?a.T:0,T1=b===z.b?z.T:barLen(b),x0=ovX(b,j,T0),x1=ovX(b,j,T1),g=ovGeo[b];
     o+=`<rect x="${x0}" y="${g.sy+staffY(j)-TT-16}" width="${Math.max(4,x1-x0)}" height="${4*SP+32}" rx="4" fill="#2b6cd6" opacity=".2"/>`}
   const gg=document.createElementNS('http://www.w3.org/2000/svg','g');gg.id='ovsel';gg.setAttribute('pointer-events','none');gg.innerHTML=o;svg.insertBefore(gg,svg.querySelector('rect[data-b]'))}
@@ -1671,7 +1679,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797021572';
+const APPV='1797022289';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
