@@ -1223,15 +1223,15 @@ sc.addEventListener('pointerup',e=>{
     if(g.length===1&&g[0].rest){const x=g[0];rng=null;                // held on a single rest: select just that rest (its length can change)
       if(x.n)sel=x.n;else{sel={T:x.T,d:x.len,rest:true};notes.push(sel)}}
     render();return}
-  tapOn(it,p,shown);
+  tapOn(it,p,shown,(q.y-TOP)/(SP/2));
 });
 // a tap on a note or rest (bar screen and full score): select, stack a chord, or write what the keypad has set up
-function tapOn(it,p,shown){
+function tapOn(it,p,shown,pf=p){
   rng=null;
   if(it.n&&!it.rest){                                      // anywhere in a note's column, any height:
-    const hs=heads(it.n),hi=hs.findIndex(h=>h.p===p);
-    if(sel!==it.n){sel=it.n;selHd={n:sel,h:Math.max(0,hi)};render();playN(sel);return}              // first tap selects it
-    if(hi>=0){selHd={n:sel,h:hi};render();tone(midiOf(p,hs[hi].alt??keyAlt(p)));return}   // tap a note of the chord: that one is selected
+    const hs=heads(it.n);let hi=0;hs.forEach((h,k)=>{if(Math.abs(h.p-pf)<Math.abs(hs[hi].p-pf))hi=k});const near=Math.abs(hs[hi].p-pf)<=1.5;   // the chord note closest to the finger (a step's leeway either way)
+    if(sel!==it.n){sel=it.n;selHd={n:sel,h:hi};render();playN(sel);return}              // first tap selects it (the note you touched)
+    if(near){const hp=hs[hi].p;selHd={n:sel,h:hi};render();tone(midiOf(hp,hs[hi].alt??keyAlt(hp)));return}   // tap at or next to a note of the chord: that one is selected
     (it.n.ch=it.n.ch||[]).push(arm.alt===null?{p}:{p,alt:arm.alt});selHd={n:sel,h:it.n.ch.length};render();tone(midiOf(p,arm.alt??keyAlt(p)));return}   // tap another line/space in the column: a note is stacked there
   if(!armed){sel=null;render();return}                       // nothing chosen yet: tapping a rest writes nothing
   const T=it.T;
