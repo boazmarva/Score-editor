@@ -1132,7 +1132,9 @@ async function vtRun(){let stream;try{if(navigator.audioSession)navigator.audioS
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(_){try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){vtShow('<h2>Mic blocked</h2><p>Allow the microphone for this site, then try again.</p><button id="vtX">OK</button>');vtEl.querySelector('#vtX').onclick=()=>vtEl.classList.remove('on');return}}
   const c=new (window.AudioContext||window.webkitAudioContext)();try{await c.resume()}catch(_){}const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=2048;src.connect(an);{const z=c.createGain();z.gain.value=0;an.connect(z);z.connect(c.destination)}const buf=new Float32Array(2048);   // (kept connected to the output, silently, so the phone keeps feeding it)
   let cancel=false;const wait=ms=>new Promise(r=>setTimeout(r,ms));
-  const tone=(m,t,d)=>{const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.setValueAtTime(.35,t+d-.12);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02)};
+  const out=c.createDynamicsCompressor();out.threshold.value=-10;out.ratio.value=12;out.knee.value=6;const mg=c.createGain();mg.gain.value=2.2;out.connect(mg);mg.connect(c.destination);   // loud: with the mic on, the iPhone plays quietly
+  const tone=(m,t,d)=>{const f=440*Math.pow(2,(m-69)/12),g=c.createGain(),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(4000,f*8);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(1,t+.015);g.gain.setValueAtTime(1,t+d-.12);g.gain.exponentialRampToValueAtTime(.0001,t+d);g.connect(lp);lp.connect(out);
+    [['sawtooth',1,.6],['square',2,.25],['sine',1,.8]].forEach(([ty,mul,v])=>{const o=c.createOscillator(),og=c.createGain();o.type=ty;o.frequency.value=f*mul;og.gain.value=v;o.connect(og);og.connect(g);o.start(t);o.stop(t+d+.02)})};   // a bright, buzzy tone carries much better on a phone speaker than a soft one
   const listen=async(ms,gate)=>{const out=[],t0=performance.now();while(performance.now()-t0<ms&&!cancel){an.getFloatTimeDomainData(buf);const r=pitchOf(buf,c.sampleRate,gate);out.push({t:(performance.now()-t0)/1000,m:r?r.midi:null,r:rmsOf(buf)});await wait(15)}return out};
   const ui=(big,txt,k)=>vtShow(`<div class="dots">${[...Array(9)].map((_,i)=>`<i class="${i<k?'d':''}"></i>`).join('')}</div><div class="big">${big}</div><p>${txt}</p><button class="sec" id="vtX">Cancel</button>`)||(vtEl.querySelector('#vtX').onclick=()=>{cancel=true});
   ui('','Quiet for a moment…',0);const nz=await listen(700,1);const q=nz.map(f=>f.r).sort((a,b)=>a-b),gate=Math.max(.0006,2*(q[q.length>>1]||0));
@@ -1716,7 +1718,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797024897';
+const APPV='1797027730';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
