@@ -799,7 +799,11 @@ function stopSing(){const S=singing;if(!S)return;singing=null;clearInterval(S.ti
   // iPhone keeps a page's audio routed for recording (quiet earpiece / silent) after the mic was used: start a fresh audio engine for playback
   setTimeout(()=>{try{if(ac&&ac.state!=='closed')ac.close().catch(()=>{})}catch(_){}ac=null;try{actx()}catch(_){}},300);
   S.delay=clickDelay(S);if(S.delay!=null)S.frames.forEach(f=>{f.b=(f.t-S.delay-S.start)/S.spb});
-  writeSung(S);saveTake(S);S.w1=model();aiPass(S)}
+  // one result, the best one: wait for the second (AI) pass, then write. If it can't run, the first pass is written right away.
+  bMic.disabled=true;singLive.textContent='Writing notes…';singLive.classList.add('on');
+  const done=extra=>{if(S.written)return;S.written=1;bMic.disabled=false;singLive.classList.remove('on');writeSung(S,extra||[]);saveTake(S)};
+  const to=setTimeout(()=>done([]),60000);
+  aiExtras(S,pc=>{singLive.textContent='Writing notes… '+Math.round(pc*100)+'%'}).then(x=>{clearTimeout(to);done(x)},()=>{clearTimeout(to);done([])})}
 // how late a click reaches the mic (speaker + mic + processing): the same delay applies to the singer, who sings with the click they hear
 function clickDelay(S){const C=S.clk;if(!C||C.length<20)return null;const base=C.map(x=>x[1]).sort((a,b)=>a-b)[C.length>>2]||0,ds=[];
   for(let n=0;n<=S.bl;n++){const ct=S.t0+n*S.spb,w=C.filter(x=>x[0]>=ct-.01&&x[0]<=ct+.35);if(w.length<4)continue;const mx=Math.max(...w.map(x=>x[1]));if(mx<4*base+1e-4)continue;
@@ -967,23 +971,20 @@ function beatZero(x,sr,S){const hop=Math.round(sr/200),win=hop*2,G=f=>{const w=2
     let mx=0;for(let i=a;i<b;i++)mx=Math.max(mx,e[i]);const base=[...e.slice(Math.max(0,a-40),a)].sort((p,q)=>p-q)[20]||0;if(mx<20*Math.max(base,1e-12))continue;
     let i=a;while(i<b&&e[i]<.5*mx)i++;taus.push(i*dt-n*S.spb)}
   if(taus.length<3)return null;taus.sort((p,q)=>p-q);return taus[taus.length>>1]+S.bl*S.spb}
-async function aiPass(S){try{
-  if(!S.pcm||!S.pcm.length||S.pcmI.t0==null||!S.out||!S.out.length)return;
+async function aiExtras(S,prog=()=>{}){try{
+  if(!S.pcm||!S.pcm.length||S.pcmI.t0==null)return [];
   const sr=S.sr,len=S.pcm.reduce((a,b)=>a+b.length,0),x=new Float32Array(len);let o=0;S.pcm.forEach(b=>{x.set(b,o);o+=b.length});S.pcm=null;
-  const z=beatZero(x,sr,S);if(z==null)return;   // no clicks heard (headphones): keep the first pass
+  const z=beatZero(x,sr,S);if(z==null)return [];   // no clicks heard (headphones): first pass only
   await loadBP();
   // filter out the metronome and resample to the model's 22.05 kHz
   const oc=new OfflineAudioContext(1,Math.ceil(len*22050/sr),22050),ab=oc.createBuffer(1,len,sr);ab.copyToChannel(x,0);const src=oc.createBufferSource();src.buffer=ab;
   let node=src;[1320,1760,2640,3520].forEach(f=>{const q=oc.createBiquadFilter();q.type='notch';q.frequency.value=f;q.Q.value=6;node.connect(q);node=q});node.connect(oc.destination);src.start();
   const y=(await oc.startRendering()).getChannelData(0);
   if(!bpModel)bpModel=new BP.BasicPitch('bp/model.json');const Fr=[],On=[],Co=[];
-  await bpModel.evaluateModel(y,(f,on,co)=>{Fr.push(...f);On.push(...on);Co.push(...co)},()=>{});
+  await bpModel.evaluateModel(y,(f,on,co)=>{Fr.push(...f);On.push(...on);Co.push(...co)},p=>prog(Math.max(0,Math.min(1,p))));
   const ev=BP.noteFramesToTime(BP.addPitchBendsToNoteEvents(Co,BP.outputToNotesPoly(Fr,On,.5,.3,5)));
-  const extra=ev.map(n=>({s:(n.startTimeSeconds-z)/S.spb,e:(n.startTimeSeconds+n.durationSeconds-z)/S.spb,m:n.pitchMidi,a:n.amplitude}));S.ai=extra;
-  const before=S.out.length,R2=sungFor(S,extra);if(R2.notes.length<=before)return;   // nothing new
-  if(model()!==S.w1||!hist.length)return;   // you've already edited it: leave it alone
-  applySnap(hist.pop());writeSung(S,extra);ovToast('Added '+(R2.notes.length-before)+' soft note'+(R2.notes.length-before>1?'s':'')+' the first pass missed');
-}catch(_){}}
+  return S.ai=ev.map(n=>({s:(n.startTimeSeconds-z)/S.spb,e:(n.startTimeSeconds+n.durationSeconds-z)/S.spb,m:n.pitchMidi,a:n.amplitude}));
+}catch(_){return []}}
 function writeSung(S,extra=[]){
   const R=sungFor(S,extra),trip=R.trip;let notesOut=R.notes;
   S.out=notesOut;
