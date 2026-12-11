@@ -904,7 +904,7 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0,extra=[]){
   segs=out.filter(g=>g.e-g.s>=.1||(g.att&&g.e-g.s>=.04));
   // a note ends where its loudness suddenly falls away (a muted string, the end of a sung note), even if a faint ring goes on
   if(hasR0)segs.forEach(g=>{const i0=F.findIndex(f=>f.b>=g.s-1e-9);if(i0<0)return;let pk=0,pi=i0;for(let i=i0;i<Math.min(F.length,i0+8)&&F[i].b<g.e;i++)if((F[i].r||0)>pk){pk=F[i].r;pi=i}
-    const q=2;for(let i=pi+1;i+1<F.length&&F[i].b<g.e;i++)if((F[i].r||0)<.4*pk&&(F[i+1].r||0)<.4*pk&&(F[i].r||0)<q*nf&&(F[i+1].r||0)<q*nf){g.e=Math.max(g.s+.1,F[i].b);break}});   // only where the sound has really stopped (near the room's noise)
+    const q=3;for(let i=pi+1;i+1<F.length&&F[i].b<g.e;i++)if((F[i].r||0)<.4*pk&&(F[i+1].r||0)<.4*pk&&(F[i].r||0)<q*nf&&(F[i+1].r||0)<q*nf){g.e=Math.max(g.s+.1,F[i].b);break}});   // only where the sound has really stopped (near the room's noise)
   // the pitch is only readable once the voice has settled a moment; the loudness rises right at the start — use that as the start
   if(hasR0)segs.forEach(g=>{let i=F.findIndex(f=>f.b>=g.s-1e-9);if(i<1)return;const ref=Rr[Math.min(F.length-1,i+1)];let j=i;
     while(j-1>=0&&med[j-1]===null&&Rr[j-1]>=.4*ref&&i-j<4)j--;if(j<i)g.s=F[j].b});
