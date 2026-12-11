@@ -722,7 +722,7 @@ function placeEdit(){
   if(selSpan&&!rng){const g=spHit.find(g=>g.S.n===selSpan.n&&g.S.t===selSpan.t);if(!g){editBar.classList.remove('on');return}['cut','copy','paste','rmbar'].forEach(n=>sh(n,false));sh('clear',true);
     const m=sc.getScreenCTM();if(!m)return;const cx=m.a*(g.x1+g.x2)/2+m.e,sy=m.d*Math.min(g.y,y(0))+m.f-26,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,cx))+'px';editBar.style.top=Math.max(60,sy)+'px';editBar.classList.add('on');return}
   if(ovOn||(!rng&&!canPaste)){editBar.classList.remove('on');return}
-  sh('cut',!!rng);sh('copy',!!rng);sh('paste',canPaste);sh('clear',!!rng);sh('rmbar',!!rng);editBar.querySelector('[data-e="rmbar"]').textContent='Remove bar';
+  sh('cut',!!rng);sh('copy',!!rng);sh('paste',canPaste);sh('clear',!!rng);sh('rmbar',!!rng&&bars.length>1);editBar.querySelector('[data-e="rmbar"]').textContent='Remove bar';
   let x0,x1;if(rng){const g=items.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);if(!g.length){editBar.classList.remove('on');return}x0=g[0].x0;x1=g[g.length-1].x1}
   else{const it=items.find(it=>it.n===sel)||items.find(it=>Math.abs(it.T-sel.T)<EPS);if(!it){editBar.classList.remove('on');return}x0=it.x-8;x1=it.x+8}
   const m=sc.getScreenCTM();if(!m)return;const top=Math.min(...items.filter(it=>!rng||(it.T>=rng.T0-EPS&&it.T<rng.T1-EPS)).map(it=>it.rest?0:y(it.p)-36),y(0)-24);
@@ -1582,7 +1582,7 @@ function drawOvSel(){const svg=document.getElementById('ovsvg');if(!svg)return;c
     o+=`<rect x="${x0}" y="${g.sy+staffY(j)-TT-16}" width="${Math.max(4,x1-x0)}" height="${4*SP+32}" rx="4" fill="#2b6cd6" opacity=".2"/>`}
   const gg=document.createElementNS('http://www.w3.org/2000/svg','g');gg.id='ovsel';gg.setAttribute('pointer-events','none');gg.innerHTML=o;svg.insertBefore(gg,svg.querySelector('rect[data-b]'))}
 function placeOvEdit(){if(!ovOn||!ovSel){editBar.classList.remove('on');return}const r=document.getElementById('ovsel');if(!r||!r.firstChild){editBar.classList.remove('on');return}
-  ['cut','copy','clear','rmbar'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='');editBar.querySelector('[data-e="rmbar"]').textContent=ovSel.z.b>ovSel.a.b?'Remove bars':'Remove bar';editBar.querySelector('[data-e="paste"]').style.display=clip?'':'none';
+  ['cut','copy','clear','rmbar'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='');if(bars.length<2)editBar.querySelector('[data-e="rmbar"]').style.display='none';editBar.querySelector('[data-e="rmbar"]').textContent=ovSel.z.b>ovSel.a.b?'Remove bars':'Remove bar';editBar.querySelector('[data-e="paste"]').style.display=clip?'':'none';
   const bb=r.firstChild.getBoundingClientRect(),w=editBar.offsetWidth||180;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,bb.left+bb.width/2))+'px';editBar.style.top=Math.max(60,bb.top-8)+'px';editBar.classList.add('on')}
 const ovToastEl=document.createElement('div');ovToastEl.className='ovtoast';document.body.appendChild(ovToastEl);let ovToastT=0;
 function ovToast(t){ovToastEl.textContent=t;ovToastEl.classList.add('on');clearTimeout(ovToastT);ovToastT=setTimeout(()=>ovToastEl.classList.remove('on'),2600)}
@@ -1635,7 +1635,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797019414';
+const APPV='1797019611';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
