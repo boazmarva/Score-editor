@@ -179,7 +179,9 @@ body.ovmode #sc{visibility:hidden}
   <button class="k pg2" id="kSlur" aria-label="Slur"><svg viewBox="0 0 30 40"><path d="M4 24 Q15 11 26 24 Q15 15 4 24Z" fill="currentColor" stroke="currentColor" stroke-width=".8"/></svg></button>
   <button class="k pg2" id="kCresc" aria-label="Crescendo"><svg viewBox="0 0 30 40"><path d="M1 17 L29 11 M1 17 L29 23" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><text x="15" y="35" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="currentColor">cresc.</text></svg></button>
   <button class="k pg2" id="kDim" aria-label="Decrescendo"><svg viewBox="0 0 30 40"><path d="M1 11 L29 17 L1 23" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><text x="15" y="35" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="currentColor">dim.</text></svg></button>
-  <span class="pg2"></span><span class="pg2"></span><span class="pg2"></span>
+  <button class="k pg2" id="kGl" aria-label="Glissando"><svg viewBox="0 0 30 40"><circle cx="6" cy="28" r="3" fill="currentColor"/><circle cx="24" cy="12" r="3" fill="currentColor"/><path d="M8.5 25.5 L21.5 14.5" stroke="currentColor" stroke-width="1.4"/></svg></button>
+  <button class="k pg2" id="kV1" aria-label="1st ending"><svg viewBox="0 0 30 40"><path d="M5 30V12H27" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="9" y="24" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="currentColor">1.</text></svg></button>
+  <button class="k pg2" id="kV2" aria-label="2nd ending"><svg viewBox="0 0 30 40"><path d="M5 30V12H27" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="9" y="24" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="currentColor">2.</text></svg></button>
 </div>
 <div class="pdots" id="pDots"><i class="on"></i><i></i><span id="pTitle">Note input</span></div>
 <div class="ihint" id="iHint" role="button" aria-label="Instruments"><svg viewBox="0 0 12 8" width="12" height="8"><path d="M1 7l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Swipe up for instruments</div>
@@ -530,7 +532,8 @@ function stopPlay(){if(!playing)return;cancelAnimationFrame(playing.raf);try{pla
 // the order bars are played in: an end repeat goes back once to where the repeat started (or the beginning)
 function playOrder(from){let st=0;for(let j=from;j>=0;j--)if(isStartT(blines[j-1])){st=j;break}
   const seq=[],taken=new Set();let i=from;
-  while(i<bars.length&&seq.length<4000){seq.push(i);const t=blines[i];
+  const V=b=>sig[b]&&sig[b].v,groupEnd=b=>{let e=b;while(V(e+1)===V(b))e++;return e};
+  while(i<bars.length&&seq.length<4000){if(V(i)===1){const e=groupEnd(i);if(taken.has(e)){i=e+1;continue}}seq.push(i);const t=blines[i];
     if(isEndT(t)&&!taken.has(i)){taken.add(i);i=st;continue}
     if(isStartT(t))st=i+1;i++}
   return seq}
@@ -554,7 +557,9 @@ function startPlay2(fromBar=cur,fromBeat=0){
        vel*=Math.max(.35,Math.min(2,lv))}
       const L=(z-a)*spb*(slurred?1.02:A.st?.45:A.te?1:.92);
       if(A.tr&&heads(n).length===1){const m1=midiOf(n.p,altOf(n)),m2=midiOf(n.p-1,keyAlt(n.p-1)),st=.07;for(let q=0,k=0;q<L-.02;q+=st,k++)voiceAt(k%2?m2:m1,t0+a*spb+q,Math.min(st,L-q),bus,vel)}
-      else heads(n).forEach(h=>voiceAt(midiOf(h.p,h.alt??keyAlt(h.p)),t0+a*spb,L,bus,vel))}}})}};sched();others().forEach(j=>withStaff(j,sched));ctx(cur);
+      else{const g=sp.find(S=>S.t==='gl'&&S.n===n);if(g&&heads(n).length===1){const B=STV()[stf].b[g.z.b],zn=B&&((g.z.b===cur&&stf===stf?bars[g.z.b]:B).notes||[]).find(m=>!m.rest&&Math.abs(m.T-g.z.T)<EPS);
+          const m1=midiOf(n.p,altOf(n)),cz=CLEF;if(zn){ctx(g.z.b);const m2=midiOf(zn.p,altOf(zn));ctx(bi);const st=Math.max(1,Math.abs(m2-m1)),d=L/(st+1);for(let q=0;q<=st;q++)voiceAt(m1+Math.sign(m2-m1)*q*(q<st?1:1),t0+a*spb+q*d,d*1.05,bus,vel);return}}
+        heads(n).forEach(h=>voiceAt(midiOf(h.p,h.alt??keyAlt(h.p)),t0+a*spb,L,bus,vel))}}}})}};sched();others().forEach(j=>withStaff(j,sched));ctx(cur);
   const b=document.getElementById('bPlay');b.innerHTML=STOP_IC;b.setAttribute('aria-label','Stop');b.classList.add('on');
   playing={bus,raf:0};
   const step=()=>{if(!playing)return;const T=unswingT((c.currentTime-t0)/spb);if(T>=offs[nb]){stopPlay();return}const bAt=()=>{let k=0;while(k+1<nb&&offs[k+1]<=T+EPS)k++;return k};
@@ -654,6 +659,9 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
    spansOf(stf).forEach(S=>{if(cur<S.a.b||cur>S.z.b)return;const inA=S.a.b===cur,inZ=S.z.b===cur;
      const itAt=T=>its.find(it=>!it.cont&&!it.rest&&Math.abs(it.T-T)<EPS)||its.find(it=>!it.cont&&Math.abs(it.T-T)<EPS);
      const ia=inA?itAt(S.a.T):null,iz=inZ?itAt(S.z.T):null;
+     if(S.t==='gl'){const zN=inZ&&iz&&iz.n&&!iz.rest?iz.n:null,pa=S.n.p,pz=zN?zN.p:pa,xa=ia?ia.x+9:X0-6,xb=iz?iz.x-9-(zN&&(zN.alt!==undefined)?10:0):R-4,ya=inA?y(pa):y(pa)+(y(pz)-y(pa))*.5,yb=inZ?y(pz):y(pa)+(y(pz)-y(pa))*.5;if(xb-xa<4)return;
+       const cl=selSpan&&selSpan.n===S.n&&selSpan.t===S.t?'#2b6cd6':'#000';o+=`<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="${cl}" stroke-width="1.3"/>`;
+       if(xb-xa>40&&inA)o+=`<text transform="translate(${(xa+xb)/2},${(ya+yb)/2-5}) rotate(${Math.atan2(yb-ya,xb-xa)*180/Math.PI})" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="${cl}">gliss.</text>`;if(active)spHit.push({S,x1:xa,x2:xb,y:(ya+yb)/2});return}
      if(S.t==='sl'){const pa=S.n.p,below=pa>4;const zN=inZ&&iz&&iz.n&&!iz.rest?iz.n:null,pz=zN?zN.p:pa;
        const yh=p=>below?y(Math.max(p,...[]))+9:y(p)-9;let xa=ia?ia.x+(below?0:2):X0-8,xb=iz?iz.x-(below?0:2):R-4;
        let ya=inA?yh(pa):yh(pz),yb=inZ?yh(pz):yh(pa);if(xb-xa<6)return;const h=Math.min(16,5+(xb-xa)*.09)*(below?1:-1);
@@ -664,6 +672,10 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
        const xa=inA?(ia?ia.x-6:X0):X0-8,xb=inZ?xAtT(S.z.T):R-4,ta=inA?S.a.T:0,tb=inZ?S.z.T:BL(),w=t=>{const f=(cum(cur)+t-A)/(Z-A);return 7*(S.t==='cr'?f:1-f)};
        const Y=Math.max(y(8)+24,...its.filter(it=>!it.rest&&it.n).map(it=>y(Math.max(...heads(it.n).map(h=>h.p)))+(it.p<=4&&it.v<4?40:14)));const wa=w(ta),wb=w(tb);
        const cl=selSpan&&selSpan.n===S.n&&selSpan.t===S.t?'#2b6cd6':'#000';o+=`<path d="M${xa} ${Y-wa}L${xb} ${Y-wb}M${xa} ${Y+wa}L${xb} ${Y+wb}" fill="none" stroke="${cl}" stroke-width="${cl==='#000'?1.2:2}" stroke-linecap="round"/>`;if(active&&inZ)hpHit.push({S,x:xb,y:Y});if(active)spHit.push({S,x1:xa,x2:xb,y:Y})}})}
+  {const v=sig[cur]&&sig[cur].v;if(v&&(stf===VIS()[0]||OV_BARE&&stf===VIS()[0])){const pv=sig[cur-1]&&sig[cur-1].v,nv=sig[cur+1]&&sig[cur+1].v,first=pv!==v,last=nv!==v;   // 1st / 2nd ending bracket
+     let top=y(0)-26;its.forEach(it=>{if(it.n&&!it.rest)top=Math.min(top,y(Math.min(...heads(it.n).map(h=>h.p)))-(it.p>4&&it.v<4?44:16))});const yb=top;
+     const x1=first?(OV_BARE?L+4:X0-6):L,x2=R-(last&&v===1?6:0);o+=`<path d="M${x1} ${first?yb+16:yb}V${yb}H${x2}${last&&v===1?'v16':''}" fill="none" stroke="#000" stroke-width="1.2"/>`;
+     if(first)o+=`<text x="${x1+5}" y="${yb+13}" font-family="Georgia,serif" font-weight="bold" font-size="12">${v}.</text>`}}
   // triplet mark: just the 3 by the beam when one beam covers the whole group; otherwise a bracket with the 3 above the group
   {const groups=new Map();its.forEach(it=>{if(it.tup){if(!groups.has(it.tup))groups.set(it.tup,[]);groups.get(it.tup).push(it)}});
    groups.forEach(g=>{const x1=g[0].x-7,x2=g[g.length-1].x+7,mx=(x1+x2)/2,ns=g.filter(it=>!it.rest);
@@ -757,7 +769,8 @@ function keys(){
   {const toNote=!rng&&(sel?!!sel.rest:armed&&arm.rest),showNote=rng?false:(sel?!!sel.rest:armed&&arm.rest);
    kRest.firstChild.innerHTML=showNote?NOTES2_KEY:RESTS2_KEY;{let l=kRest.querySelector('b');if(!l){l=document.createElement('b');kRest.appendChild(l)}l.textContent=showNote?'Write notes':'Write rests'}kRest.setAttribute('aria-label',showNote?'Notes':'Rests')}
   kRest.classList.remove('on');kResp.disabled=!sel||!!sel.rest||!!rng;
-  {const sp=sel&&!sel.rest?sel.sp||[]:[];const rns=rng?notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS):[];[['sl','kSlur'],['cr','kCresc'],['dc','kDim']].forEach(([t,id])=>{const k=document.getElementById(id);k.disabled=!rng&&!(sel&&!sel.rest);k.classList.toggle('on',sp.some(x=>x.t===t))});
+  {const sp=sel&&!sel.rest?sel.sp||[]:[];const rns=rng?notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS):[];[['sl','kSlur'],['cr','kCresc'],['dc','kDim']].forEach(([t,id])=>{const k=document.getElementById(id);k.disabled=!rng&&!(sel&&!sel.rest);k.classList.toggle('on',sp.some(x=>x.t===t))});document.getElementById('kGl').disabled=!(sel&&!sel.rest);document.getElementById('kGl').classList.toggle('on',sp.some(x=>x.t==='gl'));
+   ['kV1','kV2'].forEach((id,ix)=>document.getElementById(id).classList.toggle('on',!!(sig[cur]&&sig[cur].v===ix+1)));
    const src=sel?(sel.rest?null:sel.art||{}):arm.art||{};ART.forEach(([a,id])=>{const k=document.getElementById(id);k.disabled=rng?!rns.length:(!!sel&&!!sel.rest)||(!sel&&arm.rest);k.classList.toggle('on',rng?rns.length>0&&rns.every(m=>m.art&&m.art[a]):!!src&&!!src[a])})}
   // the blue icon above the keypad: exactly what your next tap will write
   {const chip=document.getElementById('nextChip'),v=arm.tup?lastLen:lastLen,gl=arm.rest?restIcon(v):icon(v);
@@ -1270,10 +1283,16 @@ const ART=[['st','kStac'],['te','kTen'],['ac','kAcc'],['tr','kTr']];
 function nextNoteAfter(b,T){const B=STV()[stf].b;for(let k=b;k<B.length&&k<b+8;k++){const ns=((k===cur?notes:B[k].notes)||[]).filter(m=>!m.rest&&(k>b||m.T>T+EPS)).sort((x,y)=>x.T-y.T);if(ns.length)return{b:k,n:ns[0]}}return null}
 function addSpan(t){bars[cur]={notes,tups};let a=null,zb=cur,zT=null;
   if(rng){const ns=notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS).sort((x,y)=>x.T-y.T);if(!ns.length)return;a=ns[0];const l=ns[ns.length-1];zT=t==='sl'?l.T:Math.min(rng.T1,l.T+l.d);if(t==='sl'&&l===a)return}
-  else if(sel&&!sel.rest){a=sel;const nx=nextNoteAfter(cur,sel.T);if(t==='sl'){if(!nx)return;zb=nx.b;zT=nx.n.T}else{if(nx&&nx.b===cur)zT=nx.n.T;else zT=sel.T+sel.d}}
+  else if(sel&&!sel.rest){a=sel;const nx=nextNoteAfter(cur,sel.T);if(t==='sl'||t==='gl'){if(!nx)return;zb=nx.b;zT=nx.n.T}else{if(nx&&nx.b===cur)zT=nx.n.T;else zT=sel.T+sel.d}}
   else return;
   a.sp=a.sp||[];const k=a.sp.findIndex(x=>x.t===t);if(k>=0){a.sp.splice(k,1);if(!a.sp.length)delete a.sp}else a.sp.push({t,db:zb-cur,T:zT});render()}   // tap again on the same note: removed
-[['sl','kSlur'],['cr','kCresc'],['dc','kDim']].forEach(([t,id])=>document.getElementById(id).addEventListener('click',()=>addSpan(t)));
+[['sl','kSlur'],['cr','kCresc'],['dc','kDim'],['gl','kGl']].forEach(([t,id])=>document.getElementById(id).addEventListener('click',()=>addSpan(t)));
+// 1st / 2nd endings: sig[bar].v = 1 or 2 (a run of bars with the same number is one bracket). A 1st ending gets an end-repeat barline
+['kV1','kV2'].forEach((id,ix)=>document.getElementById(id).addEventListener('click',()=>{const v=ix+1,at=cur;sig[at]=sig[at]||{};
+  if(sig[at].v===v){delete sig[at].v;if(v===1&&blines[at]==='repEnd')delete blines[at]}
+  else{sig[at].v=v;if(v===1){if(sig[at-1]&&sig[at-1].v===1&&blines[at-1]==='repEnd')delete blines[at-1];blines[at]=isStartT(blines[at])?'repBoth':blines[at]==='repBoth'?'repBoth':'repEnd'}
+    else if(blines[at]==='repEnd'&&!(sig[at+1]&&sig[at+1].v))delete blines[at]}
+  render()}));
 const spansOf=j=>{const out=[];STV()[j].b.forEach((br,b)=>((j===stf&&b===cur?notes:br.notes)||[]).forEach(n=>(n.sp||[]).forEach(x=>out.push({t:x.t,n,a:{b,T:n.T},z:{b:b+x.db,T:x.T}}))));return out};
 ART.forEach(([a,id])=>document.getElementById(id).addEventListener('click',()=>{
   if(rng){const ns=notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS).sort((x,y)=>x.T-y.T);if(!ns.length)return;const all=ns.every(m=>m.art&&m.art[a]);   // a blue selection: all its notes (or off for all, if they all have it)
@@ -1586,7 +1605,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797017168';
+const APPV='1797017438';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
