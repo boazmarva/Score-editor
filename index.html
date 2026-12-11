@@ -786,7 +786,7 @@ function keys(){
   // in rests (next tap writes a rest, or a rest is selected) the rest key turns into a note: tap it to go back to notes
   // one key for note/rest: it shows what tapping it switches to (the blue icon shows what you're writing now)
   {const toNote=!rng&&(sel?!!sel.rest:armed&&arm.rest),showNote=rng?false:(sel?!!sel.rest:armed&&arm.rest);
-   kRest.firstChild.innerHTML=showNote?NOTES2_KEY:RESTS2_KEY;{let l=kRest.querySelector('b');if(!l){l=document.createElement('b');kRest.appendChild(l)}l.textContent=showNote?'Write notes':'Write rests'}kRest.setAttribute('aria-label',showNote?'Notes':'Rests')}
+   kRest.firstChild.innerHTML=showNote?NOTES2_KEY:RESTS2_KEY;{let l=kRest.querySelector('b');if(!l){l=document.createElement('b');kRest.appendChild(l)}const chd=!rng&&sel&&!sel.rest&&sel.ch&&sel.ch.length;l.textContent=chd?'Remove notes':showNote?'Write notes':'Write rests'}kRest.setAttribute('aria-label',(!rng&&sel&&!sel.rest&&sel.ch&&sel.ch.length)?'Remove notes':showNote?'Notes':'Rests')}   // a chord selected: this key removes its notes
   kRest.classList.remove('on');kResp.disabled=!sel||!!sel.rest||!!rng;
   {const sp=sel&&!sel.rest?sel.sp||[]:[];const rns=rng?notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS):[];[['sl','kSlur'],['cr','kCresc'],['dc','kDim']].forEach(([t,id])=>{const k=document.getElementById(id);k.disabled=!rng&&!(sel&&!sel.rest);k.classList.toggle('on',sp.some(x=>x.t===t))});document.getElementById('kGl').disabled=!(sel&&!sel.rest);document.getElementById('kGl').classList.toggle('on',sp.some(x=>x.t==='gl'));
    ['kV1','kV2'].forEach((id,ix)=>document.getElementById(id).classList.toggle('on',!!(sig[cur]&&sig[cur].v===ix+1)));
@@ -1644,7 +1644,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797020018';
+const APPV='1797020255';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
