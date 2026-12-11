@@ -691,7 +691,9 @@ editBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)re
 function keys(){
   const t=sel&&tupOf(sel),m=t?t.wf:1,d=sel?sel.d:lastLen,sh=d/2,lg=d*2,end=t?t.T+t.span:BL(); // icons show written values
   const ic=(sel?sel.rest:arm.rest)?restIcon:icon; // rest selected (or a rest is next): the keys show rests
-  kShort.firstChild.innerHTML=ic(base(sh*m)>=.125-EPS?sh*m:d*m);kLong.firstChild.innerHTML=ic(lg*m<=BL()+EPS?lg*m:d*m);
+  {const vs=base(sh*m)>=.125-EPS?sh*m:d*m,vl=lg*m<=BL()+EPS?lg*m:d*m,rs=sel?sel.rest:arm.rest;kShort.firstChild.innerHTML=ic(vs);kLong.firstChild.innerHTML=ic(vl);
+   const nm=v=>(dotted(v)?'Dotted ':'')+({4:'whole',2:'half',1:'quarter',.5:'8th',.25:'16th',.125:'32nd'}[base(v)]||'')+(rs?' rest':' note');   // held: says what the icon shows
+   kShort.dataset.tip=nm(vs).replace(/^./,c=>c.toUpperCase());kLong.dataset.tip=nm(vl).replace(/^./,c=>c.toUpperCase())}
   kRest.disabled=false;kShort.disabled=!sel||base(sh*m)<.125-EPS;kLong.disabled=!sel||lg*m>4+EPS||sel.T+lg>end+EPS;
   kTrip.disabled=!sel||(!t&&!canTrip(sel,3));
   if(rng){kRest.disabled=false;kShort.disabled=kLong.disabled=kTrip.disabled=true} // range selected: the rest key clears it
@@ -1504,7 +1506,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797012217';
+const APPV='1797012478';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
