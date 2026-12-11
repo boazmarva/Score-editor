@@ -207,14 +207,14 @@ const BL_TYPES=[['normal','Single'],['double','Double'],['final','Final'],['repS
 const blT=i=>blines[i]||(i===bars.length-1&&OV_BARE?'final':'normal'),isStartT=t=>t==='repStart'||t==='repBoth',isEndT=t=>t==='repEnd'||t==='repBoth';
 // a barline ending at x; ya/yb = top/bottom staff line, d1/d2 = heights of the repeat dots; col = colour
 function blSvg(t,x,ya,yb,d1,d2,col='#000'){
-  const th=(a)=>`<line x1="${a}" x2="${a}" y1="${ya}" y2="${yb}" stroke="${col}" stroke-width="1.3"/>`,tk=(a)=>`<rect x="${a}" y="${ya-.5}" width="3" height="${yb-ya+1}" fill="${col}"/>`,dt=(a)=>`<circle cx="${a}" cy="${d1}" r="1.9" fill="${col}"/><circle cx="${a}" cy="${d2}" r="1.9" fill="${col}"/>`;
+  const th=(a)=>`<line x1="${a}" x2="${a}" y1="${ya}" y2="${yb}" stroke="${col}" stroke-width="${col==='#2b6cd6'?2.4:1.3}"/>`,tk=(a)=>`<rect x="${a}" y="${ya-.5}" width="3" height="${yb-ya+1}" fill="${col}"/>`,dt=(a)=>`<circle cx="${a}" cy="${d1}" r="1.9" fill="${col}"/><circle cx="${a}" cy="${d2}" r="1.9" fill="${col}"/>`;
   if(t==='double')return th(x-4)+th(x);
   if(t==='final')return th(x-5)+tk(x-3);
   if(t==='repEnd')return dt(x-10)+th(x-6)+tk(x-3);
   if(t==='repStart')return tk(x-15)+th(x-9)+dt(x-4);       // shown at the end of the bar when it's the one on screen
   if(t==='repBoth')return dt(x-21)+th(x-17)+tk(x-13)+th(x-8)+dt(x-3);
   return th(x)}
-const startSign=(x,ya,yb,d1,d2)=>`<rect x="${x}" y="${ya-.5}" width="3" height="${yb-ya+1}" fill="#000"/><line x1="${x+7}" x2="${x+7}" y1="${ya}" y2="${yb}" stroke="#000" stroke-width="1.3"/><circle cx="${x+11.5}" cy="${d1}" r="1.9" fill="#000"/><circle cx="${x+11.5}" cy="${d2}" r="1.9" fill="#000"/>`;
+const startSign=(x,ya,yb,d1,d2,c='#000')=>`<rect x="${x}" y="${ya-.5}" width="3" height="${yb-ya+1}" fill="${c}"/><line x1="${x+7}" x2="${x+7}" y1="${ya}" y2="${yb}" stroke="${c}" stroke-width="1.3"/><circle cx="${x+11.5}" cy="${d1}" r="1.9" fill="${c}"/><circle cx="${x+11.5}" cy="${d2}" r="1.9" fill="${c}"/>`;
 const blPad=()=>{const t=OV_BARE?({repStart:'normal',repBoth:'repEnd'}[blT(cur)]||blT(cur)):blT(cur);return{normal:0,double:3,final:4,repEnd:10,repStart:16,repBoth:22}[t]};
 const tsAt=i=>{for(let j=i;j>=0;j--)if(sig[j]&&sig[j].ts)return sig[j].ts;return[4,4]};
 const keyAt=i=>{for(let j=i;j>=0;j--)if(sig[j]&&sig[j].key!==undefined)return sig[j].key;return 0};
@@ -597,9 +597,9 @@ function render(){
     if(it){const hd=curHead(),p=hd.p,a=hd.alt??keyAlt(p),dia=38-(p+CLEF),l=((dia%7)+7)%7,nm='CDEFGAB'[l]+(a>0?'♯'.repeat(a):a<0?'♭'.repeat(-a):'')+Math.floor(dia/7);
       const ty=Math.min(y(0),...heads(sel).map(h=>y(h.p)))-22-(tupOf(sel)?20:0)-(sel.art&&sel.art.tr?24:0),w=12+7*nm.length;   // (above a tuplet's bracket)
       o+=`<g pointer-events="none"><rect x="${it.x-w/2}" y="${ty-13}" width="${w}" height="17" rx="8.5" fill="#2b6cd6"/><text x="${it.x}" y="${ty}" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="600" font-size="11" fill="#fff">${nm}</text></g>`}}
-  {const V=VIS();if(V.length>1){const ln=(a,b)=>`<line x1="${L}" x2="${L}" y1="${a}" y2="${b}" stroke="#000" stroke-width="1.4"/>`;   // barlines run through all the staves
+  {const V=VIS();if(V.length>1){const BS=!OV_BARE&&blSel!==null,ln=(a,b)=>`<line x1="${L}" x2="${L}" y1="${a}" y2="${b}" stroke="${BS&&blSel===cur-1?'#2b6cd6':'#000'}" stroke-width="1.4"/>`;   // barlines run through all the staves
     let t=blT(cur);if(OV_BARE)t={repStart:'normal',repBoth:'repEnd'}[t]||t;
-    for(let r=0;r<V.length-1;r++){const a=staffY(V[r])+4*SP,b=staffY(V[r+1]);if(!OV_BARE)o+=ln(a,b);o+=blSvg(t,R,a,b,-9999,-9999)}
+    for(let r=0;r<V.length-1;r++){const a=staffY(V[r])+4*SP,b=staffY(V[r+1]);if(!OV_BARE)o+=ln(a,b);o+=blSvg(t,R,a,b,-9999,-9999,BS&&blSel===cur?'#2b6cd6':'#000')}
     if(!OV_BARE)o+=groupMarks(L,staffY)}}
   o+='<g id="ghost" pointer-events="none"></g><line id="ph" x1="0" x2="0" y1="'+(TT-14)+'" y2="'+(staffY(NST()-1)+4*SP+14)+'" stroke="#1e9e4a" stroke-width="2.5" opacity="0"/>';
   sc.innerHTML=o;keys();placeEdit();
@@ -611,11 +611,12 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
   let o='';if(active&&rng){const g=its.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);  // blue box behind the selected range
     if(g.length){const a=g[0].x0-2,b=g[g.length-1].x1;o+=`<rect x="${a}" y="${y(0)-24}" width="${b-a}" height="${4*SP+36}" rx="4" fill="#2b6cd6" opacity=".18"/>`}}
   for(let l=0;l<5;l++)o+=`<line x1="${L}" x2="${R}" y1="${y(2*l)}" y2="${y(2*l)}" stroke="#000" stroke-width="1"/>`;
-  if(!OV_BARE||cur===0){const pt=blines[cur-1],ln=a=>`<line x1="${a}" x2="${a}" y1="${y(0)}" y2="${y(8)}" stroke="#000" stroke-width="1.4"/>`,tk=a=>`<rect x="${a}" y="${y(0)-.5}" width="3" height="${4*SP+1}" fill="#000"/>`;
+  const BS=active&&!OV_BARE&&blSel!==null,bcS=BS&&blSel===cur-1?'#2b6cd6':'#000',bcE=BS&&blSel===cur?'#2b6cd6':'#000';   // the barline being changed is blue
+  if(!OV_BARE||cur===0){const pt=blines[cur-1],ln=a=>`<line x1="${a}" x2="${a}" y1="${y(0)}" y2="${y(8)}" stroke="${bcS}" stroke-width="${bcS==='#000'?1.4:2.4}"/>`,tk=a=>`<rect x="${a}" y="${y(0)-.5}" width="3" height="${4*SP+1}" fill="${bcS}"/>`;
     if(!OV_BARE||pt)o+=pt==='double'?ln(L)+ln(L+4):pt==='final'||pt==='repEnd'||pt==='repBoth'?tk(L-1)+ln(L+5):ln(L)}   // the bar starts with the barline the bar before ends with
   {let t=blT(cur);if(OV_BARE)t={repStart:'normal',repBoth:'repEnd'}[t]||t;   // in the full score the start of a repeat is drawn at the next bar
-   o+=blSvg(t,R,y(0),y(8),y(3),y(5))}
-  if(sRep)o+=startSign(OV_BARE?L+1:X0-so,y(0),y(8),y(3),y(5));
+   o+=blSvg(t,R,y(0),y(8),y(3),y(5),bcE)}
+  if(sRep)o+=startSign(OV_BARE?L+1:X0-so,y(0),y(8),y(3),y(5),bcS);
   if(!OV_BARE){o+=clefSvg(CLEF,L+7,y);
   {for(let i=0;i<Math.abs(keyF);i++)o+=G(keyF>0?0xE262:0xE260,L+38+i*9,y(ksP(i,keyF>0,CLEF)))}
   if(tsChg(cur))o+=tsSvg(L+40+KW,y);
@@ -1172,13 +1173,14 @@ function openPickup(){   // swiping back from the first bar
   const r=sc.getBoundingClientRect();kmenu.style.left='12px';kmenu.style.right='12px';kmenu.style.width='auto';kmenu.style.bottom='auto';kmenu.style.top=Math.max(8,Math.min(r.top+r.height*.62,innerHeight-kmenu.offsetHeight-12))+'px';
   kmenu.style.transformOrigin='50% 0';kmenu.classList.add('open');
 }
-let blIdx=0;
-function openBarlines(idx=cur){blIdx=idx;
+let blIdx=0,blSel=null;   // blSel: the barline being changed (blue while its menu is open)
+function openBarlines(idx=cur){blIdx=idx;blSel=idx;render();
   const now=idx<0?(blines[-1]||'normal'):blT(idx),ic=t=>`<svg viewBox="0 0 34 40" width="30" height="36">${blSvg(t,t==='repStart'?31:27,6,34,17,23,'currentColor')}<line x1="0" x2="${t==='repStart'?31:27}" y1="6" y2="6" stroke="currentColor" stroke-width=".7" opacity=".35"/><line x1="0" x2="${t==='repStart'?31:27}" y1="34" y2="34" stroke="currentColor" stroke-width=".7" opacity=".35"/></svg>`;
   kmenu.innerHTML='<div class="kh">Barline</div><div class="kg kb">'+BL_TYPES.map(([t,n])=>`<button data-bl="${t}" class="${t===now?'on':''}">${ic(t)}<span>${n}</span></button>`).join('')+'</div>';
   const r=sc.getBoundingClientRect();kmenu.style.left='12px';kmenu.style.right='12px';kmenu.style.width='auto';kmenu.style.bottom='auto';kmenu.style.top=Math.max(8,Math.min(r.top+r.height*.62,innerHeight-kmenu.offsetHeight-12))+'px';
   kmenu.style.transformOrigin='85% 0';kmenu.classList.add('open');
 }
+new MutationObserver(()=>{if(blSel!==null&&!kmenu.classList.contains('open')){blSel=null;render()}}).observe(kmenu,{attributes:true,attributeFilter:['class']});   // menu closed: back to black
 function openKeys(){
   kmenu.innerHTML='<div class="kh">Time signature</div><div class="kg">'+TSIGS.map(([n,d])=>`<button data-ts="${n}/${d}" class="${n===TSn&&d===TSd?'on':''}"><b>${n}/${d}</b></button>`).join('')+'</div><div class="kh">Key signature</div><div class="pseg sk"><button data-km="0" class="'+(MIN?'':'on')+'">Major</button><button data-km="1" class="'+(MIN?'on':'')+'">Minor</button></div><div class="kg">'+KEYS.map(([f,n])=>`<button data-f="${f}" class="${f===keyF?'on':''}"><b>${MIN?MINK[f]+'m':n}</b><span>${f===0?'none':Math.abs(f)+(f>0?' ♯':' ♭')}</span></button>`).join('')+'</div>'
     +'<div class="kh">Clef</div><div class="kg kc">'+[[0,'Treble'],[12,'Bass'],[6,'Alto'],[8,'Tenor']].map(([c,n])=>`<button data-cl="${c}" class="${c===CLEF?'on':''}"><svg viewBox="0 -34 40 64" width="40" height="64"><g stroke="rgba(60,60,67,.25)" stroke-width="1">${[0,1,2,3,4].map(l=>`<line x1="2" x2="38" y1="${l*6-12}" y2="${l*6-12}"/>`).join('')}</g>${clefSvg(c,8,p=>p*3-12).replace(/font-size="\d+"/,'font-size="24"')}</svg><span>${n}</span></button>`).join('')+'</div>'+'<div class="kh">Recording 🎤</div><div class="pseg sk"><button data-sk="0" class="'+(SNAPKEY?'':'on')+'">Exact pitch</button><button data-sk="1" class="'+(SNAPKEY?'on':'')+'">Snap to key</button></div>';
@@ -1610,7 +1612,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797018056';
+const APPV='1797018165';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
