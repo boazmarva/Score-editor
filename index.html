@@ -100,6 +100,8 @@ body.ovmode #sc{visibility:hidden}
 .kmenu .kp svg{overflow:visible}
 .kmenu .kg b{font:600 18px -apple-system,system-ui,sans-serif;width:auto}
 .kmenu .kb{grid-template-columns:repeat(3,1fr)}
+.kmenu .kc{grid-template-columns:repeat(4,1fr)}
+.kmenu .kc button{color:#1c1c1e}.kmenu .kc button.on{color:#0a5fd0}
 .kmenu .kb button{min-height:70px;color:#1c1c1e}
 .kmenu .kb button.on{color:#0a5fd0}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
@@ -194,8 +196,10 @@ const startSign=(x,ya,yb,d1,d2)=>`<rect x="${x}" y="${ya-.5}" width="3" height="
 const blPad=()=>{const t=OV_BARE?({repStart:'normal',repBoth:'repEnd'}[blT(cur)]||blT(cur)):blT(cur);return{normal:0,double:3,final:4,repEnd:10,repStart:16,repBoth:22}[t]};
 const tsAt=i=>{for(let j=i;j>=0;j--)if(sig[j]&&sig[j].ts)return sig[j].ts;return[4,4]};
 const keyAt=i=>{for(let j=i;j>=0;j--)if(sig[j]&&sig[j].key!==undefined)return sig[j].key;return 0};
+let MIN=false;const minAt=i=>{for(let j=i;j>=0;j--)if(sig[j]&&sig[j].key!==undefined)return !!sig[j].min;return false};   // a minor key: same signature as its relative major
 const tsChg=i=>i===0||(!(i===1&&pickup)&&String(tsAt(i))!==String(tsAt(i-1))),keyChg=i=>i>0&&!(i===1&&pickup)&&keyAt(i)!==keyAt(i-1);
-const ctx=i=>{[TSn,TSd]=tsAt(i);keyF=wrapK(keyAt(i)+fifOf(IN()))};   // the key this staff shows (a B♭ instrument reads two sharps more)
+const clefChg=i=>i>0&&!(i===1&&pickup)&&clefAt(stf,i)!==clefAt(stf,i-1);
+const ctx=i=>{[TSn,TSd]=tsAt(i);keyF=wrapK(keyAt(i)+fifOf(IN()));CLEF=clefAt(stf,i);MIN=minAt(i)};   // the key this staff shows (a B♭ instrument reads two sharps more)
 const fullLen=i=>{const t=tsAt(i);return t[0]*4/t[1]};
 const FBL=()=>fullLen(cur),barLen=i=>i===0&&pickup?pickup:fullLen(i),BL=()=>barLen(cur),COMPOUND=()=>TSd===8&&TSn%3===0&&TSn>=6;
 const beatLen=()=>COMPOUND()?1.5:TSd===2?2:TSd===8?.5:1;
@@ -207,6 +211,7 @@ function barriers(){const bl=BL(),o=[];if(cur===0&&pickup)return o;
   if(TSn%2===0&&TSn>=4)return[bl/2];return[]}
 const tsW=()=>18*Math.max(String(TSn).length,String(TSd).length);
 const TSIGS=[[2,4],[3,4],[4,4],[5,4],[6,4],[2,2],[3,8],[5,8],[6,8],[7,8],[9,8],[12,8]];
+const MINK={0:'A',1:'E',2:'B',3:'F♯',4:'C♯',5:'G♯',6:'D♯',7:'A♯',[-1]:'D',[-2]:'G',[-3]:'C',[-4]:'F',[-5]:'B♭',[-6]:'E♭',[-7]:'A♭'};
 const KEYS=[[0,'C'],[1,'G'],[2,'D'],[3,'A'],[4,'E'],[5,'B'],[6,'F♯'],[7,'C♯'],[-1,'F'],[-2,'B♭'],[-3,'E♭'],[-4,'A♭'],[-5,'D♭'],[-6,'G♭'],[-7,'C♭']];
 const SHARP_ORD=[3,0,4,1,5,2,6],FLAT_ORD=[6,2,5,1,4,0,3]; // letters F C G D A E B / B E A D G C F (C=0)
 const letterOf=p=>(((38-p)%7)+7)%7;                        // staff position -> letter (top line F5 = position 0)
@@ -231,7 +236,7 @@ const accW=it=>it.accW||0;
 const secOf=it=>{const ps=[...new Set(it.hs.map(h=>h.p))].sort((a,b)=>a-b);return ps.some((p,i)=>i&&p-ps[i-1]===1)};   // a chord with a second: two heads side by side
 const tsSvg=(x,yf)=>{const w=tsW(),line=(n,p)=>{const d=String(n),lw=18*d.length;return [...d].map((c,i)=>G(0xE080+ +c,x+(w-lw)/2+i*18,yf(p))).join('')};return line(TSn,2)+line(TSd,6)};
 const keyW=()=>Math.abs(keyF)*9+(keyF?6:0);
-let R=290,X1=280; // bar end moves out when a bar is too full to fit (the whole bar then zooms out a little)
+let R=290,X1=280,ENDC=0,o0=''; // bar end moves out when a bar is too full to fit (the whole bar then zooms out a little)
 const VALS=[4,2,1,.5,.25,.125];
 const sc=document.getElementById('sc'),kRest=document.getElementById('kRest'),kTie=document.getElementById('kTie'),kShort=document.getElementById('kShort'),kLong=document.getElementById('kLong'),kTrip=document.getElementById('kTrip'),kUp=document.getElementById('kUp'),kDot=document.getElementById('kDot'),kFlat=document.getElementById('kFlat'),kNat=document.getElementById('kNat'),kSharp=document.getElementById('kSharp'),kDown=document.getElementById('kDown');
 let bars=[null];
@@ -270,8 +275,11 @@ const dispOf=(I,conc)=>conc?(I.oct||[0,0]):[I.d,I.c];          // written-above-
 const fifOf=(I,conc=CONCERT)=>{const [d,c]=dispOf(I,conc);return 7*c-12*d};   // ...as a change of key, in sharps
 const wrapK=v=>{while(v>7)v-=12;while(v<-7)v+=12;return v};
 const clefOf=j=>{const t=STV()[j],I=INSTR[t.pt.inst];return I.grand?(t.k?12:0):I.clef};
-const keyOff=cl=>({0:0,12:2,6:1})[cl];                            // key signature: one/two steps lower in alto/bass clef
-const clefSvg=(cl,x,yf)=>cl===12?G(0xE062,x,yf(2)):cl===6?G(0xE05C,x,yf(4)):G(IN().c8?0xE052:0xE050,x,yf(6));
+const clefAt=(j,i)=>{const t=STV()[j];if(!t)return 0;const m=t.pt.cl&&t.pt.cl[t.k];if(m)for(let b=i;b>=0;b--)if(m[b]!==undefined)return m[b];return clefOf(j)};
+const keyOff=cl=>({0:0,12:2,6:1,8:-1})[cl]||0;
+const ksP=(m,sharp,cl)=>cl===8&&sharp?[6,2,5,1,4,0,3][m]:(sharp?[0,3,-1,2,5,1,4]:[4,1,5,2,6,3,7])[m]+keyOff(cl);   // where each sharp/flat of the key signature sits (tenor clef sharps follow their own rising pattern)                            // key signature: one/two steps lower in alto/bass clef
+const clefSvg=(cl,x,yf)=>cl===12?G(0xE062,x,yf(2)):cl===6?G(0xE05C,x,yf(4)):cl===8?G(0xE05C,x,yf(2)):G(IN().c8?0xE052:0xE050,x,yf(6));
+const clefChgSvg=(cl,x,yf)=>cl===12?G(0xE07C,x,yf(2)):cl===6?G(0xE07B,x,yf(4)):cl===8?G(0xE07B,x,yf(2)):G(0xE07A,x,yf(6));   // the smaller clef shown where it changes
 const natMidi=a=>{const dia=38-a,l=((dia%7)+7)%7;return 12*(Math.floor(dia/7)+1)+[0,2,4,5,7,9,11][l]};
 const keyAltK=(a,kf)=>{const l=((((38-a)%7)+7)%7);return kf>0?(SHARP_ORD.slice(0,kf).includes(l)?1:0):kf<0?(FLAT_ORD.slice(0,-kf).includes(l)?-1:0):0};
 // rewrite one part from one way of showing it to another (other instrument, concert pitch on/off), keeping every sounding pitch
@@ -383,9 +391,9 @@ function space(lists){
     mw[s]=Math.max(mw[s],it._mw);for(let k=s;k<e;k++)id[k]=Math.max(id[k],it._id*dur[k]/((eT-it.T)||1))}));
   const ideal=slots.map((_,k)=>Math.max(mw[k],id[k]));
   const sMin=mw.reduce((a,b)=>a+b,0),sId=ideal.reduce((a,b)=>a+b,0);
-  if(!K){R=VBW0-10;X1=R-10-blPad()}else{
+  if(!K){R=VBW0-10;X1=R-10-blPad()-ENDC}else{
   const full=cur===0&&pickup&&MEAS?0:OV_BARE?VBW0-10:cur===0&&pickup?X0+(VBW0-10-X0)*pickup/FBL()+14:VBW0-10;   // a pickup is only as long as its notes
-  R=Math.max(full,X0+sMin+20+blPad());X1=R-10-blPad();const avail=X1-X0;
+  R=Math.max(full,X0+sMin+20+blPad()+ENDC);X1=R-10-blPad()-ENDC;const avail=X1-X0;
   const w=sId<=avail?ideal.map(v=>v*avail/sId):ideal.map((v,i)=>mw[i]+(v-mw[i])*Math.max(0,(avail-sMin)/((sId-sMin)||1)));
   const sx=[X0];w.forEach((v,k)=>sx.push(sx[k]+v));
   span.forEach(([it,s,e])=>{it.x0=sx[s];it.x1=sx[e];it.x=it.rest?sx[s]+RW[it.v]/2+2:sx[s]+7+accW(it)})}
@@ -530,11 +538,12 @@ function startPlay2(fromBar=cur,fromBeat=0){
 const playN=n=>{if(!n||n.rest||n.p===undefined)return;const hs=heads(n);if(hs.length===1){tone(midiOf(n.p,altOf(n)));return}try{const c=actx(),t=c.currentTime;hs.forEach(h=>voiceAt(midiOf(h.p,h.alt??keyAlt(h.p)),t,.7,c.destination))}catch(_){}};   // a chord sounds all its notes
 function render(){
   document.body.classList.toggle('grand',NST()>1);if(!OV_BARE)drawTabs();syncStaves();CLEF=clefOf(stf);TOP=staffY(stf);ctx(cur);track();document.getElementById('bUndo').disabled=!hist.length;document.getElementById('bRedo').disabled=!fut.length;
-  const ovK=OV_BARE&&!OV_ROW0&&keyChg(cur),ovT=OV_BARE&&!OV_ROW0&&tsChg(cur)&&cur>0;   // a change in the middle of a line is shown at its bar
+  const ovK=OV_BARE&&!OV_ROW0&&keyChg(cur),ovT=OV_BARE&&!OV_ROW0&&tsChg(cur)&&cur>0;
+  ENDC=OV_BARE&&cur+1<bars.length&&VIS().some(j=>clefAt(j,cur+1)!==clefAt(j,cur))?22:0;   // the next bar changes clef: the small new clef goes at the end of this one, before the barline   // a change in the middle of a line is shown at its bar
   const sRep=isStartT(blines[cur-1]),so=sRep?16:0;   // a repeat starts here
   KW=maxKW();
   X0=(OV_BARE?L+12+(ovK?KW+4:0)+(ovT?tsW()+4:0):(tsChg(cur)?L+58+tsW():L+60)+KW)+so;          // (OV_BARE: drawing a bar for the full-score view, without clef etc.)                            // the time signature is only shown in bar 1
-  {const k=KEYS.find(k=>k[0]===keyF);document.getElementById('keyBtn').innerHTML=`${k[1]} major <small>·</small> ${TSn}/${TSd} <svg viewBox="0 0 12 12"><path d="M2.5 4.5l3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+  {const k=KEYS.find(k=>k[0]===keyF);document.getElementById('keyBtn').innerHTML=`${MIN?MINK[keyF]+' minor':k[1]+' major'} <small>·</small> ${TSn}/${TSd} <svg viewBox="0 0 12 12"><path d="M2.5 4.5l3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
   if(sel&&!sel.rest&&sel.p!==undefined)lastP=sel.p;
   const lay=layoutAll();items=lay.A;
   if(OV_BARE){const rec=its=>its.map((it,k)=>({T:it.T,x0:it.x0,x1:it.x1,E:k+1<its.length?its[k+1].T:BL()}));OVIT[cur]={[stf]:rec(lay.A)};lay.O.forEach(o=>OVIT[cur][o.j]=rec(o.its))}   // for selecting in the full score
@@ -558,7 +567,8 @@ function render(){
   sc.innerHTML=o;keys();placeEdit();
   if(ovOn&&!OVBUILD&&!OV_BARE&&!ovQ)ovQ=requestAnimationFrame(()=>{ovQ=0;if(ovOn)openOverview()});   // full score open: show the change there
 }
-function drawStaff(its,active,so,sRep,ovK,ovT){
+function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;
+  if(OV_BARE&&cur+1<bars.length&&clefAt(stf,cur+1)!==CLEF)o0=clefChgSvg(clefAt(stf,cur+1),R-blPad()-21,y);else o0='';
   let o='';if(active&&rng){const g=its.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);  // blue box behind the selected range
     if(g.length){const a=g[0].x0-2,b=g[g.length-1].x1;o+=`<rect x="${a}" y="${y(0)-24}" width="${b-a}" height="${4*SP+36}" rx="4" fill="#2b6cd6" opacity=".18"/>`}}
   for(let l=0;l<5;l++)o+=`<line x1="${L}" x2="${R}" y1="${y(2*l)}" y2="${y(2*l)}" stroke="#000" stroke-width="1"/>`;
@@ -568,12 +578,13 @@ function drawStaff(its,active,so,sRep,ovK,ovT){
    o+=blSvg(t,R,y(0),y(8),y(3),y(5))}
   if(sRep)o+=startSign(OV_BARE?L+1:X0-so,y(0),y(8),y(3),y(5));
   if(!OV_BARE){o+=clefSvg(CLEF,L+7,y);
-  {const SP_P=[0,3,-1,2,5,1,4],FL_P=[4,1,5,2,6,3,7];for(let i=0;i<Math.abs(keyF);i++)o+=G(keyF>0?0xE262:0xE260,L+38+i*9,y((keyF>0?SP_P[i]:FL_P[i])+keyOff(CLEF)))}
+  {for(let i=0;i<Math.abs(keyF);i++)o+=G(keyF>0?0xE262:0xE260,L+38+i*9,y(ksP(i,keyF>0,CLEF)))}
   if(tsChg(cur))o+=tsSvg(L+40+KW,y);
   if(!OV_BARE&&VIEW===null&&NST()>1&&STV()[stf].k===0)o+=`<text x="${R}" y="${y(0)-7}" text-anchor="end" font-family="-apple-system,system-ui,sans-serif" font-size="9" fill="#8e8e93">${IN().s}</text>`;   // which instrument this staff is
   if(cur>0&&stf===0)o+=`<text x="${L}" y="${y(0)-12}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="11" fill="#444">${cur+(pickup?0:1)}</text>`;} // bar number
-  if(ovK){const SP_P=[0,3,-1,2,5,1,4],FL_P=[4,1,5,2,6,3,7];for(let i=0;i<Math.abs(keyF);i++)o+=G(keyF>0?0xE262:0xE260,L+8+so+i*9,y((keyF>0?SP_P[i]:FL_P[i])+keyOff(CLEF)))}
-  if(ovT)o+=tsSvg(L+8+so+(ovK?KW+4:0),y);
+  o+=o0;
+  if(ovK){for(let i=0;i<Math.abs(keyF);i++)o+=G(keyF>0?0xE262:0xE260,L+8+so+(ovC?22:0)+i*9,y(ksP(i,keyF>0,CLEF)))}
+  if(ovT)o+=tsSvg(L+8+so+(ovC?22:0)+(ovK?KW+4:0),y);
   const I=IN(),outR=it=>{if(it.rest||!it.n)return false;return heads(it.n).some(h=>{const m=midiOf(h.p,h.alt??keyAlt(h.p));return m<I.lo||m>I.hi})};   // notes the instrument can't play are red
   const col=it=>active&&it.n===sel?'#2b6cd6':outR(it)?'#d0342c':'#000';
   // beams: sloped at most one space, kept clear of every notehead in the group
@@ -641,7 +652,7 @@ function placeEdit(){
 }
 // The clipboard keeps music at concert pitch (letter and exact pitch of every note), so it can be pasted into any instrument:
 // flute music pasted into a clarinet comes out written for clarinet and sounds the same. clip.segs = one piece per bar.
-const staffInfo=(j,bi)=>{const I=INSTR[STV()[j].pt.inst],[d,c]=dispOf(I,CONCERT);return{d,c,cl:clefOf(j),kd:wrapK(keyAt(bi)+fifOf(I))}};
+const staffInfo=(j,bi)=>{const I=INSTR[STV()[j].pt.inst],[d,c]=dispOf(I,CONCERT);return{d,c,cl:clefAt(j,bi),kd:wrapK(keyAt(bi)+fifOf(I))}};
 function toConcHead(h,j,bi){const f=staffInfo(j,bi),aA=h.p+f.cl,m=natMidi(aA)+(h.alt??keyAltK(aA,f.kd))-f.c,aC=aA+f.d;return{a:aC,alt:m-natMidi(aC)}}
 function fromConcHead(q,j,bi){const f=staffInfo(j,bi);let aB=q.a-f.d;const t=natMidi(q.a)+q.alt+f.c;let a=t-natMidi(aB);while(a>2){aB--;a=t-natMidi(aB)}while(a<-2){aB++;a=t-natMidi(aB)}
   const o={p:aB-f.cl};if(a!==keyAltK(aB,f.kd))o.alt=a;return o}
@@ -790,8 +801,14 @@ function snapToKey(m,kc){let best=null,bd=1e9;for(let x=Math.floor(m)-2;x<=Math.
     if(inKey(pc,kc)){const dd=Math.abs(x-m);if(dd<bd){bd=dd;best=x}}}return best}
 function inKey(pc,kc){for(let a=0;a<7;a++){const nat=[0,2,4,5,7,9,11][a],l=a,alt=kc>0?(SHARP_ORD.slice(0,kc).includes(l)?1:0):kc<0?(FLAT_ORD.slice(0,-kc).includes(l)?-1:0):0;if(((nat+alt)%12+12)%12===pc)return true}return false}
 // a sounding MIDI note -> how it's written on staff j in bar bi (spelled from the key)
+function setClef(cl){bars[cur]={notes,tups};const t=STV()[stf],at=cur===1&&pickup?0:cur,n=t.b.length,old=[];for(let b=0;b<n;b++)old.push(clefAt(stf,b));
+  t.pt.cl=t.pt.cl||{};const m=t.pt.cl[t.k]=t.pt.cl[t.k]||{};m[at]=cl;for(let b=at+1;b<n;b++){if(m[b]!==undefined){if(m[b]===cl)delete m[b];else break}}
+  if((at>0?clefAt(stf,at-1):clefOf(stf))===cl)delete m[at];
+  for(let b=0;b<n;b++){const d=old[b]-clefAt(stf,b);if(!d)continue;(t.b[b].notes||[]).forEach(x=>{if(x.rest)return;x.p+=d;(x.ch||[]).forEach(h=>h.p+=d)})}
+  ({notes,tups}=bars[cur]);sel=null;rng=null}
 function headFor(m,j,bi){const kc=keyAt(bi);for(let a=-30;a<60;a++)if(natMidi(a)+keyAltK(a,kc)===m)return fromConcHead({a,alt:keyAltK(a,kc)},j,bi);
-  const pc=((m%12)+12)%12,ord=kc<0||pc===3||pc===10?[-1,1]:[1,-1];   // usual spelling: F♯ C♯ G♯, but E♭ B♭ (and flats in flat keys)
+  const pc=((m%12)+12)%12;if(minAt(bi)){const lead=(((kc*7)%12+12)%12+8)%12;if(pc===lead)for(let a=-30;a<60;a++)if(natMidi(a)+keyAltK(a,kc)+1===m)return fromConcHead({a,alt:keyAltK(a,kc)+1},j,bi)}
+  const ord=kc<0||pc===3||pc===10?[-1,1]:[1,-1];   // usual spelling: F♯ C♯ G♯, but E♭ B♭ (and flats in flat keys)
   for(const al of ord)for(let a=-30;a<60;a++)if(natMidi(a)+al===m)return fromConcHead({a,alt:al},j,bi);return{p:4}}
 let singStarting=false;
 async function startSing(){if(singing||singStarting)return;takeBtn.classList.remove('on');lastTake=null;singStarting=true;try{await startSing2()}finally{singStarting=false}}   // one session at a time (extra taps while the mic opens used to start extra metronomes)
@@ -997,12 +1014,12 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0,extra=[],useScale=false){
     else{const kk=Math.floor(g.e-.01),n=Math.max(2,grid[kk]||2);e=Math.round((g.e+.08-kk)*n)/n+kk;if(nx)e=Math.min(e,nx.q)}
     g.qe=Math.max(e,g.q+1/Math.max(2,grid[Math.floor(g.q+EPS)]||2))});
   return{notes:segs.map(g=>({m:g.m,s:Math.max(0,g.q),e:g.qe})).filter(n=>n.e>n.s+EPS),trip}}
-function sungFor(S,extra=[]){const F=S.frames.filter(f=>f.b>=-.25),kf=keyAt(S.bar);let ton=((kf*7)%12+12)%12;
+function sungFor(S,extra=[]){const F=S.frames.filter(f=>f.b>=-.25),kf=keyAt(S.bar),mi=minAt(S.bar);let ton=((kf*7)%12+12)%12;
   // key left at C (maybe never set): listen once without a key, guess the key from the notes, then listen again leaning to it
-  if(kf===0){const h=new Array(12).fill(0);sungNotes(F,S.spb,()=>true,1.5,0,extra,false).notes.forEach(n=>{h[((n.m%12)+12)%12]+=Math.min(2,n.e-n.s)});let bv=-1;
+  if(kf===0&&!mi){const h=new Array(12).fill(0);sungNotes(F,S.spb,()=>true,1.5,0,extra,false).notes.forEach(n=>{h[((n.m%12)+12)%12]+=Math.min(2,n.e-n.s)});let bv=-1;
     for(let t=0;t<12;t++){const v=[0,2,4,5,7,9,11].reduce((a,x)=>a+h[(t+x)%12],0)+(t===0?.01:0);if(v>bv){bv=v;ton=t}}}
-  const scale=new Set([0,2,4,5,7,9,11].map(x=>(x+ton)%12));
-  return sungNotes(F,S.spb,m=>scale.has(((m%12)+12)%12),SNAPKEY?6:1.5,0,extra,SNAPKEY||kf!==0)}   // the key leans notes in gently; with "Snap to key" on, strongly (like Melodyne's Correct Pitch)
+  const scale=new Set([0,2,4,5,7,9,11].map(x=>(x+ton)%12));if(mi)scale.add((ton+8)%12);   // minor: its raised 7th (G♯ in A minor) is in key too
+  return sungNotes(F,S.spb,m=>scale.has(((m%12)+12)%12),SNAPKEY?6:1.5,0,extra,SNAPKEY||kf!==0||mi)}   // the key leans notes in gently; with "Snap to key" on, strongly (like Melodyne's Correct Pitch)
 let SNAPKEY=false;try{SNAPKEY=localStorage.getItem('snapKey')==='1'}catch(_){}
 // ===== second pass: Spotify's Basic Pitch (an AI note model) listens to the raw recording and adds soft notes the first pass missed =====
 // loaded only when needed, from the app's own site (bp/); if it can't load (offline the first time), the first pass simply stands
@@ -1083,7 +1100,8 @@ function openBarlines(idx=cur){blIdx=idx;
   kmenu.style.transformOrigin='85% 0';kmenu.classList.add('open');
 }
 function openKeys(){
-  kmenu.innerHTML='<div class="kh">Time signature</div><div class="kg">'+TSIGS.map(([n,d])=>`<button data-ts="${n}/${d}" class="${n===TSn&&d===TSd?'on':''}"><b>${n}/${d}</b></button>`).join('')+'</div><div class="kh">Key signature</div><div class="kg">'+KEYS.map(([f,n])=>`<button data-f="${f}" class="${f===keyF?'on':''}"><b>${n}</b><span>${f===0?'none':Math.abs(f)+(f>0?' ♯':' ♭')}</span></button>`).join('')+'</div>'+'<div class="kh">Recording 🎤</div><div class="pseg sk"><button data-sk="0" class="'+(SNAPKEY?'':'on')+'">Exact pitch</button><button data-sk="1" class="'+(SNAPKEY?'on':'')+'">Snap to key</button></div>';
+  kmenu.innerHTML='<div class="kh">Time signature</div><div class="kg">'+TSIGS.map(([n,d])=>`<button data-ts="${n}/${d}" class="${n===TSn&&d===TSd?'on':''}"><b>${n}/${d}</b></button>`).join('')+'</div><div class="kh">Key signature</div><div class="pseg sk"><button data-km="0" class="'+(MIN?'':'on')+'">Major</button><button data-km="1" class="'+(MIN?'on':'')+'">Minor</button></div><div class="kg">'+KEYS.map(([f,n])=>`<button data-f="${f}" class="${f===keyF?'on':''}"><b>${MIN?MINK[f]+'m':n}</b><span>${f===0?'none':Math.abs(f)+(f>0?' ♯':' ♭')}</span></button>`).join('')+'</div>'
+    +'<div class="kh">Clef</div><div class="kg kc">'+[[0,'Treble'],[12,'Bass'],[6,'Alto'],[8,'Tenor']].map(([c,n])=>`<button data-cl="${c}" class="${c===CLEF?'on':''}"><svg viewBox="0 -34 40 64" width="40" height="64"><g stroke="rgba(60,60,67,.25)" stroke-width="1">${[0,1,2,3,4].map(l=>`<line x1="2" x2="38" y1="${l*6-12}" y2="${l*6-12}"/>`).join('')}</g>${clefSvg(c,8,p=>p*3-12).replace(/font-size="\d+"/,'font-size="24"')}</svg><span>${n}</span></button>`).join('')+'</div>'+'<div class="kh">Recording 🎤</div><div class="pseg sk"><button data-sk="0" class="'+(SNAPKEY?'':'on')+'">Exact pitch</button><button data-sk="1" class="'+(SNAPKEY?'on':'')+'">Snap to key</button></div>';
   const r=sc.getBoundingClientRect();kmenu.style.left='12px';kmenu.style.right='12px';kmenu.style.width='auto';kmenu.style.bottom='auto';kmenu.style.top=Math.max(8,Math.min(r.top+r.height*.62,innerHeight-kmenu.offsetHeight-12))+'px';
   kmenu.style.transformOrigin='15% 0';kmenu.classList.add('open');
 }
@@ -1129,7 +1147,10 @@ kmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
     // the new bar length applies to every bar; anything that no longer fits in its bar is removed (undo brings it back)
     if(pickup>=fullLen(0))pickup=0;bars[cur]={notes,tups};STV().map(t=>t.b).forEach(a=>a&&a.forEach((br,j)=>{if(!br)return;br.tups=br.tups.filter(u=>u.T+u.span<=barLen(j)+EPS);br.notes=br.notes.filter(m=>m.T+m.d<=barLen(j)+EPS)}));
     ({notes,tups}=bars[cur]);sel=null;rng=null;while(lastLen>BL()+EPS)lastLen/=2;kmenu.classList.remove('open');render();return}
-  {const f=wrapK(+b.dataset.f-fifOf(IN())),at=cur===1&&pickup?0:cur;sig[at]=Object.assign(sig[at]||{},{key:f});if(at>0&&keyAt(at-1)===f)delete sig[at].key}
+  if(b.dataset.km!==undefined){const at=cur===1&&pickup?0:cur,m=b.dataset.km==='1';sig[at]=Object.assign(sig[at]||{},{key:keyAt(at)});if(m)sig[at].min=true;else delete sig[at].min;
+    if(at>0&&keyAt(at-1)===sig[at].key&&minAt(at-1)===m){delete sig[at].key;delete sig[at].min}ctx(cur);openKeys();render();return}   // Major / Minor: same signature, the key is named (and heard by the 🎤) as the other mode
+  if(b.dataset.cl!==undefined){setClef(+b.dataset.cl);kmenu.classList.remove('open');render();return}
+  {const f=wrapK(+b.dataset.f-fifOf(IN())),at=cur===1&&pickup?0:cur,m=MIN;sig[at]=Object.assign(sig[at]||{},{key:f});if(m)sig[at].min=true;else delete sig[at].min;if(at>0&&keyAt(at-1)===f&&minAt(at-1)===m){delete sig[at].key;delete sig[at].min}}
   kmenu.classList.remove('open');render()});
 document.addEventListener('pointerdown',e=>{if(kmenu.classList.contains('open')&&!kmenu.contains(e.target)&&!e.target.closest('#keyBtn'))kmenu.classList.remove('open')},true);
 {let d=null;   // swipe the menu down to close it (when it's scrolled to the top); it follows the finger
@@ -1330,7 +1351,7 @@ function buildScore(){
      VV.forEach(j=>withStaff(j,()=>{const t=STV()[j],yj=p=>sy+(staffY(j)-TT)+p*SP/2;
        for(let l=0;l<5;l++)o+=`<line x1="${x0}" x2="${x}" y1="${yj(2*l)}" y2="${yj(2*l)}" stroke="#000" stroke-width="1"/>`;
        o+=clefSvg(CLEF,x0+7,yj);
-       {const SP_P=[0,3,-1,2,5,1,4],FL_P=[4,1,5,2,6,3,7],k2=keyOff(CLEF);for(let m=0;m<Math.abs(keyF);m++)o+=G(keyF>0?0xE262:0xE260,x0+38+m*9,yj((keyF>0?SP_P[m]:FL_P[m])+k2))}
+       {for(let m=0;m<Math.abs(keyF);m++)o+=G(keyF>0?0xE262:0xE260,x0+38+m*9,yj(ksP(m,keyF>0,CLEF)))}
        if(preT(row))o+=tsSvg(x0+40+kw,yj);
        if(NS>1&&t.k===0)o+=`<text x="${x0-(INSTR[t.pt.inst].grand?14:10)}" y="${yj(INSTR[t.pt.inst].grand&&t.pt.st.length>1?10:5)}" text-anchor="end" font-family="-apple-system,system-ui,sans-serif" font-size="10" fill="#333">${IN().s}</text>`}))});
     o+=`<line x1="${x0}" x2="${x0}" y1="${yy(0)}" y2="${yy(8)+GH}" stroke="#000" stroke-width="1.4"/>`+groupMarks(x0,j=>sy+staffY(j)-TT);
@@ -1451,7 +1472,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797008026';
+const APPV='1797008478';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const check=()=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
