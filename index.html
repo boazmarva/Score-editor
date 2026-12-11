@@ -924,11 +924,25 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0,extra=[],useScale=false){
   if(extra.length)for(let k=0;k<segs.length;k++){const g=segs[k];if(g.e-g.s>.8)continue;const xs=extra.filter(x=>x.a>=.45&&x.s>g.s+.15&&x.s<g.e-.15).sort((a,b)=>a.s-b.s);
     for(const x of xs){const p1=pickT(g.s,x.s),p2=pickT(x.s,g.e);if(p1==null||p2==null||Math.abs(p1-p2)<1)continue;
       const h={m:p2,s:x.s,e:g.e,att:1};g.e=x.s;g.m=p1;segs.splice(k+1,0,h);break}}
+  // the same note sung again on a new syllable without a break (la-la): where the AI model heard the note start again, split it
+  if(extra.length&&(globalThis.REP??1))for(let k=0;k<segs.length;k++){const g=segs[k];const dip=t=>{let lo=1e9,hi=0;F.forEach(f=>{if(f.b>=t-.15&&f.b<=t+.1)lo=Math.min(lo,f.r||0);if(f.b>=t-.45&&f.b<t-.15)hi=Math.max(hi,f.r||0)});return hi>0&&lo<(1-(globalThis.DIP??.35))*hi};const x=extra.filter(x=>x.a>=(globalThis.REPA??.65)&&x.m===g.m&&x.s>g.s+.2&&x.s<g.e-.2&&dip(x.s)).sort((a,b)=>a.s-b.s)[0];
+    if(x){segs.splice(k+1,0,{m:g.m,s:x.s,e:g.e,att:1});g.e=x.s}}
   // notes the AI model heard where this engine heard nothing (soft plucks): add them, never touching notes already found
   if(extra.length){const ms=segs.map(g=>g.m),lo2=ms.length?Math.min(...ms)-5:0,hi2=ms.length?Math.max(...ms)+5:200,add=[];
     extra.filter(x=>x.a>=.4&&x.e-x.s>=.1&&x.m>=lo2&&x.m<=hi2).sort((a,b)=>a.s-b.s).forEach(x=>{
       if(segs.some(g=>x.s>=g.s-.12&&x.s<=g.e)||add.some(y=>Math.abs(y.s-x.s)<.15))return;add.push({m:x.m,s:x.s,e:x.e,att:1,ai:1})});
     if(add.length){segs=segs.concat(add).sort((a,b)=>a.s-b.s);for(let k=0;k+1<segs.length;k++)if(segs[k].e>segs[k+1].s)segs[k].e=Math.max(segs[k].s+.05,segs[k+1].s)}}
+  // a 'new note' with no pluck/attack where the AI model heard no new note — just the held note going on (a wobble, a ringing string): part of the note before
+  if(extra.length&&hasR0&&(globalThis.VETO??1)){const aS=extra.filter(x=>x.a>=.4);const attAt2=t=>{const i=F.findIndex(f=>f.b>=t-1e-9);if(i<0)return false;for(let k=Math.max(0,i-3);k<=Math.min(F.length-1,i+3);k++)if(isAtt[k])return true;return false};
+    for(let k=segs.length-1;k>0;k--){const g=segs[k],p=segs[k-1];if(g.s-p.e>.1||attAt2(g.s))continue;if(aS.some(x=>Math.abs(x.s-g.s)<=(globalThis.VW??.2)))continue;if(!aS.some(x=>x.s<g.s-.1&&x.e>g.s+.1))continue;p.e=Math.max(p.e,g.e);segs.splice(k,1)}}
+  // an octave or a far-off reading where the AI model heard a clear note at the same moment: trust the AI's pitch (ringing strings fool the pitch tracker; small differences stay with the tracker, which follows a voice better)
+  if(extra.length&&(globalThis.AIP??1))segs.forEach(g=>{const x=extra.filter(x=>x.a>=.4&&Math.abs(x.s-g.s)<=.15).sort((p,q)=>q.a-p.a)[0];if(x&&Math.abs(x.m-g.m)>=(globalThis.AIPMIN??5))g.m=x.m});
+  // a scoop: the voice starts a little below the note, holds there a moment and slides up, with no new attack — one note, at the pitch it reached
+  if(hasR0){const attAt=(t,t0)=>{const i=F.findIndex(f=>f.b>=t-1e-9),i0=F.findIndex(f=>f.b>=t0-1e-9);if(i<0)return false;for(let k=Math.max(0,i-2,i0+2);k<=Math.min(F.length-1,i+2);k++)if(isAtt[k])return true;return false};
+    const offP=(a,g)=>{const vs=[];F.forEach((f,i)=>{if(f.b>=a.s-1e-9&&f.b<g.s&&med[i]!==null)vs.push(med[i])});if(!vs.length)return true;vs.sort((x,y)=>x-y);const c=vs[vs.length>>1];return Math.abs(c-Math.round(c))>=(globalThis.OFFP??.15)};   // a scoop's low part is on the way up, between notes; a real note is sung on a pitch
+    const brk=(t0,t1)=>{let i=F.findIndex(f=>f.b>=t0-1e-9),n=0,on=false;if(i<0)return false;for(;i<F.length&&F[i].b<t1+.1;i++){if(med[i]!==null){if(n>=2&&on)return true;on=true;n=0}else n++}return false};   // a gap in the voice (a consonant): a new syllable, not a scoop
+    for(let k=0;k+1<segs.length;k++){const a=segs[k],g=segs[k+1],up=g.m-a.m,da=a.e-a.s;
+      if(g.s-a.e>.05||up<1||up>2||attAt(g.s,a.s)||brk(a.s,g.s)||da*spb>(globalThis.SCOOP??.3)||da>=g.e-g.s||!offP(a,g))continue;a.e=g.e;a.m=g.m;segs.splice(k+1,1);k--}}
   // quick step-by-step runs in the chosen key: a listener hears consecutive notes of the scale, even when the singing drifts a little flat/sharp.
   // Anchor on the most in-tune note of the run and name the others by stepping through the scale.
   if(useScale){const deg=m=>{for(let d=0;d<=2;d++){if(inKey(m-d)&&d===0)return m}return m};const scaleUp=m=>{let x=m+1;while(!inKey(x))x++;return x},scaleDn=m=>{let x=m-1;while(!inKey(x))x--;return x};
@@ -941,22 +955,28 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0,extra=[],useScale=false){
         if(P.every((p,i)=>Math.abs(p-C[k+i])<=1.2))for(let i=k;i<=j;i++)segs[i].m=P[i-k];k=j+1}else k++}}
   // rhythm: notes after silence lean a little earlier (singers come in late)
   segs.forEach((g,k)=>{g.o=g.s-(k===0||g.s-segs[k-1].e>.3?SB:0)});
-  const GR=[[1,0,0],[2,.6,.3],[4,2,.4],[3,1.8,.5]],tau=.17,trip=new Set();
+  const GR=[[1,0,0],[2,.6,.3],[4,2,.4],[3,1.8,.5]],tau=.14,trip=new Set();
   if(!segs.length)return{notes:[],trip};
   const last=Math.ceil(Math.max(...segs.map(g=>g.e)))+1,byBeat={};
   segs.forEach(g=>{const k=Math.floor(g.o+.125);(byBeat[k]=byBeat[k]||[]).push(g)});
   const grid={};
   for(let k=-1;k<=last;k++){const os=byBeat[k];if(!os){grid[k]=2;continue}let best=null;
-    GR.forEach(([n,lam,off])=>{let c=lam,used=new Set();os.forEach(g=>{const j=Math.max(0,Math.min(n,Math.round((g.o-k)*n)));const q=k+j/n;c+=((g.o-q)/tau)**2+(j%n?off:0)+(j===n&&(byBeat[k+1]||[]).some(h=>h.o-(k+1)<.4)?50:0);if(used.has(j))c+=50;used.add(j);g['q'+n]=q});
+    GR.forEach(([n,lam,off])=>{let c=lam,used=new Set();os.forEach(g=>{const j=Math.max(0,Math.min(n,Math.round((g.o-k)*n)));const q=k+j/n;c+=((g.o-q)/tau)**2+(j%n?off+(g.e-g.s>=.9?(globalThis.LONGP??2):0):0)+(j===n&&(byBeat[k+1]||[]).some(h=>h.o-(k+1)<.4)?50:0);if(used.has(j))c+=50;used.add(j);g['q'+n]=q});
       if(!best||c<best.c)best={c,n}});
     grid[k]=best.n;os.forEach(g=>{g.q=g['q'+best.n]});if(best.n===3)trip.add(k)}
-  for(let k=1;k<segs.length;k++)if(segs[k].q<=segs[k-1].q+EPS)segs[k].q=segs[k-1].q+1/(grid[Math.floor(segs[k-1].q+EPS)]||2);   // keep order
+  for(let k=1;k<segs.length;k++)if(segs[k].q<=segs[k-1].q+EPS){const a=segs[k-1],b=segs[k],nq=a.q+1/(grid[Math.floor(a.q+EPS)]||2);
+    if(Math.abs(nq-b.o)<=(globalThis.PUSH??.15)){b.q=nq;continue}   // keep order: a small nudge
+    const keep=b.e-b.s>a.e-a.s?b:a;keep.q=a.q;keep.s=Math.min(a.s,b.s);keep.e=Math.max(a.e,b.e);segs.splice(k-1,2,keep);k--}   // a pushed note would shove the rest of the music along: keep the longer of the two
   segs.forEach((g,k)=>{const nx=segs[k+1];let e;
     if(nx&&nx.s-g.e<.4)e=nx.q;   // legato: up to the next note
     else{const kk=Math.floor(g.e-.01),n=Math.max(2,grid[kk]||2);e=Math.round((g.e+.08-kk)*n)/n+kk;if(nx)e=Math.min(e,nx.q)}
     g.qe=Math.max(e,g.q+1/Math.max(2,grid[Math.floor(g.q+EPS)]||2))});
   return{notes:segs.map(g=>({m:g.m,s:Math.max(0,g.q),e:g.qe})).filter(n=>n.e>n.s+EPS),trip}}
-function sungFor(S,extra=[]){const F=S.frames.filter(f=>f.b>=-.25),kf=keyAt(S.bar),ton=((kf*7)%12+12)%12,scale=new Set([0,2,4,5,7,9,11].map(x=>(x+ton)%12));
+function sungFor(S,extra=[]){const F=S.frames.filter(f=>f.b>=-.25),kf=keyAt(S.bar);let ton=((kf*7)%12+12)%12;
+  // key left at C (maybe never set): listen once without a key, guess the key from the notes, then listen again leaning to it
+  if(kf===0){const h=new Array(12).fill(0);sungNotes(F,S.spb,()=>true,1.5,0,extra,false).notes.forEach(n=>{h[((n.m%12)+12)%12]+=Math.min(2,n.e-n.s)});let bv=-1;
+    for(let t=0;t<12;t++){const v=[0,2,4,5,7,9,11].reduce((a,x)=>a+h[(t+x)%12],0)+(t===0?.01:0);if(v>bv){bv=v;ton=t}}}
+  const scale=new Set([0,2,4,5,7,9,11].map(x=>(x+ton)%12));
   return sungNotes(F,S.spb,m=>scale.has(((m%12)+12)%12),SNAPKEY?6:1.5,0,extra,SNAPKEY||kf!==0)}   // the key leans notes in gently; with "Snap to key" on, strongly (like Melodyne's Correct Pitch)
 let SNAPKEY=false;try{SNAPKEY=localStorage.getItem('snapKey')==='1'}catch(_){}
 // ===== second pass: Spotify's Basic Pitch (an AI note model) listens to the raw recording and adds soft notes the first pass missed =====
