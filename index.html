@@ -118,6 +118,8 @@ body.ovmode #sc{visibility:hidden}
 .kmenu .kb button.on{color:#0a5fd0}
 .kmenu .tsc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 10px}.kmenu .tsr{display:flex;align-items:center;gap:22px}.kmenu .tsr b{font:700 34px Georgia,serif;width:64px;text-align:center}.kmenu .tsr button{width:52px;height:52px;border-radius:26px;border:0;background:rgba(120,120,128,.12);font:500 26px -apple-system,system-ui,sans-serif;color:#1c1c1e;justify-content:center}.kmenu .tsl{width:70px;height:2px;background:#1c1c1e;border-radius:1px}
 .kmenu .tsok{display:flex;gap:10px;padding:4px 12px 14px}.kmenu .tsok button{flex:1;height:46px;border-radius:12px;border:0;background:rgba(120,120,128,.12);font:600 16px -apple-system,system-ui,sans-serif;color:#1c1c1e;justify-content:center}.kmenu .tsok .go{background:#007aff;color:#fff}
+.kmenu .vtrow{display:flex;gap:8px;padding:4px 12px 14px}.kmenu .vtrow button{flex:1;height:44px;border-radius:12px;border:0;background:rgba(120,120,128,.12);font:600 15px -apple-system,system-ui,sans-serif;color:#1c1c1e;justify-content:center}.kmenu .vtrow button.on{background:rgba(0,122,255,.16);color:#0a5fd0}
+.vt{position:fixed;inset:0;z-index:50;background:rgba(255,255,255,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;text-align:center;font-family:-apple-system,system-ui,sans-serif}.vt.on{display:flex}.vt h2{font-size:22px;margin:0}.vt p{font-size:16px;color:#3c3c43;margin:0;max-width:320px;line-height:1.4}.vt .big{font:700 64px Georgia,serif;color:#007aff;min-height:76px}.vt button{height:50px;min-width:160px;border-radius:14px;border:0;font:600 17px -apple-system,system-ui,sans-serif;background:#007aff;color:#fff;padding:0 22px}.vt button.sec{background:rgba(120,120,128,.14);color:#1c1c1e}.vt .dots{display:flex;gap:6px}.vt .dots i{width:9px;height:9px;border-radius:50%;background:#d1d1d6}.vt .dots i.d{background:#007aff}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
 .editbar{position:fixed;z-index:9;display:flex;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
 .editbar.on{opacity:1;pointer-events:auto}
@@ -978,7 +980,7 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0,extra=[],useScale=false){
   const med=raw.map((m,i)=>{if(m===null)return null;const w=raw.slice(Math.max(0,i-2),i+3).filter(x=>x!==null).sort((a,b)=>a-b);return w[w.length>>1]});
   const V=med.filter(v=>v!==null);if(!V.length)return{notes:[],trip:new Set()};
   const lo=Math.round(Math.min(...V))-1,hi=Math.round(Math.max(...V))+1,K=hi-lo+1,S=K;   // states 0..K-1 = notes lo..hi, S = silence
-  const sig=.35,lnN=d=>Math.log(.9*Math.exp(-d*d/(2*sig*sig))/(sig*2.5066)+.02);
+  const sig=globalThis.VSIG??.35,lnN=d=>Math.log(.9*Math.exp(-d*d/(2*sig*sig))/(sig*2.5066)+.02);
   const pSw=.008,pSil=.01,stay=Math.log(1-pSw-pSil),toSil=Math.log(pSil),silStay=Math.log(.93),silTo=Math.log(.07/K);
   const sw=(a,b)=>Math.log(pSw)+(-Math.abs(a-b)/5)-Math.log(2.2);   // small leaps a bit likelier than big ones
   const kp=s=>inKey(lo+s)?0:-KX;   // notes outside the key need to be sung clearly to win (a flat A stays an A; a real G♯ is still a G♯)
@@ -1113,12 +1115,45 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0,extra=[],useScale=false){
     else{const kk=Math.floor(g.e-.01),n=Math.max(2,grid[kk]||2);e=Math.round((g.e+.08-kk)*n)/n+kk;if(nx)e=Math.min(e,nx.q)}
     g.qe=Math.max(e,g.q+1/Math.max(2,grid[Math.floor(g.q+EPS)]||2))});
   return{notes:segs.map(g=>({m:g.m,s:Math.max(0,g.q),e:g.qe})).filter(n=>n.e>n.s+EPS),trip}}
-function sungFor(S,extra=[]){const F=S.frames.filter(f=>f.b>=-.25),kf=keyAt(S.bar),mi=minAt(S.bar);let ton=((kf*7)%12+12)%12;
+function sungFor(S,extra=[]){const VP=VPROF&&VPROF.on?VPROF:null;globalThis.VSIG=VP?VP.sig:undefined;globalThis.SCOOP=VP?VP.scoop:undefined;const F=S.frames.filter(f=>f.b>=-.25).map(f=>VP&&f.m!==null?{...f,m:f.m-VP.off}:f),kf=keyAt(S.bar),mi=minAt(S.bar);let ton=((kf*7)%12+12)%12;
   // key left at C (maybe never set): listen once without a key, guess the key from the notes, then listen again leaning to it
   if(kf===0&&!mi){const h=new Array(12).fill(0);sungNotes(F,S.spb,()=>true,1.5,0,extra,false).notes.forEach(n=>{h[((n.m%12)+12)%12]+=Math.min(2,n.e-n.s)});let bv=-1;
     for(let t=0;t<12;t++){const v=[0,2,4,5,7,9,11].reduce((a,x)=>a+h[(t+x)%12],0)+(t===0?.01:0);if(v>bv){bv=v;ton=t}}}
   const scale=new Set([0,2,4,5,7,9,11].map(x=>(x+ton)%12));if(mi)scale.add((ton+8)%12);   // minor: its raised 7th (G♯ in A minor) is in key too
   return sungNotes(F,S.spb,m=>scale.has(((m%12)+12)%12),SNAPKEY?6:1.5,0,extra,SNAPKEY||kf!==0||mi)}   // the key leans notes in gently; with "Snap to key" on, strongly (like Melodyne's Correct Pitch)
+// ===== voice test: the app plays C D E F G F E D C, you sing each one back. It measures how you sing (tuning, vibrato, scoops) and the note reader allows for it =====
+let VPROF=null;try{VPROF=JSON.parse(localStorage.getItem('voiceProf')||'null')}catch(_){}
+const saveVP=()=>{try{localStorage.setItem('voiceProf',JSON.stringify(VPROF))}catch(_){}};
+const vtEl=document.createElement('div');vtEl.className='vt';document.body.appendChild(vtEl);
+function vtShow(h){vtEl.innerHTML=h;vtEl.classList.add('on')}
+function voiceTest(){stopPlay();vtShow('<h2>Voice test</h2><p>You\'ll hear 9 notes, one at a time. After each one, sing it back on “la” — the way you normally sing. About 30 seconds.</p><p style="font-size:14px">Somewhere quiet helps. Headphones are fine.</p><button id="vtGo">Start</button><button class="sec" id="vtX">Cancel</button>');
+  vtEl.querySelector('#vtX').onclick=()=>vtEl.classList.remove('on');vtEl.querySelector('#vtGo').onclick=()=>vtRun()}
+async function vtRun(){let stream;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(_){}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(_){try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){vtShow('<h2>Mic blocked</h2><p>Allow the microphone for this site, then try again.</p><button id="vtX">OK</button>');vtEl.querySelector('#vtX').onclick=()=>vtEl.classList.remove('on');return}}
+  const c=new (window.AudioContext||window.webkitAudioContext)();try{await c.resume()}catch(_){}const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=2048;src.connect(an);{const z=c.createGain();z.gain.value=0;an.connect(z);z.connect(c.destination)}const buf=new Float32Array(2048);   // (kept connected to the output, silently, so the phone keeps feeding it)
+  let cancel=false;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const tone=(m,t,d)=>{const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.setValueAtTime(.35,t+d-.12);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02)};
+  const listen=async(ms,gate)=>{const out=[],t0=performance.now();while(performance.now()-t0<ms&&!cancel){an.getFloatTimeDomainData(buf);const r=pitchOf(buf,c.sampleRate,gate);out.push({t:(performance.now()-t0)/1000,m:r?r.midi:null,r:rmsOf(buf)});await wait(15)}return out};
+  const ui=(big,txt,k)=>vtShow(`<div class="dots">${[...Array(9)].map((_,i)=>`<i class="${i<k?'d':''}"></i>`).join('')}</div><div class="big">${big}</div><p>${txt}</p><button class="sec" id="vtX">Cancel</button>`)||(vtEl.querySelector('#vtX').onclick=()=>{cancel=true});
+  ui('','Quiet for a moment…',0);const nz=await listen(700,1);const q=nz.map(f=>f.r).sort((a,b)=>a-b),gate=Math.max(.0006,2*(q[q.length>>1]||0));
+  ui('🎤','Sing any comfortable note on “la”…',0);const h=(await listen(2200,gate)).filter(f=>f.m!==null).map(f=>f.m).sort((a,b)=>a-b);
+  const fin=()=>{stream.getTracks().forEach(t=>t.stop());try{src.disconnect()}catch(_){}try{c.close()}catch(_){}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}setTimeout(()=>{try{if(ac&&ac.state!=='closed')ac.close().catch(()=>{})}catch(_){}ac=null;try{actx()}catch(_){}},300)};
+  if(cancel){fin();vtEl.classList.remove('on');return}
+  if(h.length<10){fin();vtShow('<h2>Didn\'t hear you</h2><p>Try again a bit closer to the phone.</p><button id="vtR">Try again</button><button class="sec" id="vtX">Cancel</button>');vtEl.querySelector('#vtR').onclick=()=>vtRun();vtEl.querySelector('#vtX').onclick=()=>vtEl.classList.remove('on');return}
+  const m0=h[h.length>>1],base=12*Math.round((m0-3.5)/12),seq=[0,2,4,5,7,5,4,2,0].map(x=>base+x),res=[];
+  for(let k=0;k<seq.length&&!cancel;k++){const m=seq[k];ui(nameOfMidi(m).replace(/\d+$/,''),'Listen…',k);tone(m,c.currentTime+.05,.8);await wait(1000);ui(nameOfMidi(m).replace(/\d+$/,''),'Now sing it',k);res.push({m,fr:await listen(1700,gate)})}
+  fin();if(cancel){vtEl.classList.remove('on');return}
+  // analysis: per note, the steady middle (tuning, vibrato) and the start (scoop)
+  const devs=[],vibs=[],scoops=[],sw=[];const md=a=>{const b=a.slice().sort((x,y)=>x-y);return b[b.length>>1]};
+  res.forEach(({m,fr})=>{const v=fr.filter(f=>f.m!==null);if(v.length<15)return;const fold=x=>x-m-12*Math.round((x-m)/12);   // sung an octave away still counts
+    const p=v.map(f=>fold(f.m)),n=p.length,mid=p.slice(Math.floor(n*.3),Math.ceil(n*.85));if(mid.length<6)return;const c0=md(mid);if(Math.abs(c0)>1.2)return;devs.push(c0);
+    const dm=mid.map(x=>x-c0).sort((a,b)=>a-b);vibs.push(dm[Math.floor(dm.length*.9)]-dm[Math.floor(dm.length*.1)]);
+    const st=p.slice(0,Math.min(10,n));const lowStart=md(st.slice(0,4))-c0;if(lowStart<-.3){const i=p.findIndex(x=>x-c0>-.3);scoops.push(i>0?v[i].t-v[0].t:0)}else scoops.push(0)});
+  if(devs.length<5){vtShow('<h2>Couldn\'t get enough</h2><p>Only '+devs.length+' of 9 notes came through clearly. Try again somewhere quieter, a bit closer to the phone.</p><button id="vtR">Try again</button><button class="sec" id="vtX">Close</button>');vtEl.querySelector('#vtR').onclick=()=>vtRun();vtEl.querySelector('#vtX').onclick=()=>vtEl.classList.remove('on');return}
+  const off=md(devs),vib=md(vibs),sc=md(scoops.filter(x=>x>0).length>=3?scoops.filter(x=>x>0):[0]);
+  VPROF={on:true,off:+off.toFixed(3),sig:+Math.min(.6,Math.max(.35,vib*.45)).toFixed(3),scoop:+Math.min(.5,Math.max(.3,sc*1.4)).toFixed(3),vib:+vib.toFixed(2),sc:+sc.toFixed(2),n:devs.length,lo:base,date:Date.now()};saveVP();
+  const ct=Math.round(off*100),tune=Math.abs(ct)<8?'right in tune':Math.abs(ct)+' cents '+(ct<0?'flat':'sharp')+' on average';
+  vtShow('<h2>Done ✓</h2><p>You sing <b>'+tune+'</b>'+(vib>.5?', with a wide vibrato':vib>.25?', with some vibrato':'')+(sc>.06?', and you slide up into notes (about '+Math.round(sc*1000)+' ms)':'')+'.</p><p>The 🎤 will now allow for that when it writes your notes. You can switch it off in the key menu under Recording.</p><button id="vtX">Great</button>');vtEl.querySelector('#vtX').onclick=()=>vtEl.classList.remove('on')}
 let SNAPKEY=false;try{SNAPKEY=localStorage.getItem('snapKey')==='1'}catch(_){}
 // ===== second pass: Spotify's Basic Pitch (an AI note model) listens to the raw recording and adds soft notes the first pass missed =====
 // loaded only when needed, from the app's own site (bp/); if it can't load (offline the first time), the first pass simply stands
@@ -1207,7 +1242,7 @@ function openCustomTS(){const [n,d]=tsC,st=(k,v)=>`<div class="tsr"><button data
   kmenu.innerHTML='<div class="kh">Custom time signature</div><div class="tsc">'+st('n',n)+st('d',d)+'</div><div class="tsok"><button data-tsback="1">Back</button><button data-ts="'+n+'/'+d+'" class="go">Done</button></div>'}
 function openKeys(){
   kmenu.innerHTML='<div class="kh">Time signature</div><div class="kg">'+TSIGS.map(([n,d])=>`<button data-ts="${n}/${d}" class="${n===TSn&&d===TSd?'on':''}"><b>${n}/${d}</b></button>`).join('')+(TSIGS.some(([n,d])=>n===TSn&&d===TSd)?'<button data-tscu="1"><b>…</b><span>Custom</span></button>':`<button data-tscu="1" class="on"><b>${TSn}/${TSd}</b><span>Custom</span></button>`)+'</div><div class="kh">Key signature</div><div class="pseg sk"><button data-km="0" class="'+(MIN?'':'on')+'">Major</button><button data-km="1" class="'+(MIN?'on':'')+'">Minor</button></div><div class="kg">'+KEYS.map(([f,n])=>`<button data-f="${f}" class="${f===keyF?'on':''}"><b>${MIN?MINK[f]+'-':n}</b><span>${f===0?'none':Math.abs(f)+(f>0?' ♯':' ♭')}</span></button>`).join('')+'</div>'
-    +'<div class="kh">Clef</div><div class="kg kc">'+[[0,'Treble'],[12,'Bass'],[6,'Alto'],[8,'Tenor']].map(([c,n])=>`<button data-cl="${c}" class="${c===CLEF?'on':''}"><svg viewBox="0 -34 40 64" width="40" height="64"><g stroke="rgba(60,60,67,.25)" stroke-width="1">${[0,1,2,3,4].map(l=>`<line x1="2" x2="38" y1="${l*6-12}" y2="${l*6-12}"/>`).join('')}</g>${clefSvg(c,8,p=>p*3-12).replace(/font-size="\d+"/,'font-size="24"')}</svg><span>${n}</span></button>`).join('')+'</div>'+'<div class="kh">Recording 🎤</div><div class="pseg sk"><button data-sk="0" class="'+(SNAPKEY?'':'on')+'">Exact pitch</button><button data-sk="1" class="'+(SNAPKEY?'on':'')+'">Snap to key</button></div>';
+    +'<div class="kh">Clef</div><div class="kg kc">'+[[0,'Treble'],[12,'Bass'],[6,'Alto'],[8,'Tenor']].map(([c,n])=>`<button data-cl="${c}" class="${c===CLEF?'on':''}"><svg viewBox="0 -34 40 64" width="40" height="64"><g stroke="rgba(60,60,67,.25)" stroke-width="1">${[0,1,2,3,4].map(l=>`<line x1="2" x2="38" y1="${l*6-12}" y2="${l*6-12}"/>`).join('')}</g>${clefSvg(c,8,p=>p*3-12).replace(/font-size="\d+"/,'font-size="24"')}</svg><span>${n}</span></button>`).join('')+'</div>'+'<div class="kh">Recording 🎤</div><div class="pseg sk"><button data-sk="0" class="'+(SNAPKEY?'':'on')+'">Exact pitch</button><button data-sk="1" class="'+(SNAPKEY?'on':'')+'">Snap to key</button></div>'+'<div class="vtrow"><button data-vt="1">'+(VPROF?'Redo voice test':'Voice test')+'</button>'+(VPROF?'<button data-vtoff="1" class="'+(VPROF.on?'on':'')+'">'+(VPROF.on?'Using my voice ✓':'Use my voice')+'</button>':'')+'</div>';
   const r=sc.getBoundingClientRect();kmenu.style.left='12px';kmenu.style.right='12px';kmenu.style.width='auto';kmenu.style.bottom='auto';kmenu.style.top=Math.max(8,Math.min(r.top+r.height*.62,innerHeight-kmenu.offsetHeight-12))+'px';
   kmenu.style.transformOrigin='15% 0';kmenu.classList.add('open');
 }
@@ -1256,6 +1291,8 @@ let padSwiped=0;document.getElementById('pad').addEventListener('click',e=>{if(p
 let kOpenT=0;new MutationObserver(()=>{if(kmenu.classList.contains('open'))kOpenT=performance.now()}).observe(kmenu,{attributes:true,attributeFilter:['class']});
 kmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(performance.now()-kOpenT<400)return;   // the tap that opened the menu doesn't also press the button that appears under the finger
 
+  if(b.dataset.vt){kmenu.classList.remove('open');voiceTest();return}
+  if(b.dataset.vtoff){VPROF.on=!VPROF.on;saveVP();openKeys();return}
   if(b.dataset.sk!==undefined){SNAPKEY=b.dataset.sk==='1';try{localStorage.setItem('snapKey',SNAPKEY?'1':'0')}catch(_){}kmenu.querySelectorAll('[data-sk]').forEach(x=>x.classList.toggle('on',x===b));return}
   if(b.dataset.bl){bars[cur]={notes,tups};const t=b.dataset.bl,i=blIdx;if(t==='normal')delete blines[i];else blines[i]=t;
     // an end repeat with nothing to go back to gets a start repeat at the beginning (after the clef, key and time signature)
@@ -1679,7 +1716,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797022289';
+const APPV='1797024897';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
