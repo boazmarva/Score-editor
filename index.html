@@ -785,7 +785,7 @@ async function startSing2(){stopPlay();let stream;
   singing={stream,src,an,start,spb,t0,bl,clk,rec,chunks,recT0,sr:c.sampleRate,lat,noise,frames,bar:ovOn?Math.min(playFrom.bar,bars.length-1):cur,j:stf,timer:setInterval(()=>{sched();const now=c.currentTime;
     if(now<start+.4){an.getFloatTimeDomainData(buf);anRaw.getFloatTimeDomainData(bufRaw);const a=rmsOf(bufRaw),b=rmsOf(buf);clk.push([now,Math.sqrt(Math.max(0,a*a-b*b))])}
     if(now<start){an.getFloatTimeDomainData(buf);noise.push(rmsOf(buf));singLive.textContent='Count-in… '+Math.max(1,Math.floor((now-t0)/spb)+1);singLive.classList.add('on');return}
-    an.getFloatTimeDomainData(buf);if(gate===null){const q=noise.slice().sort((a,b)=>a-b);gate=Math.max(.0012,2.5*(q[q.length>>1]||0))}if(singing)singing.gate=gate;const r=pitchOf(buf,c.sampleRate,gate);frames.push({t:now,b:(now-lat-start)/spb,m:r?r.midi:null,r:+rmsOf(buf).toFixed(5)});
+    an.getFloatTimeDomainData(buf);if(gate===null){const q=noise.slice().sort((a,b)=>a-b);gate=Math.max(.0004,1.5*(q[q.length>>1]||0))}if(singing)singing.gate=gate;const r=pitchOf(buf,c.sampleRate,gate);frames.push({t:now,b:(now-lat-start)/spb,m:r?r.midi:null,r:+rmsOf(buf).toFixed(5)});
     singLive.textContent=r?nameOfMidi(Math.round(r.midi)):'♪ sing';},15)};
   bMic.classList.add('rec');sched()}
 const nameOfMidi=m=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((m%12)+12)%12]+(Math.floor(m/12)-1);
@@ -842,7 +842,7 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0){
   const dt=F.length>1?(F[F.length-1].b-F[0].b)/(F.length-1):.05;let segs=[];
   for(let i=0;i<path.length;){let j=i;while(j+1<path.length&&path[j+1]===path[i])j++;if(path[i]!==S)segs.push({m:lo+path[i],i0:i,i1:j,s:F[i].b,e:F[j].b+dt});i=j+1}
   // attacks: where a sung note starts — after silence, or a jump in loudness after a dip (a new syllable / re-articulation)
-  const Rr=F.map(f=>f.r||0),hasR0=Rr.some(x=>x>0),isAtt=new Uint8Array(med.length);
+  const Rr=F.map(f=>f.r||0),hasR0=Rr.some(x=>x>0),isAtt=new Uint8Array(med.length);const nf=Rr.slice().sort((a,b)=>a-b)[Math.floor(Rr.length*.2)]||0;   // the room's noise level
   for(let i=1;i<med.length;i++){if(med[i]===null&&!(hasR0&&Rr[i]>0))continue;
     if((med[i-1]===null&&(i<2||med[i-2]===null))&&med[i]!==null)isAtt[i]=1;
     if(hasR0&&i>=3){const lo3=Math.min(Rr[i-1],Rr[i-2],Rr[i-3]),pk=Math.max(...Rr.slice(Math.max(0,i-8),i));if(Rr[i]>1.8*lo3&&lo3<.6*pk&&Rr[i]>.003)isAtt[i]=1}}
@@ -878,16 +878,24 @@ function sungNotes(F,spb,inKey=()=>true,KX=1.5,SB=0){
       if(vo>=2)ns.push({i0:a,i1:e,att:1})});
     ns.sort((x,y)=>x.i0-y.i0);
     segs=ns.map(g=>{const k=g.keep&&g.keep.i0===g.i0&&g.keep.i1===g.i1?g.keep:null;return k||{m:pick(g.i0,g.i1),i0:g.i0,i1:g.i1,s:F[g.i0].b,e:F[g.i1].b+dt,att:1}})}
+  // the same note coming back quieter with no new pluck is its ring, not a new note
+  if(hasR0){const pkOf=g=>{let m=0;for(let i=g.i0;i<=Math.min(g.i1,g.i0+8);i++)m=Math.max(m,Rr[i]||0);return m};
+    for(let k=segs.length-1;k>0;k--){const a=segs[k-1],g=segs[k];const rise=i=>isAtt[i]&&(Rr[i]>=1.3*Math.max(Rr[i-1]||0,Rr[i-2]||0)||Math.max(Rr[i-1]||0,Rr[i-2]||0)<1.5*nf);
+      if(g.m===a.m&&![g.i0-1,g.i0,g.i0+1].some(rise)&&g.i0-a.i1<=8&&pkOf(g)<.7*pkOf(a)){a.i1=g.i1;a.e=g.e;segs.splice(k,1)}}}
   // repeated notes: a break (2+ silent frames) or a loudness valley splits a note
   const hasR=F.some(f=>f.r!=null),out=[];
   segs.forEach(g=>{let cuts=[];
-    for(let i=g.i0+1;i<g.i1;i++){if(med[i]===null&&med[i+1]===null&&med[i-1]!==null){let j=i;while(j<g.i1&&med[j]===null)j++;cuts.push([i,j]);i=j}}
+    const mx=(a,b)=>{let m=0;for(let k=Math.max(0,a);k<=Math.min(F.length-1,b);k++)m=Math.max(m,F[k].r||0);return m};
+    for(let i=g.i0+1;i<g.i1;i++){if(med[i]===null&&med[i+1]===null&&med[i-1]!==null){let j=i;while(j<g.i1&&med[j]===null)j++;if(!hasR0||mx(j,j+3)>=1.3*mx(i-3,i-1))cuts.push([i,j]);i=j}}   // a break only counts if the sound comes back stronger (a new pluck/syllable, not a dying ring)
     if(hasR){for(let i=g.i0+3;i<g.i1-2;i++){const r=F[i].r||0,pk=Math.max(...F.slice(Math.max(g.i0,i-6),i).map(f=>f.r||0)),nx=Math.max(...F.slice(i+1,Math.min(g.i1+1,i+7)).map(f=>f.r||0));
       if(pk>0&&r<.45*pk&&nx>.75*pk&&r<=(F[i-1].r||0)&&r<=(F[i+1].r||0)&&!cuts.some(c=>Math.abs(c[0]-i)<4)){cuts.push([i,i+1]);i+=3}}}
     cuts.sort((a,b)=>a[0]-b[0]);let s=g.s,ii=g.i0;
     cuts.forEach(([c0,c1])=>{if(F[c0].b-s>=.3&&g.e-F[c1].b>=.3){out.push({m:g.m,s,e:F[c0].b});s=F[Math.min(c1,F.length-1)].b}});
     out.push({m:g.m,s,e:g.e,att:g.att})});
   segs=out.filter(g=>g.e-g.s>=.1||(g.att&&g.e-g.s>=.04));
+  // a note ends where its loudness suddenly falls away (a muted string, the end of a sung note), even if a faint ring goes on
+  if(hasR0)segs.forEach(g=>{const i0=F.findIndex(f=>f.b>=g.s-1e-9);if(i0<0)return;let pk=0,pi=i0;for(let i=i0;i<Math.min(F.length,i0+8)&&F[i].b<g.e;i++)if((F[i].r||0)>pk){pk=F[i].r;pi=i}
+    for(let i=pi+1;i+1<F.length&&F[i].b<g.e;i++)if((F[i].r||0)<.4*pk&&(F[i+1].r||0)<.4*pk){g.e=Math.max(g.s+.1,F[i].b);break}});
   // the pitch is only readable once the voice has settled a moment; the loudness rises right at the start — use that as the start
   if(hasR0)segs.forEach(g=>{let i=F.findIndex(f=>f.b>=g.s-1e-9);if(i<1)return;const ref=Rr[Math.min(F.length-1,i+1)];let j=i;
     while(j-1>=0&&med[j-1]===null&&Rr[j-1]>=.4*ref&&i-j<4)j--;if(j<i)g.s=F[j].b});
