@@ -16,7 +16,7 @@ body.grand #sc{max-height:calc(100% - 62px);margin-top:62px}   /* piano: both st
 body.tabs #sc{max-height:calc(100% - 100px);margin-top:100px}
 .itabs{position:absolute;top:64px;left:0;right:0;display:none;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none;z-index:4;justify-content:center}
 .itabs::-webkit-scrollbar{display:none}
-body.tabs .itabs{display:flex}body.tabs .ov{top:100px}
+body.tabs .itabs{display:flex}body.tabs .ov{top:138px}
 .itabs button{flex:none;border:0;border-radius:999px;padding:6px 13px;font:600 13px -apple-system,system-ui,sans-serif;color:#3a3a3c;background:rgba(120,120,128,.12);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .itabs button.on{background:#1c1c1e;color:#fff}
 .tabpop{position:fixed;z-index:40;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.22);overflow:hidden;display:none}
@@ -50,7 +50,7 @@ body.tabs .itabs{display:flex}body.tabs .ov{top:100px}
 .ur button:active:not(:disabled){transform:scale(.9);background:rgba(120,120,128,.24)}
 .ur button:disabled{opacity:.3}
 .ur svg{width:20px;height:20px}
-.ov{position:absolute;inset:62px 0 0;overflow-y:auto;display:none;padding:4px 6px 28px;touch-action:pan-y;z-index:3;background:#fff}
+.ov{position:absolute;inset:100px 0 0;overflow-y:auto;display:none;padding:4px 6px 28px;touch-action:pan-y;z-index:3;background:#fff}
 .ov.show{display:block;animation:ovin .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes ovin{from{opacity:0;transform:scale(1.25)}to{opacity:1;transform:none}}
 .ov svg{display:block;width:100%;height:auto}
@@ -1979,7 +1979,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797103528';
+const APPV='1797103617';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
