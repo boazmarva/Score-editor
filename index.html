@@ -1627,11 +1627,17 @@ function ovPlayhead(i,b){const el=document.getElementById('ovph'),g=ovGeo[i];if(
   el.setAttribute('x1',x);el.setAttribute('x2',x);el.setAttribute('y1',g.sy-26);el.setAttribute('y2',g.sy+4*SP+22+(staffY(VIS()[VIS().length-1])-TT));el.setAttribute('opacity','1');
   const pc=document.getElementById('pcur');if(pc)pc.style.opacity='.35'}
 const escH=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// A touch keeps sending its events to the element it started on. Redrawing the full score mid-drag would throw that element away,
+// the drag would lose its events and the page would scroll instead. So the touched element is kept (hidden) until the finger lifts.
+let ovTouchT=null;
+addEventListener('pointerdown',e=>{const o=document.getElementById('ov');ovTouchT=o&&o.contains(e.target)?e.target:null},true);
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,()=>{ovTouchT=null;const k=document.getElementById('ovKeep');if(k)setTimeout(()=>{if(!ovTouchT)k.remove()},0)},true));
 function openOverview(){
   if(!ovOn){stopPlay();ovOn=true}
   const ov=document.getElementById('ov'),sc0=ov.scrollTop;
-  stopPlay();OVBUILD=true;ov.innerHTML=`<input class="ovtitle" id="ovTitle" value="${escH(title)}" placeholder="Untitled Score" aria-label="Title" enterkeyhint="done">`+buildScore()+'<button class="ovadd" data-add="1" aria-label="New bar">+ New bar</button><div class="ovhint">Drag the green cursor to choose where ▶ starts · Hold to select (longer: the bar, longer: the whole part) · hold and drag up or down to move a bar to another line</div>';
+  const keepT=ovTouchT;stopPlay();OVBUILD=true;ov.innerHTML=`<input class="ovtitle" id="ovTitle" value="${escH(title)}" placeholder="Untitled Score" aria-label="Title" enterkeyhint="done">`+buildScore()+'<button class="ovadd" data-add="1" aria-label="New bar">+ New bar</button><div class="ovhint">Drag the green cursor to choose where ▶ starts · Hold to select (longer: the bar, longer: the whole part) · hold and drag up or down to move a bar to another line</div>';
   OVBUILD=false;
+  if(keepT&&!keepT.isConnected){const k=document.createElement('div');k.id='ovKeep';k.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.appendChild(keepT);k.appendChild(sv);ov.appendChild(k)}   // (see ovTouchT)
   const ti=document.getElementById('ovTitle');ti.addEventListener('change',()=>{title=ti.value.trim();render()});ti.addEventListener('keydown',e=>{if(e.key==='Enter')ti.blur()});
   ov.classList.add('show');document.body.classList.add('ovmode');ov.scrollTop=sc0;
   if(ovSel&&ovSel.z.b>=bars.length)ovSel=null;drawOvSel();placeOvEdit();
@@ -1696,32 +1702,38 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
   if(k==='paste'&&clip){let e=null;clip.segs.forEach((sg,n)=>{const r=put(sg,j,a.b+n,n?0:a.T);e={b:a.b+n,T:r.Z}});ovSel={j,a,z:e}}
   ({notes,tups}=bars[cur]);if(k==='copy'||k==='cut'){ovPaste=true;ovToast('Tap where it should go, then Paste')}else ovPaste=false;if(k==='copy'){ovSel=null;drawOvSel();editBar.classList.remove('on');return}
   openOverview()}
+// while dragging something in the full score, the page doesn't scroll under your finger; hold near the top or bottom to scroll to other lines
+const ovAuto=(ov,on)=>{let y=null,t=null;return{move(e){y=e.clientY;if(!t)t=setInterval(()=>{if(y===null||!on())return;const r=ov.getBoundingClientRect(),Z=70;const v=y<r.top+Z?-(r.top+Z-y):y>r.bottom-Z?y-(r.bottom-Z):0;if(v)ov.scrollTop+=Math.round(v/6)},30)},stop(){y=null;clearInterval(t);t=null}}};
 // full score: tap an ending to select it (blue, Delete); drag its end across bars to make it longer or shorter
-{const ov=document.getElementById('ov');let vd=null;
+{const ov=document.getElementById('ov');let vd=null;const au=ovAuto(ov,()=>!!vd);ov.addEventListener('touchmove',e=>{if(vd)e.preventDefault()},{passive:false});
+ ov.addEventListener('touchstart',e=>{if(e.touches.length===1&&document.getElementById('ovsvg')&&vAt(ovPt(e.touches[0]))!==null)e.preventDefault()},{passive:false});   // touching a bracket: the page must not start scrolling
  const vAt=q=>{for(const k in ovV){const i=+k,g=ovGeo[i],h=ovV[k];if(!g)continue;const x1=h.x1+g.x-L,x2=h.x2+g.x-L,y=h.y+g.sy-TT;if(q.x>=x1-4&&q.x<=x2+(i===bars.length-1?6:2)&&Math.abs(q.y-y)<14)return i}return null};
  ov.addEventListener('pointerdown',e=>{if(!document.getElementById('ovsvg')||e.target.closest('[data-cur],.ovtitle,[data-add]'))return;const i=vAt(ovPt(e));if(i===null)return;
    e.stopPropagation();const grp=voltaGroup(i);selVolta={b:i};ovSel=null;const q0=ovPt(e),ga=ovGeo[grp[0]],gz=ovGeo[grp[grp.length-1]],ha=ovV[grp[0]],hz=ovV[grp[grp.length-1]],dl=Math.hypot(q0.x-(ha.x1+ga.x-L),q0.y-(ha.y+ga.sy-TT)),dr=Math.hypot(q0.x-(hz.x2+gz.x-L),q0.y-(hz.y+gz.sy-TT));vd={a:grp[0],z:grp[grp.length-1],v:sig[i].v,x0:e.clientX,y0:e.clientY,moved:false,left:dl<dr};/* grab whichever end is nearer */openOverview();ovVEdit();try{ov.setPointerCapture(e.pointerId)}catch(_){}},true);
- ov.addEventListener('pointermove',e=>{if(!vd)return;e.stopPropagation();if(!vd.moved&&Math.hypot(e.clientX-vd.x0,e.clientY-vd.y0)<8)return;vd.moved=true;
+ ov.addEventListener('pointermove',e=>{if(!vd)return;e.stopPropagation();au.move(e);if(!vd.moved&&Math.hypot(e.clientX-vd.x0,e.clientY-vd.y0)<8)return;vd.moved=true;
    const q=ovPt(e);let bi=vd.a,bd=1e9;ovGeo.forEach((g,b)=>{const dy=Math.abs(q.y-(g.sy+2*SP)),dx=q.x<g.x?g.x-q.x:q.x>g.x+g.w?q.x-g.x-g.w:0,dd=dy*3+dx;if(dd<bd){bd=dd;bi=b}});
    if(vd.left){let a=Math.min(vd.z,bi);for(let b=vd.a-1;b>=a;b--)if(sig[b]&&sig[b].v){a=b+1;break}   // the start: stops at another ending
      if(a===vd.a)return;for(let b=Math.min(a,vd.a);b<=vd.z;b++){if(b>=a){sig[b]=sig[b]||{};sig[b].v=vd.v}else if(sig[b])delete sig[b].v}vd.a=a;selVolta={b:a}}
    else{let z=Math.max(vd.a,bi);for(let b=vd.a+1;b<=z;b++)if(sig[b]&&sig[b].v&&sig[b].v!==vd.v&&!(b<=vd.z)){z=b-1;break}   // stops at another ending
    if(z===vd.z)return;for(let b=vd.a;b<=Math.max(z,vd.z);b++){if(b<=z){sig[b]=sig[b]||{};sig[b].v=vd.v}else if(sig[b])delete sig[b].v}vd.z=z;selVolta={b:vd.a}}editBar.classList.remove('on');openOverview()},true);
- const vend=e=>{if(!vd)return;e.stopPropagation();const m=vd.moved;vd=null;ovDrag.used=true;openOverview();ovVEdit()};
+ const vend=e=>{au.stop();if(!vd)return;e.stopPropagation();const m=vd.moved;vd=null;ovDrag.used=true;openOverview();ovVEdit()};
  ov.addEventListener('pointerup',vend,true);ov.addEventListener('pointercancel',vend,true);}
 // full score: slurs, hairpins and glissandos work as on the bar screen — tap to select (blue, Delete), drag a hairpin's end to make it longer or shorter, across bars
-{const ov=document.getElementById('ov');let hd=null;const P=(b,x,y)=>{const g=ovGeo[b];return g?{x:x+g.x-L,y:y+g.sy-TT}:null};
+{const ov=document.getElementById('ov');let hd=null;const au=ovAuto(ov,()=>!!hd&&!hd.tap);ov.addEventListener('touchmove',e=>{if(hd)e.preventDefault()},{passive:false});const P=(b,x,y)=>{const g=ovGeo[b];return g?{x:x+g.x-L,y:y+g.sy-TT}:null};
  ov.addEventListener('pointerdown',e=>{if(!document.getElementById('ovsvg')||e.target.closest('[data-cur],.ovtitle,[data-add]'))return;const q=ovPt(e);
+   const S=spAt(q);if(!S)return;const H=S.H;e.stopPropagation();selSpan={n:S.S.n,t:S.S.t};selVolta=null;ovSel=null;hd=H?{S:H.S,x0:e.clientX,y0:e.clientY}:{tap:1};openOverview();ovSpEdit();try{ov.setPointerCapture(e.pointerId)}catch(_){}},true);
+ function spAt(q){
    const svg=document.getElementById('ovsvg'),m=svg.getScreenCTM(),u=1/(m?m.a:1);   // finger-sized targets: sizes in screen pixels, turned into score units (the full score is drawn small)
    let H=null,hd0=1e9;for(const b in ovHpH)for(const h of ovHpH[b]){const p=P(+b,h.x,h.y);if(!p)continue;const d=Math.hypot(q.x-p.x,(q.y-p.y)*1.3);if(d<28*u&&d<hd0){hd0=d;H=h}}
    let G=null;if(!H)for(const b in ovSpH)for(const g of ovSpH[b]){const a=P(+b,g.x1,g.y),z=P(+b,g.x2,g.y);if(a&&q.x>=a.x-10*u&&q.x<=z.x+10*u&&Math.abs(q.y-a.y)<20*u)G=g}
    if(G&&selSpan&&G.S.n===selSpan.n&&G.S.t===selSpan.t&&(G.S.t==='cr'||G.S.t==='dc')){for(const b in ovHpH)for(const h of ovHpH[b])if(h.S.n===G.S.n&&h.S.t===G.S.t)H=h;if(H)G=null}   // a selected hairpin: drag from anywhere on it moves its end
-   const S=H?H.S:G?G.S:null;if(!S)return;e.stopPropagation();selSpan={n:S.n,t:S.t};selVolta=null;ovSel=null;hd=H?{S,x0:e.clientX,y0:e.clientY}:{tap:1};openOverview();ovSpEdit();try{ov.setPointerCapture(e.pointerId)}catch(_){}},true);
- ov.addEventListener('pointermove',e=>{if(!hd)return;e.stopPropagation();if(hd.tap||Math.hypot(e.clientX-hd.x0,e.clientY-hd.y0)<6)return;const q=ovPt(e),S=hd.S;
+   return H?{S:H.S,H}:G?{S:G.S,H:null}:null}
+ ov.addEventListener('touchstart',e=>{if(e.touches.length===1&&document.getElementById('ovsvg')){const S=spAt(ovPt(e.touches[0]));if(S&&S.H)e.preventDefault()}},{passive:false});   // touching a hairpin's end: no page scroll
+ ov.addEventListener('pointermove',e=>{if(!hd)return;e.stopPropagation();au.move(e);if(hd.tap||Math.hypot(e.clientX-hd.x0,e.clientY-hd.y0)<6)return;const q=ovPt(e),S=hd.S;
    let best=null,bd=1e9;for(const k in ovIt){const b=+k,I=ovIt[b],g=ovGeo[b];if(!g||b<S.a.b)continue;const cands=I.its.map(it=>({T:it.T,x:it.x-8})).concat([{T:I.BL,x:I.R-8}]);
      cands.forEach(c=>{if(b===S.a.b&&c.T<=S.a.T+EPS)return;if(c.T<EPS&&b>S.a.b)return;const px=c.x+g.x-L,py=g.sy+2*SP,d=Math.abs(px-q.x)+Math.abs(py-q.y)*3;if(d<bd){bd=d;best={b,T:c.T}}})}   // snap to where notes start or end, in any bar after the start
    const x=(S.n.sp||[]).find(z=>z.t===S.t);if(x&&best&&(x.db!==best.b-S.a.b||Math.abs(x.T-best.T)>EPS)){x.T=best.T;x.db=best.b-S.a.b;editBar.classList.remove('on');openOverview()}},true);
- const end=e=>{if(!hd)return;e.stopPropagation();hd=null;ovDrag.used=true;openOverview();ovSpEdit()};ov.addEventListener('pointerup',end,true);ov.addEventListener('pointercancel',end,true)}
+ const end=e=>{au.stop();if(!hd)return;e.stopPropagation();hd=null;ovDrag.used=true;openOverview();ovSpEdit()};ov.addEventListener('pointerup',end,true);ov.addEventListener('pointercancel',end,true)}
 function ovSpEdit(){if(!ovOn||!selSpan){return}let g=null,gb=null;for(const b in ovSpH)for(const x of ovSpH[b])if(!g&&x.S.n===selSpan.n&&x.S.t===selSpan.t){g=x;gb=+b}const svg=document.getElementById('ovsvg');if(!g||!svg||!ovGeo[gb]){editBar.classList.remove('on');return}
   ['cut','copy','paste','rmbar'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='none');editBar.querySelector('[data-e="clear"]').style.display='';
   const G=ovGeo[gb],m=svg.getScreenCTM(),x=m.a*((g.x1+g.x2)/2+G.x-L)+m.e,y=m.d*(g.y+G.sy-TT)+m.f-16,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,x))+'px';editBar.style.top=Math.max(60,y)+'px';editBar.classList.add('on')}
@@ -1766,7 +1778,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797091486';
+const APPV='1797096150';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
