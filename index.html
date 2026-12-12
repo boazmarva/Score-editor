@@ -1890,7 +1890,7 @@ function goBar(dir,quiet){
  area.addEventListener('pointerup',e=>{if(!sw)return;const on=sw.on,up=sw.up,dx=e.clientX-sw.x,dy=e.clientY-sw.y,t=sw.t;sw=null;if(on){area.dataset.swiped='1';swipeEnd(dx)}if(up){area.dataset.swiped='1';instEnd(dy,dy/Math.max(1,performance.now()-t))}});
  area.addEventListener('pointercancel',()=>{if(!sw)return;const g=sw;sw=null;if(g.on)swipeEnd(0);if(g.up)instEnd(0,0)});}
 // ===== zoom out: pinch with two fingers (like Photos) to see every bar; pinch open or tap a bar to go back to it =====
-let OVBUILD=false,ovQ=0,OVIT=[],ovSel=null,ovPaste=false,pinching=false,ovOn=false,ovGeo=[],playFrom={bar:0,beat:0}; // playFrom: the play cursor in the full score (starts at the beginning)
+let noTapT=0,OVBUILD=false,ovQ=0,OVIT=[],ovSel=null,ovPaste=false,pinching=false,ovOn=false,ovGeo=[],playFrom={bar:0,beat:0}; // playFrom: the play cursor in the full score (starts at the beginning)
 // The full-score view is laid out like printed music: bars run on in systems (lines) across the page, each system starts
 // with clef and key signature (time signature only on the first), bar numbers at the start of each system, barlines
 // between bars, a final barline at the end. Bars get space according to what's in them, and each system is justified
@@ -2009,7 +2009,7 @@ const ovDrag={used:false};
  ov.addEventListener('pointerdown',e=>{if(!e.target.closest('[data-cur]'))return;e.stopPropagation();cd={moved:false};const pc=document.getElementById('pcur');if(pc)pc.style.filter='drop-shadow(0 3px 6px rgba(30,158,74,.5))';try{ov.setPointerCapture(e.pointerId)}catch(_){}},true);
  ov.addEventListener('touchstart',e=>{if(e.target.closest&&e.target.closest('[data-cur]'))e.preventDefault()},{passive:false});
  ov.addEventListener('touchmove',e=>{if(cd)e.preventDefault()},{passive:false});
- ov.addEventListener('pointermove',e=>{if(!cd)return;cd.moved=true;const w=where(e),pc=document.getElementById('pcur');if(pc)pc.setAttribute('transform',`translate(${beatX(w.bar,w.beat)},${ovGeo[w.bar].sy})`);cd.w=w},true);
+ ov.addEventListener('pointermove',e=>{if(!cd||pinching)return;cd.moved=true;const w=where(e),pc=document.getElementById('pcur');if(pc)pc.setAttribute('transform',`translate(${beatX(w.bar,w.beat)},${ovGeo[w.bar].sy})`);cd.w=w},true);
  ov.addEventListener('pointerup',e=>{if(!cd)return;const c0=cd;cd=null;const pc=document.getElementById('pcur');if(pc)pc.style.filter='';ovDrag.used=true;if(c0.w)playFrom=c0.w;if(playing)startPlay(playFrom.bar,playFrom.beat)},true);}
 // Selecting in the full score, like the blue selection in a bar: hold = the note (or rest) under your finger, keep holding =
 // the bar, keep holding = that instrument's whole part. Drag sideways to stretch it. Then Cut · Copy · Paste.
@@ -2121,16 +2121,25 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  ov.addEventListener('pointerup',end);ov.addEventListener('pointercancel',end);}
 {const area=document.getElementById('scoreArea');let d0=0,ratio=1;
  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
- area.addEventListener('touchstart',e=>{if(e.touches.length===2){pinching=true;d0=dist(e.touches);ratio=1;
-   if(press){clearTimeout(press.timer);clearTimeout(press.timer2);clearTimeout(press.gt);press=null}ghost(null);rng=null;}},{passive:true});
+ // a pinch is only a pinch: whatever the first finger started (a tap, a hold, a selection, a drag) is taken back
+ let snap0=null;
+ area.addEventListener('touchstart',e=>{if(e.touches.length===1&&!pinching){bars[cur]={notes,tups};snap0={m:model(),cur,h:hist.length,sel,rng,ovSel,selSpan,selVolta,csSel,clefSel}}
+   if(e.touches.length===2&&!pinching){pinching=true;noTapT=Infinity;d0=dist(e.touches);ratio=1;
+   if(press){clearTimeout(press.timer);clearTimeout(press.timer2);clearTimeout(press.gt);if(press.csd)clearTimeout(press.csd.ht)}
+   try{const pc=new PointerEvent('pointercancel',{bubbles:true});sc.dispatchEvent(pc);document.getElementById('ov').dispatchEvent(new PointerEvent('pointercancel',{bubbles:true}))}catch(_){}ovDrag.used=false;
+   press=null;ghost(null);vdLive=null;editBar.classList.remove('on');
+   const S=snap0;if(S){if(model()!==S.m){applySnap({m:S.m,cur:S.cur});hist.length=S.h;fut=[];sel=null;rng=null}else{sel=S.sel;rng=S.rng}ovSel=S.ovSel;selSpan=S.selSpan;selVolta=S.selVolta;csSel=S.csSel;clefSel=S.clefSel}
+   if(ovOn){drawOvSel();editBar.classList.remove('on')}else render()}},{passive:true});
+ const endP=e=>{if(!pinching||e.touches.length)return;noTapT=performance.now()+450};area.addEventListener('touchcancel',endP);
  area.addEventListener('touchmove',e=>{if(!pinching||e.touches.length<2)return;e.preventDefault();ratio=dist(e.touches)/d0;
    if(!ovOn){sc.style.transition='none';sc.style.transform=`scale(${Math.max(.5,Math.min(1,ratio))})`}},{passive:false});
  area.addEventListener('touchend',e=>{if(!pinching||e.touches.length)return;pinching=false;sc.style.transition='transform .2s';sc.style.transform='none';
-   if(!ovOn&&ratio<.8)openOverview();else if(ovOn&&ratio>1.25)closeOverview();});
+   noTapT=performance.now()+450;if(!ovOn&&ratio<.8)openOverview();else if(ovOn&&ratio>1.25)closeOverview();});
+ document.addEventListener('click',e=>{if(performance.now()<noTapT){e.stopPropagation();e.preventDefault()}},true);   // no taps from the fingers of a pinch
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797112925';
+const APPV='1797113150';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
