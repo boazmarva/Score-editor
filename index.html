@@ -909,6 +909,7 @@ function keys(){
    ['kV1','kV2'].forEach((id,ix)=>document.getElementById(id).classList.toggle('on',!!(sig[cur]&&sig[cur].v===ix+1)));
    const src=sel?(sel.rest?null:sel.art||{}):arm.art||{};ART.forEach(([a,id])=>{const k=document.getElementById(id);k.disabled=ovOn&&ovSel?false:rng?!rns.length:(!!sel&&!!sel.rest)||(!sel&&arm.rest);k.classList.toggle('on',rng?rns.length>0&&rns.every(m=>m.art&&m.art[a]):!!src&&!!src[a])})}
   // the blue icon above the keypad: exactly what your next tap will write
+  if(sel&&!rng&&!tupOf(sel)&&VALS2.some(o=>Math.abs(o.v-sel.d)<EPS)){armed=true;lastLen=sel.d;arm.rest=!!sel.rest;arm.tup=0}   // a note you select goes into the blue circle (and is what the next tap writes)
   {const chip=document.getElementById('nextChip'),v=arm.tup?lastLen:lastLen,gl=arm.rest?restIcon(v):icon(v);
    const acc=arm.alt===null||arm.rest?'':`<text x="-1" y="24" font-family="Bravura" font-size="24" fill="currentColor">${String.fromCodePoint(ACC[arm.alt])}</text>`;
    const tp=arm.tup?`<text x="${acc?20:9}" y="6" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="11" fill="currentColor">${arm.tup}</text>`:'';
@@ -2129,7 +2130,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797112743';
+const APPV='1797112925';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
