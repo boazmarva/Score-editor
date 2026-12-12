@@ -120,7 +120,8 @@ body.ovmode #sc{visibility:hidden}
 .kmenu .tsok{display:flex;gap:10px;padding:4px 12px 14px}.kmenu .tsok button{flex:1;height:46px;border-radius:12px;border:0;background:rgba(120,120,128,.12);font:600 16px -apple-system,system-ui,sans-serif;color:#1c1c1e;justify-content:center}.kmenu .tsok .go{background:#007aff;color:#fff}
 .kmenu .vtrow{display:flex;gap:8px;padding:4px 12px 14px}.kmenu .vtrow button{flex:1;height:44px;border-radius:12px;border:0;background:rgba(120,120,128,.12);font:600 15px -apple-system,system-ui,sans-serif;color:#1c1c1e;justify-content:center}.kmenu .vtrow button.on{background:rgba(0,122,255,.16);color:#0a5fd0}
 .vt{position:fixed;inset:0;z-index:50;background:rgba(255,255,255,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;text-align:center;font-family:-apple-system,system-ui,sans-serif}.vt.on{display:flex}.vt h2{font-size:22px;margin:0}.vt p{font-size:16px;color:#3c3c43;margin:0;max-width:320px;line-height:1.4}.vt .big{font:700 64px Georgia,serif;color:#007aff;min-height:76px}.vt button{height:50px;min-width:160px;border-radius:14px;border:0;font:600 17px -apple-system,system-ui,sans-serif;background:#007aff;color:#fff;padding:0 22px}.vt button.sec{background:rgba(120,120,128,.14);color:#1c1c1e}.vt .dots{display:flex;gap:6px}.vt .dots i{width:9px;height:9px;border-radius:50%;background:#d1d1d6}.vt .dots i.d{background:#007aff}
-.ivm{position:fixed;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:6px;display:none;flex-direction:column;gap:2px;min-width:120px;font-family:-apple-system,system-ui,sans-serif}.ivm.on{display:flex}.ivm .ivh{font-size:12px;color:#8e8e93;padding:4px 10px 2px}.ivm button{border:0;background:none;text-align:left;font:500 17px -apple-system,system-ui,sans-serif;padding:9px 12px;border-radius:9px;color:#1c1c1e}.ivm button:active,.ivm button.hov{background:#007aff;color:#fff}.lenm button{display:flex;align-items:center;gap:10px;padding:4px 12px}.lenm button.cur{font-weight:700}.lenm button svg{flex:none}
+.ivm{position:fixed;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:6px;display:none;flex-direction:column;gap:2px;min-width:120px;font-family:-apple-system,system-ui,sans-serif}.ivm.on{display:flex}.ivm .ivh{font-size:12px;color:#8e8e93;padding:4px 10px 2px}.ivm button{border:0;background:none;text-align:left;font:500 17px -apple-system,system-ui,sans-serif;padding:9px 12px;border-radius:9px;color:#1c1c1e}.ivm button:active,.ivm button.hov{background:#007aff;color:#fff}.addm{width:220px}.addm .aq{display:flex;gap:4px;padding:4px}.addm .aq button{flex:1;padding:8px 0;text-align:center;background:rgba(120,120,128,.12)}.addm .aq button.on{background:#007aff;color:#fff}.addm .ast{display:flex;align-items:center;justify-content:center;gap:18px;padding:6px}.addm .ast button{width:44px;height:40px;text-align:center;padding:0;background:rgba(120,120,128,.12);font-size:22px}.addm .ast b{font:700 22px -apple-system,system-ui,sans-serif;min-width:40px;text-align:center}.addm .ago{background:#007aff!important;color:#fff!important;text-align:center!important;margin:4px}
+.lenm button{display:flex;align-items:center;gap:10px;padding:4px 12px}.lenm button.cur{font-weight:700}.lenm button svg{flex:none}
 .lib{background:#fff;justify-content:flex-start;align-items:stretch;text-align:left;padding:calc(env(safe-area-inset-top) + 14px) 16px 20px;gap:12px;overflow:auto}.lib .lhd{display:flex;align-items:center}.lib h2{flex:1;font-size:28px}.lib .lx{min-width:0;height:40px;background:none;color:#007aff;padding:0 6px}
 .lib .lnow{display:flex;align-items:center;gap:10px;background:rgba(0,122,255,.08);border-radius:14px;padding:12px}.lib .lnow .lnm span:first-child{font-size:12px;text-transform:uppercase;letter-spacing:.04em}.lib .lnow button{min-width:0;height:42px;padding:0 20px;font-size:16px}.lib .lupd{margin-top:auto;min-width:0;height:40px;background:none;color:#8e8e93;font-size:14px}
 .lib .lact{display:flex;gap:10px}.lib .lact button{flex:1;min-width:0;height:46px;font-size:16px}.lib .lact button+button{background:rgba(120,120,128,.14);color:#1c1c1e}
@@ -1780,7 +1781,16 @@ function ovPlayhead(i,b){const el=document.getElementById('ovph'),g=ovGeo[i];if(
 const escH=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // A touch keeps sending its events to the element it started on. Redrawing the full score mid-drag would throw that element away,
 // the drag would lose its events and the page would scroll instead. So the touched element is kept (hidden) until the finger lifts.
-let ovTouchT=null,ovLastTap=null;
+let ovTouchT=null,ovLastTap=null,addHeld=false;
+function addBars(n){bars[cur]={notes,tups};for(let k=0;k<n;k++)STV().forEach(t=>t.b.push({notes:[],tups:[]}));render();openOverview();ovToast(n===1?'Bar added':n+' bars added');
+  requestAnimationFrame(()=>{const o=document.getElementById('ov'),a=o&&o.querySelector('[data-add]');if(a)a.scrollIntoView({block:'nearest',behavior:'smooth'})})}
+// hold "+ New bar": choose how many bars to add
+{const am=document.createElement('div');am.className='ivm addm';document.body.appendChild(am);let n=4,ht=null;
+ const draw=()=>{am.innerHTML=`<div class="ivh">Add bars</div><div class="aq">${[1,2,4,8,16].map(v=>`<button data-q="${v}" class="${v===n?'on':''}">${v}</button>`).join('')}</div><div class="ast"><button data-s="-1">−</button><b>${n}</b><button data-s="1">+</button></div><button class="ago" data-go="1">Add ${n} bar${n>1?'s':''}</button>`};
+ document.getElementById('ov').addEventListener('pointerdown',e=>{const a=e.target.closest('[data-add]');if(!a)return;addHeld=false;clearTimeout(ht);ht=setTimeout(()=>{addHeld=true;draw();const r=a.getBoundingClientRect();am.style.left=Math.max(8,Math.min(innerWidth-228,r.left+r.width/2-110))+'px';am.style.right='auto';am.style.top='auto';am.style.bottom=(innerHeight-r.top+8)+'px';am.classList.add('on')},450)});
+ ['pointerup','pointercancel','pointermove'].forEach(t=>document.getElementById('ov').addEventListener(t,e=>{if(t!=='pointermove'||Math.abs(e.movementY)>4)clearTimeout(ht)}));
+ am.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.q){n=+d.q;draw()}else if(d.s){n=Math.max(1,Math.min(200,n+ +d.s));draw()}else if(d.go){am.classList.remove('on');addBars(n)}});
+ document.addEventListener('pointerdown',e=>{if(am.classList.contains('on')&&!e.target.closest('.addm')&&!e.target.closest('[data-add]'))am.classList.remove('on')},true)}
 addEventListener('pointerdown',e=>{const o=document.getElementById('ov');ovTouchT=o&&o.contains(e.target)?e.target:null},true);
 ['pointerup','pointercancel'].forEach(t=>addEventListener(t,()=>{ovTouchT=null;const k=document.getElementById('ovKeep');if(k)setTimeout(()=>{if(!ovTouchT)k.remove()},0)},true));
 function openOverview(){
@@ -1818,7 +1828,7 @@ document.getElementById('ov').addEventListener('click',e=>{if(ovDrag.used){ovDra
     bars[cur]={notes,tups};if(i!==cur){cur=i;({notes,tups}=bars[cur]);sel=null;rng=null}if(j!==stf)setStaff(j);
     OVBUILD=true;render();OVBUILD=false;const it=items.find(x=>Math.abs(x.T-ox.T)<EPS)||items[0];
     if(Math.abs(p-4)>14){sel=null;rng=null;render();return}tapOn(it,p,false);return}}const b=e.target.closest('[data-b],[data-add]');if(!b)return;
-  if(b.dataset.add){bars[cur]={notes,tups};bars.push({notes:[],tups:[]});closeOverview(bars.length-1);return}
+  if(b.dataset.add){if(addHeld){addHeld=false;return}addBars(1);return}   // stays in the full score
   closeOverview(+b.dataset.b)});
 const ovDrag={used:false};
 {const ov=document.getElementById('ov');let cd=null;
@@ -1933,7 +1943,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797101102';
+const APPV='1797101269';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
