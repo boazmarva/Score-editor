@@ -147,6 +147,7 @@ body.padHidden .pdots i{display:none}body.padHidden .pdots{margin:6px 0 8px;touc
 #keyBtn,#bLib,#bUpd,#bSrch,#bMic{transition:opacity .2s ease}body.padHidden #keyBtn,body.padHidden #bUpd,body.padHidden #bSrch,body.padHidden #bMic{opacity:0;pointer-events:none}body.padHidden .editbar{display:none!important}   /* keypad away: only the score and ▶ stay */
 body.padHidden #iHint.ihint{height:0;opacity:0;padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0;overflow:hidden;pointer-events:none}body.padHidden .pdots{margin:0;padding:14px 0 calc(env(safe-area-inset-bottom) + 30px)}   /* kept well above the iPhone's home bar, where a swipe up leaves the app */
 .pgrab{grid-column:1/-1;justify-self:center;width:64px;height:14px;margin:-6px 0 -4px;border:0;background:none;padding:0;position:relative}.pgrab::after{content:'';position:absolute;left:14px;right:14px;top:4px;height:5px;border-radius:3px;background:rgba(60,60,67,.25)}
+.tring{position:fixed;z-index:69;border:2.5px solid #007aff;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%);box-sizing:border-box}.tring.on{display:block}.tring.box{border-radius:6px}.tdrag{transform:translate(-50%,-50%)}.tdrag svg{width:34px;height:44px}
 .ndrag{position:fixed;z-index:70;display:none;align-items:center;gap:6px;pointer-events:none;color:rgba(60,60,67,.45)}.ndrag.on{display:flex}   /* the note head (or the rest) sits exactly under the finger */.ndrag.ok{color:#007aff}.ndrag b{position:absolute;left:100%;top:0;margin-left:4px;transform:translateX(-50%);white-space:nowrap;font:600 13px -apple-system,system-ui,sans-serif;background:#007aff;color:#fff;border-radius:8px;padding:2px 6px}.ndrag b:empty{display:none}
 .phint{position:fixed;transform:translateX(-50%);z-index:30;background:rgba(28,28,30,.82);color:#fff;font:500 13px -apple-system,system-ui,sans-serif;padding:6px 11px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}.phint.on{opacity:1}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
@@ -1521,7 +1522,7 @@ function padShow(on){const pad=document.getElementById('pad'),B=document.body;if
    setTimeout(()=>{pad.classList.toggle('p2',n===1);dots.children[0].classList.toggle('on',n!==1);dots.children[1].classList.toggle('on',n===1);document.getElementById('pTitle').textContent=n===1?'Articulations & more':'Note input';pad.style.transition='none';pad.style.transform=`translateX(${n===1?24:-24}px)`;void pad.offsetWidth;pad.style.transition='transform .18s,opacity .18s';pad.style.transform='';pad.style.opacity=''},140)};
  pad.addEventListener('pointerdown',e=>{f={x:e.clientX,y:e.clientY}},true);
  pad.addEventListener('pointermove',e=>{if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;if(dy>8&&dy>Math.abs(dx)*1.5){f.v=true;pad.style.transition='none';pad._dy=dy*.6;pad.style.transform=`translateY(${dy*.6}px)`;pad.style.opacity=String(Math.max(.3,1-dy/300))}},true);   // dragging it down: it follows
- pad.addEventListener('pointerup',e=>{if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y,v=f.v;f=null;
+ pad.addEventListener('pointerup',e=>{if(!f)return;if(tdActive){f=null;return}const dx=e.clientX-f.x,dy=e.clientY-f.y,v=f.v;f=null;
    if(v||(dy>50&&dy>Math.abs(dx)*1.5)){padSwiped=performance.now();if(dy>50)padShow(false);else{pad.style.transition='transform .2s,opacity .2s';pad.style.transform='';pad.style.opacity=''}return}
    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5){go(dx<0?1:0);padSwiped=performance.now()}},true);
  pad.addEventListener('pointercancel',()=>{if(f&&f.v){pad.style.transition='transform .2s,opacity .2s';pad.style.transform='';pad.style.opacity=''}f=null},true);
@@ -1702,6 +1703,52 @@ let noteDrag=null;
  document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',()=>{st=null;if(noteDrag){noteDrag=null;gh.classList.remove('on','ok')}},true);
  document.addEventListener('touchmove',e=>{if(noteDrag)e.preventDefault()},{passive:false});
  [kShort,kLong,kRest,chip].forEach(b=>b.addEventListener('click',e=>{if(performance.now()-eatT<350){e.stopImmediatePropagation();e.preventDefault()}},true))}
+// drag anything else from the keypad onto the staff too: dot, tie, tuplet, respell, accidentals, articulations, slurs, hairpins,
+// glissando, chord symbols, barlines and endings. Dropping it on a note does exactly what selecting that note and pressing the key does
+// (so every rule of the keys still holds); accidentals go on the note head you drop them on; a chord symbol goes on that beat;
+// barlines and endings go on the bar. The thing you drag sits above your finger, and the note it will land on is ringed in blue.
+let tdActive=false;
+{const TOOL={kDot:'nr',kTie:'n',kTrip:'nr',kResp:'n',kFlat:'acc',kNat:'acc',kSharp:'acc',kStac:'n',kTen:'n',kAcc:'n',kTr:'n',kSlur:'n',kCresc:'n',kDim:'n',kGl:'n',kCs:'cs',kBlL:'bar',kBl:'bar',kV1:'bar',kV2:'bar'},ACCV={kFlat:-1,kNat:0,kSharp:1};
+ const gh=document.createElement('div');gh.className='ndrag tdrag';document.body.appendChild(gh);const ring=document.createElement('div');ring.className='tring';document.body.appendChild(ring);
+ let st=null,dr=null,eatT=0;const OFF=64;
+ const tgt=(id,x,y)=>{if(ovOn||document.body.classList.contains('padHidden'))return null;const r=sc.getBoundingClientRect();if(x<r.left||x>r.right||y<r.top-40||y>r.bottom)return null;
+   const m=sc.getScreenCTM();if(!m)return null;const h=hitAt({clientX:x,clientY:y}),kind=TOOL[id],it=h.it;if(!it)return null;
+   if(kind==='bar')return{kind,box:[r.left+m.a*L,m.d*(TOP-6)+m.f,m.a*(R-L),m.d*(8*SP/2+12)],lab:'Bar '+(cur+(pickup?0:1))};
+   if(kind==='cs'){if(h.q.y<TOP-110||h.q.y>TOP+8*SP/2+40)return null;let T=it.T;const rr=items.filter(z=>!z.cont);if(rr.length===1&&rr[0].rest){const bl=beatLen(),n=Math.round(BL()/bl);T=Math.max(0,Math.min(n-1,Math.round((h.q.x-X0-4)/((R-X0-12)/n))))*bl}
+     const cx=m.a*csXAt(items,T)+m.e;return{kind,T,box:[cx-6,m.d*(TOP-34)+m.f,30,24],lab:'Chord'}}
+   if(h.q.y<TOP-60||h.q.y>TOP+8*SP/2+60)return null;
+   if(it.rest||!it.n){if(kind!=='nr')return null;const cy=m.d*(TOP+4*SP/2)+m.f;return{kind,it,hi:0,ring:[m.a*it.x+m.e,cy,m.a*SP*2.4],lab:'Rest'}}
+   const pf=(h.q.y-TOP)/(SP/2),hs=heads(it.n);let hi=0;hs.forEach((z,k)=>{if(Math.abs(z.p-pf)<Math.abs(hs[hi].p-pf))hi=k});const hp=hs[hi].p;
+   return{kind,it,hi,ring:[m.a*it.x+m.e,m.d*(TOP+hp*SP/2)+m.f,m.a*SP*2.2],lab:nameOfMidi(midiOf(hp,hs[hi].alt??keyAlt(hp)))}};
+ const show=t=>{gh.classList.toggle('ok',!!t);gh.querySelector('b').textContent=t?t.lab:'';
+   if(!t){ring.classList.remove('on');return}ring.classList.toggle('box',!t.ring);
+   if(t.ring){const [cx,cy,d]=t.ring;Object.assign(ring.style,{left:cx+'px',top:cy+'px',width:d+'px',height:d+'px',transform:'translate(-50%,-50%)'})}
+   else{const [x0,y0,w,h]=t.box;Object.assign(ring.style,{left:x0+'px',top:y0+'px',width:w+'px',height:h+'px',transform:'none'})}ring.classList.add('on')};
+ const menuOpen=()=>!!document.querySelector('.lenm.on,.ivm.on,.kmenu.open,.tmenu.open')||(st&&st.id==='kTrip'&&tLong);
+ const begin=(b,x,y)=>{if(!b||!TOOL[b.id]||dr)return;st={b,id:b.id,x,y}};
+ const move=(x,y,e)=>{if(!st)return;const dx=x-st.x,dy=y-st.y;
+   if(!dr){if(menuOpen()){st=null;return}const r=st.b.getBoundingClientRect();if(Math.hypot(dx,dy)<14||(y>r.top-6&&dy>-14))return;   // a drag once the finger leaves the key upward (a tap or a hold on the key works as before)
+     dr={...st};tdActive=true;if(dr.id==='kTrip')clearTimeout(tHold);try{document.dispatchEvent(new PointerEvent('pointercancel'))}catch(_){}   /* the key's tooltip and hold timers let go */const sv=st.b.querySelector('svg');gh.innerHTML=(sv?sv.outerHTML:'')+'<b></b>';gh.classList.add('on');document.querySelectorAll('.tip').forEach(t=>t.classList.remove('on'))}
+   const gy=y-OFF;gh.style.left=x+'px';gh.style.top=gy+'px';dr.t=tgt(dr.id,x,gy);show(dr.t);if(e&&e.cancelable)e.preventDefault()};
+ const finish=()=>{const d=dr;st=null;dr=null;gh.classList.remove('on','ok');ring.classList.remove('on');if(!d)return;setTimeout(()=>{tdActive=false},300);if(d.t)drop(d.id,d.t);eatT=performance.now()};   // (then the key's own tap, if any, is ignored)
+ function drop(id,t){bars[cur]={notes,tups};
+   if(t.kind==='cs'){openCs(cur,t.T);return}
+   if(t.kind==='bar'){sel=null;rng=null;render();document.getElementById(id).click();return}
+   const prev={sel,selHd:{...selHd},rng,armed,arm:{...arm},lastLen};let n=t.it.n,added=null;
+   if(!n){n={T:t.it.T,d:t.it.tup?t.it.tup.unit:t.it.len,rest:true};notes.push(n);added=n}   // a rest that isn't written out yet
+   rng=null;sel=n;selHd={n,h:t.hi||0};
+   if(t.kind==='acc'){curHead().alt=ACCV[id];render();playN(sel);return}   // the accidental on that very note head
+   if(id==='kTrip')tLong=false;keys();const k=document.getElementById(id);
+   if(k.disabled){if(added)notes=notes.filter(m=>m!==added);sel=prev.sel;selHd=prev.selHd;rng=prev.rng;armed=prev.armed;arm=prev.arm;lastLen=prev.lastLen;render();ovToast('That can’t go there');return}
+   k.click()}
+ document.addEventListener('touchstart',e=>{if(e.touches.length!==1){if(dr)finish();st=null;return}const b=e.target.closest&&e.target.closest('.k');begin(b,e.touches[0].clientX,e.touches[0].clientY)},{capture:true,passive:true});
+ document.addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0];move(t.clientX,t.clientY,e)},{capture:true,passive:false});
+ document.addEventListener('touchend',e=>{if(!st)return;if(dr)finish();else st=null},true);
+ document.addEventListener('touchcancel',()=>{if(dr){dr=null;gh.classList.remove('on','ok');ring.classList.remove('on');setTimeout(()=>{tdActive=false},300)}st=null},true);
+ document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;begin(e.target.closest&&e.target.closest('.k'),e.clientX,e.clientY)},true);   // (with a mouse)
+ document.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!st)return;move(e.clientX,e.clientY,e)},true);
+ document.addEventListener('pointerup',e=>{if(e.pointerType==='touch'||!st)return;if(dr)finish();else st=null},true);
+ document.addEventListener('click',e=>{if(performance.now()-eatT<350&&e.target.closest&&e.target.closest('.k')){e.stopImmediatePropagation();e.preventDefault()}},true)}
 kShort.addEventListener('click',()=>{if(!rng)armed=true;if(!sel&&!rng){if(base(lastLen/2)>=.125-EPS)lastLen/=2;keys();return}if(sel&&base(sel.d/2)>=.125-EPS)resize(sel,sel.d/2)}); // nothing selected: next notes get this length
 kTie.addEventListener('click',()=>{if(!sel||sel.rest||rng)return;if(sel.tie)delete sel.tie;else sel.tie=true;render()});
 kDot.addEventListener('click',()=>{if(!rng)armed=true;const f=d=>dotted(d)?d/1.5:d*1.5;if(!sel){if(!rng){lastLen=f(lastLen);keys()}return}if(tupOf(sel))return;const nd=f(sel.d);if(sel.T+nd<=BL()+EPS)resize(sel,nd)});
@@ -2141,7 +2188,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797113321';
+const APPV='1797113758';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
