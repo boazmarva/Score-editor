@@ -1406,6 +1406,7 @@ document.getElementById('bLib').addEventListener('click',()=>libOpen());
 function padShow(on){const pad=document.getElementById('pad'),B=document.body;if(on===!B.classList.contains('padHidden'))return;
   pad.style.transition='';pad.style.transform='';pad.style.opacity='';B.classList.toggle('padHidden',!on);document.getElementById('pTitle').textContent=on?(pad.classList.contains('p2')?'Articulations & more':'Note input'):'Swipe up for notation';setTimeout(()=>dispatchEvent(new Event('resize')),340)}
 {const d=document.getElementById('pDots');let y0=null;d.addEventListener('pointerdown',e=>{y0=e.clientY});
+ let ty=null;d.addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});d.addEventListener('touchend',e=>{if(ty===null)return;const dy=e.changedTouches[0].clientY-ty;ty=null;if(document.body.classList.contains('padHidden')&&dy<20){e.preventDefault();padShow(true)}},{passive:false});
  d.addEventListener('pointerup',e=>{if(y0===null)return;const dy=e.clientY-y0;y0=null;if(document.body.classList.contains('padHidden')&&dy<20){e.stopPropagation();padShow(true)}},true);
  d.addEventListener('click',e=>{if(document.body.classList.contains('padHidden'))e.stopImmediatePropagation()},true)}
 {const pad=document.getElementById('pad'),dots=document.getElementById('pDots');let f=null;   // the keypad has pages: swipe it sideways (notes ⟷ articulations)
@@ -1414,10 +1415,12 @@ function padShow(on){const pad=document.getElementById('pad'),B=document.body;if
  pad.addEventListener('pointerdown',e=>{f={x:e.clientX,y:e.clientY}},true);
  pad.addEventListener('pointermove',e=>{if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;if(dy>8&&dy>Math.abs(dx)*1.5){f.v=true;pad.style.transition='none';pad.style.transform=`translateY(${dy*.6}px)`;pad.style.opacity=String(Math.max(.3,1-dy/300))}},true);   // dragging it down: it follows
  pad.addEventListener('pointerup',e=>{if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y,v=f.v;f=null;
-   if(v){padSwiped=performance.now();if(dy>60)padShow(false);else{pad.style.transition='transform .2s,opacity .2s';pad.style.transform='';pad.style.opacity=''}return}
+   if(v||(dy>50&&dy>Math.abs(dx)*1.5)){padSwiped=performance.now();if(dy>50)padShow(false);else{pad.style.transition='transform .2s,opacity .2s';pad.style.transform='';pad.style.opacity=''}return}
    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5){go(dx<0?1:0);padSwiped=performance.now()}},true);
  pad.addEventListener('pointercancel',()=>{if(f&&f.v){pad.style.transition='transform .2s,opacity .2s';pad.style.transform='';pad.style.opacity=''}f=null},true);
  dots.addEventListener('click',()=>go(pad.classList.contains('p2')?0:1))}
+{const pad=document.getElementById('pad');let t0=null;pad.addEventListener('touchstart',e=>{t0={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});
+ pad.addEventListener('touchend',e=>{if(!t0)return;const c=e.changedTouches[0],dx=c.clientX-t0.x,dy=c.clientY-t0.y;t0=null;if(dy>50&&dy>Math.abs(dx)*1.5&&!document.body.classList.contains('padHidden')){padSwiped=performance.now();padShow(false)}},{passive:true})}
 let padSwiped=0;document.getElementById('pad').addEventListener('click',e=>{if(performance.now()-padSwiped<300){e.stopPropagation();e.preventDefault()}},true);   // a swipe isn't a key press
 let kOpenT=0;new MutationObserver(()=>{if(kmenu.classList.contains('open'))kOpenT=performance.now()}).observe(kmenu,{attributes:true,attributeFilter:['class']});
 kmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(performance.now()-kOpenT<400)return;   // the tap that opened the menu doesn't also press the button that appears under the finger
@@ -1958,7 +1961,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797102071';
+const APPV='1797102204';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
