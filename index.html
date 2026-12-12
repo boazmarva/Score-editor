@@ -121,6 +121,12 @@ body.ovmode #sc{visibility:hidden}
 .kmenu .vtrow{display:flex;gap:8px;padding:4px 12px 14px}.kmenu .vtrow button{flex:1;height:44px;border-radius:12px;border:0;background:rgba(120,120,128,.12);font:600 15px -apple-system,system-ui,sans-serif;color:#1c1c1e;justify-content:center}.kmenu .vtrow button.on{background:rgba(0,122,255,.16);color:#0a5fd0}
 .vt{position:fixed;inset:0;z-index:50;background:rgba(255,255,255,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;text-align:center;font-family:-apple-system,system-ui,sans-serif}.vt.on{display:flex}.vt h2{font-size:22px;margin:0}.vt p{font-size:16px;color:#3c3c43;margin:0;max-width:320px;line-height:1.4}.vt .big{font:700 64px Georgia,serif;color:#007aff;min-height:76px}.vt button{height:50px;min-width:160px;border-radius:14px;border:0;font:600 17px -apple-system,system-ui,sans-serif;background:#007aff;color:#fff;padding:0 22px}.vt button.sec{background:rgba(120,120,128,.14);color:#1c1c1e}.vt .dots{display:flex;gap:6px}.vt .dots i{width:9px;height:9px;border-radius:50%;background:#d1d1d6}.vt .dots i.d{background:#007aff}
 .ivm{position:fixed;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:6px;display:none;flex-direction:column;gap:2px;min-width:120px;font-family:-apple-system,system-ui,sans-serif}.ivm.on{display:flex}.ivm .ivh{font-size:12px;color:#8e8e93;padding:4px 10px 2px}.ivm button{border:0;background:none;text-align:left;font:500 17px -apple-system,system-ui,sans-serif;padding:9px 12px;border-radius:9px;color:#1c1c1e}.ivm button:active,.ivm button.hov{background:#007aff;color:#fff}
+.lib{background:#fff;justify-content:flex-start;align-items:stretch;text-align:left;padding:calc(env(safe-area-inset-top) + 14px) 16px 20px;gap:12px;overflow:auto}.lib .lhd{display:flex;align-items:center}.lib h2{flex:1;font-size:28px}.lib .lx{min-width:0;height:40px;background:none;color:#007aff;padding:0 6px}
+.lib .lact{display:flex;gap:10px}.lib .lact button{flex:1;min-width:0;height:46px;font-size:16px}.lib .lact button+button{background:rgba(120,120,128,.14);color:#1c1c1e}
+.lib .llist{display:flex;flex-direction:column;gap:8px}.lib .lit{display:flex;align-items:center;gap:8px;background:rgba(120,120,128,.08);border-radius:14px;padding:12px}.lib .lit.cur{background:rgba(0,122,255,.1)}
+.lib .lnm{flex:1;min-width:0;display:flex;flex-direction:column}.lib .lnm b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lib .lnm span{font-size:13px;color:#8e8e93}
+.lib .lit button{min-width:0;height:36px;font-size:14px;padding:0 12px;border-radius:10px;background:rgba(120,120,128,.16);color:#1c1c1e}.lib .lit button.del{color:#d70015}.lib .lempty{text-align:center;color:#8e8e93}
+.lask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-family:-apple-system,system-ui,sans-serif}.lask>div{background:#fff;border-radius:16px;padding:18px;width:280px;display:flex;flex-direction:column;gap:8px;text-align:center}.lask p{margin:0 0 6px;font-size:16px}.lask button{height:44px;border:0;border-radius:12px;font:600 16px -apple-system,system-ui,sans-serif;background:rgba(120,120,128,.14);color:#1c1c1e}.lask button.go{background:#007aff;color:#fff}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
 .editbar{position:fixed;z-index:9;display:flex;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
 .editbar.on{opacity:1;pointer-events:auto}
@@ -1125,17 +1131,37 @@ function sungFor(S,extra=[]){const VP=VPROF&&VPROF.on?VPROF:null;globalThis.VSIG
   const scale=new Set([0,2,4,5,7,9,11].map(x=>(x+ton)%12));if(mi)scale.add((ton+8)%12);   // minor: its raised 7th (G♯ in A minor) is in key too
   return sungNotes(F,S.spb,m=>scale.has(((m%12)+12)%12),SNAPKEY?6:1.5,0,extra,SNAPKEY||kf!==0||mi)}   // the key leans notes in gently; with "Snap to key" on, strongly (like Melodyne's Correct Pitch)
 // ===== voice test: the app plays C D E F G F E D C, you sing each one back. It measures how you sing (tuning, vibrato, scoops) and the note reader allows for it =====
-// ===== files: a score saves as "Name.pscore" (Pocket Score's own format: the whole score as JSON text) =====
-function saveFile(){const name=((title||'').trim()||'Untitled Score').replace(/[\\/:*?"<>|]+/g,'-')+'.pscore';
-  const data=JSON.stringify({app:'Pocket Score',format:1,saved:new Date().toISOString(),score:JSON.parse(model())});
+// ===== My scores: saved inside the app (on this phone). Share any of them as a .pscore file; import .pscore files =====
+let LIB={},curDoc=null,savedM=null,INITM=null;try{LIB=JSON.parse(localStorage.getItem('psLib')||'{}')}catch(_){}
+const libStore=()=>{try{localStorage.setItem('psLib',JSON.stringify(LIB));return true}catch(_){ovToast('Not enough space on this phone to save');return false}};
+const docName=()=>((title||'').trim()||'Untitled Score');
+const dirty=()=>model()!==(savedM??INITM);
+function libSave(){const id=curDoc&&LIB[curDoc]?curDoc:'s'+Date.now().toString(36);const m=model();LIB[id]={name:docName(),saved:Date.now(),m};if(!libStore())return;curDoc=id;savedM=m;ovToast('Saved “'+docName()+'”')}
+const libEl=document.createElement('div');libEl.className='vt lib';document.body.appendChild(libEl);
+const escT=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+function libOpen(){stopPlay();const ids=Object.keys(LIB).sort((a,b)=>LIB[b].saved-LIB[a].saved),dt=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})+' · '+new Date(t).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+  libEl.innerHTML='<div class="lhd"><h2>My scores</h2><button class="lx" data-lx="1">Done</button></div><div class="lact"><button data-lnew="1">＋ New score</button><button data-limp="1">Import file</button></div><div class="llist">'+
+    (ids.length?ids.map(id=>`<div class="lit${id===curDoc?' cur':''}" data-lid="${id}"><div class="lnm"><b>${escT(LIB[id].name)}</b><span>${dt(LIB[id].saved)}${id===curDoc?' · open now':''}</span></div><button data-lsh="${id}" aria-label="Share">Share</button><button data-ldel="${id}" class="del" aria-label="Delete">Delete</button></div>`).join(''):'<p class="lempty">No saved scores yet. Tap Save in the key menu to keep this one here.</p>')+'</div>';
+  libEl.classList.add('on')}
+function libAsk(txt,then){   // the open score has changes that aren't saved: ask first
+  if(!dirty()){then();return}const box=document.createElement('div');box.className='lask';box.innerHTML=`<div><p>${txt}</p><button data-a="s" class="go">Save</button><button data-a="d">Don't save</button><button data-a="c">Cancel</button></div>`;document.body.appendChild(box);
+  box.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;box.remove();if(a.dataset.a==='s'){libSave();then()}else if(a.dataset.a==='d')then()})}
+function libLoad(m,id){if(ovOn)closeOverview();applySnap({m,cur:0});curDoc=id;savedM=id?m:null;render()}
+libEl.addEventListener('click',e=>{const t=e.target.closest('button,[data-lid]');if(!t)return;const d=t.dataset;
+  if(d.lx){libEl.classList.remove('on');return}
+  if(d.lnew){libAsk('Save changes to “'+docName()+'” first?',()=>{libLoad(INITM,null);libEl.classList.remove('on');ovToast('New score')});return}
+  if(d.limp){importFile();return}
+  if(d.lsh){shareDoc(d.lsh);return}
+  if(d.ldel){const id=d.ldel;if(t.dataset.sure){delete LIB[id];libStore();if(curDoc===id){curDoc=null;savedM=null}libOpen()}else{t.dataset.sure=1;t.textContent='Sure?';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='Delete'}},2500)}return}   // two taps to delete
+  if(d.lid){const id=d.lid;if(id===curDoc){libEl.classList.remove('on');return}libAsk('Save changes to “'+docName()+'” first?',()=>{libLoad(LIB[id].m,id);libEl.classList.remove('on');ovToast('Opened “'+LIB[id].name+'”')})}});
+function shareDoc(id){const D=LIB[id];if(!D)return;const name=D.name.replace(/[\\/:*?"<>|]+/g,'-')+'.pscore',data=JSON.stringify({app:'Pocket Score',format:1,saved:new Date(D.saved).toISOString(),score:JSON.parse(D.m)});
   const blob=new Blob([data],{type:'application/json'});let f=null;try{f=new File([blob],name,{type:'application/json'})}catch(_){}
-  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>{});return}   // phone: the share sheet (Save to Files, WhatsApp, Mail…)
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>{});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
-function openFile(){const inp=document.createElement('input');inp.type='file';inp.style.display='none';document.body.appendChild(inp);
+function importFile(){const inp=document.createElement('input');inp.type='file';inp.style.display='none';document.body.appendChild(inp);
   inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;const rd=new FileReader();
-    rd.onload=()=>{let o=null;try{o=JSON.parse(rd.result)}catch(_){}const sc0=o&&o.score;
-      if(!sc0||!Array.isArray(sc0.parts)){ovToast('That isn\'t a Pocket Score file');return}
-      stopPlay();if(ovOn)closeOverview();applySnap({m:JSON.stringify(sc0),cur:0});render();ovToast('Opened '+f.name.replace(/\.pscore$/i,''))};
+    rd.onload=()=>{let o=null;try{o=JSON.parse(rd.result)}catch(_){}const sc0=o&&o.score;if(!sc0||!Array.isArray(sc0.parts)){ovToast('That isn\'t a Pocket Score file');return}
+      const id='s'+Date.now().toString(36);LIB[id]={name:(sc0.title||'').trim()||f.name.replace(/\.pscore$/i,''),saved:Date.now(),m:JSON.stringify(sc0)};if(libStore()){libOpen();ovToast('Imported “'+LIB[id].name+'”')}};
     rd.readAsText(f)});inp.click()}
 let VPROF=null;try{VPROF=JSON.parse(localStorage.getItem('voiceProf')||'null')}catch(_){}
 const saveVP=()=>{try{localStorage.setItem('voiceProf',JSON.stringify(VPROF))}catch(_){}};
@@ -1259,7 +1285,7 @@ function openCustomTS(){const [n,d]=tsC,st=(k,v)=>`<div class="tsr"><button data
   kmenu.innerHTML='<div class="kh">Custom time signature</div><div class="tsc">'+st('n',n)+st('d',d)+'</div><div class="tsok"><button data-tsback="1">Back</button><button data-ts="'+n+'/'+d+'" class="go">Done</button></div>'}
 function openKeys(){
   kmenu.innerHTML='<div class="kh">Time signature</div><div class="kg">'+TSIGS.map(([n,d])=>`<button data-ts="${n}/${d}" class="${n===TSn&&d===TSd?'on':''}"><b>${n}/${d}</b></button>`).join('')+(TSIGS.some(([n,d])=>n===TSn&&d===TSd)?'<button data-tscu="1"><b>…</b><span>Custom</span></button>':`<button data-tscu="1" class="on"><b>${TSn}/${TSd}</b><span>Custom</span></button>`)+'</div><div class="kh">Key signature</div><div class="pseg sk"><button data-km="0" class="'+(MIN?'':'on')+'">Major</button><button data-km="1" class="'+(MIN?'on':'')+'">Minor</button></div><div class="kg">'+KEYS.map(([f,n])=>`<button data-f="${f}" class="${f===keyF?'on':''}"><b>${MIN?MINK[f]+'-':n}</b><span>${f===0?'none':Math.abs(f)+(f>0?' ♯':' ♭')}</span></button>`).join('')+'</div>'
-    +'<div class="kh">Clef</div><div class="kg kc">'+[[0,'Treble'],[12,'Bass'],[6,'Alto'],[8,'Tenor']].map(([c,n])=>`<button data-cl="${c}" class="${c===CLEF?'on':''}"><svg viewBox="0 -34 40 64" width="40" height="64"><g stroke="rgba(60,60,67,.25)" stroke-width="1">${[0,1,2,3,4].map(l=>`<line x1="2" x2="38" y1="${l*6-12}" y2="${l*6-12}"/>`).join('')}</g>${clefSvg(c,8,p=>p*3-12).replace(/font-size="\d+"/,'font-size="24"')}</svg><span>${n}</span></button>`).join('')+'</div>'+'<div class="kh">File</div><div class="vtrow"><button data-fsave="1">Save file</button><button data-fopen="1">Open file</button></div>'+'<div class="kh">Recording 🎤</div><div class="pseg sk"><button data-sk="0" class="'+(SNAPKEY?'':'on')+'">Exact pitch</button><button data-sk="1" class="'+(SNAPKEY?'on':'')+'">Snap to key</button></div>'+'<div class="vtrow"><button data-vt="1">'+(VPROF?'Redo voice test':'Voice test')+'</button>'+(VPROF?'<button data-vtoff="1" class="'+(VPROF.on?'on':'')+'">'+(VPROF.on?'Using my voice ✓':'Use my voice')+'</button>':'')+'</div>';
+    +'<div class="kh">Clef</div><div class="kg kc">'+[[0,'Treble'],[12,'Bass'],[6,'Alto'],[8,'Tenor']].map(([c,n])=>`<button data-cl="${c}" class="${c===CLEF?'on':''}"><svg viewBox="0 -34 40 64" width="40" height="64"><g stroke="rgba(60,60,67,.25)" stroke-width="1">${[0,1,2,3,4].map(l=>`<line x1="2" x2="38" y1="${l*6-12}" y2="${l*6-12}"/>`).join('')}</g>${clefSvg(c,8,p=>p*3-12).replace(/font-size="\d+"/,'font-size="24"')}</svg><span>${n}</span></button>`).join('')+'</div>'+'<div class="kh">File</div><div class="vtrow"><button data-fsave="1">Save</button><button data-fopen="1">My scores</button></div>'+'<div class="kh">Recording 🎤</div><div class="pseg sk"><button data-sk="0" class="'+(SNAPKEY?'':'on')+'">Exact pitch</button><button data-sk="1" class="'+(SNAPKEY?'on':'')+'">Snap to key</button></div>'+'<div class="vtrow"><button data-vt="1">'+(VPROF?'Redo voice test':'Voice test')+'</button>'+(VPROF?'<button data-vtoff="1" class="'+(VPROF.on?'on':'')+'">'+(VPROF.on?'Using my voice ✓':'Use my voice')+'</button>':'')+'</div>';
   const r=sc.getBoundingClientRect();kmenu.style.left='12px';kmenu.style.right='12px';kmenu.style.width='auto';kmenu.style.bottom='auto';kmenu.style.top=Math.max(8,Math.min(r.top+r.height*.62,innerHeight-kmenu.offsetHeight-12))+'px';
   kmenu.style.transformOrigin='15% 0';kmenu.classList.add('open');
 }
@@ -1308,8 +1334,8 @@ let padSwiped=0;document.getElementById('pad').addEventListener('click',e=>{if(p
 let kOpenT=0;new MutationObserver(()=>{if(kmenu.classList.contains('open'))kOpenT=performance.now()}).observe(kmenu,{attributes:true,attributeFilter:['class']});
 kmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(performance.now()-kOpenT<400)return;   // the tap that opened the menu doesn't also press the button that appears under the finger
 
-  if(b.dataset.fsave){kmenu.classList.remove('open');saveFile();return}
-  if(b.dataset.fopen){kmenu.classList.remove('open');openFile();return}
+  if(b.dataset.fsave){kmenu.classList.remove('open');libSave();return}
+  if(b.dataset.fopen){kmenu.classList.remove('open');libOpen();return}
   if(b.dataset.vt){kmenu.classList.remove('open');voiceTest();return}
   if(b.dataset.vtoff){VPROF.on=!VPROF.on;saveVP();openKeys();return}
   if(b.dataset.sk!==undefined){SNAPKEY=b.dataset.sk==='1';try{localStorage.setItem('snapKey',SNAPKEY?'1':'0')}catch(_){}kmenu.querySelectorAll('[data-sk]').forEach(x=>x.classList.toggle('on',x===b));return}
@@ -1816,11 +1842,12 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797098117';
-try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
+const APPV='1797098407';
+INITM=model();
+try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
-    if(v&&/^\d+$/.test(v)&&v!==APPV&&!singing){try{sessionStorage.setItem('seRestore',JSON.stringify({m:model(),cur}))}catch(_){}location.reload()}else if(manual===true)ovToast('Up to date')}).catch(()=>{busy=false;if(manual===true)ovToast('No connection')})};
+    if(v&&/^\d+$/.test(v)&&v!==APPV&&!singing){try{sessionStorage.setItem('seRestore',JSON.stringify({m:model(),cur,doc:curDoc,savedM}))}catch(_){}location.reload()}else if(manual===true)ovToast('Up to date')}).catch(()=>{busy=false;if(manual===true)ovToast('No connection')})};
  bU.addEventListener('click',()=>check(true));   // beta: the Update button checks now
  setTimeout(check,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});addEventListener('pageshow',e=>{if(e.persisted)check()});addEventListener('focus',check)}
 (document.fonts?document.fonts.load(`${4*SP}px Bravura`).catch(()=>{}):Promise.resolve()).then(render);
