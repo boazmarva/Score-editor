@@ -615,7 +615,7 @@ const playN=n=>{if(!n||n.rest||n.p===undefined)return;const hs=heads(n),A=n.art|
 
 // ===== chord symbols (like Sibelius): stored per bar in sig[b].cs = [{T, t}], t is what you typed ("Bb7", "F#m7b5", "C/E") =====
 let csEd=null,csSel=null,csHit=[],csXf=null,csYv=0;
-function csXAt(its,T){const it=its.find(x=>!x.cont&&Math.abs(x.T-T)<EPS);if(it&&it.rest&&its.filter(x=>!x.cont).length===1)return X0+4+(T/BL())*(R-X0-12);   // an empty bar (its rest sits in the middle): chords go by the beat from the bar's start
+function csXAt(its,T){const it=its.find(x=>!x.cont&&Math.abs(x.T-T)<EPS);{const r=its.filter(x=>!x.cont);if(r.length===1&&r[0].rest)return X0+4+(T/BL())*(R-X0-12)}   // an empty bar (its rest sits in the middle): chords go by the beat from the bar's start
   if(it)return it.x-(it.rest?4:6);   // at a note: lined up with its head
   let a=null,z=null;for(const x of its){if(x.cont)continue;if(x.T<=T+EPS)a=x;else{z=x;break}}const xa=a?a.x-6:X0,xz=z?z.x-6:R-8,ta=a?a.T:0,tz=z?z.T:BL();return xa+(xz-xa)*Math.max(0,Math.min(1,(T-ta)/((tz-ta)||1)))}   // between notes: in proportion
 const csParse=t=>{const m=/^\s*([A-Ga-g])([#b♯♭]?)(.*?)(?:\/([A-Ga-g])([#b♯♭]?))?\s*$/.exec(t||'');if(!m)return null;return{r:m[1].toUpperCase(),ra:m[2],q:m[3]||'',b:m[4]?m[4].toUpperCase():null,ba:m[5]||''}};
@@ -2111,7 +2111,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797110290';
+const APPV='1797110298';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
