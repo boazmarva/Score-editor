@@ -140,7 +140,9 @@ body.ovmode #sc{visibility:hidden}
 .glow{animation:glow 1s ease-in-out 3;box-shadow:0 0 0 3px #007aff!important}@keyframes glow{0%,100%{box-shadow:0 0 0 3px #007aff}50%{box-shadow:0 0 0 7px rgba(0,122,255,.35)}}
 .qchg{position:fixed;z-index:4;display:block;height:24px;font:500 11px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.55);pointer-events:none;transform:translateY(-100%);white-space:nowrap}.qchg b,.qchg i{position:absolute;top:0;transform:translateX(-50%)}.qchg b{font:600 17px -apple-system,system-ui,sans-serif;line-height:24px}.qchg i{font:500 11px -apple-system,system-ui,sans-serif;line-height:24px}.qchg b{transition:color .15s}.qchg b.hit{color:#007aff;transition:none}
 body.padHidden #pad.pad{height:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;opacity:0;pointer-events:none;overflow:hidden;box-sizing:border-box}
-body.padHidden .pdots i{display:none}body.padHidden .pdots{margin:6px 0 8px;touch-action:none;cursor:pointer}body.padHidden .pdots span::before{content:'⌃ '}body.padHidden .qchg{display:none!important}body.padHidden #iHint.ihint{height:0;opacity:0;padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0;overflow:hidden;pointer-events:none}body.padHidden .pdots{margin:0;padding:14px 0 calc(env(safe-area-inset-bottom) + 30px)}   /* kept well above the iPhone's home bar, where a swipe up leaves the app */
+body.padHidden .pdots i{display:none}body.padHidden .pdots{margin:6px 0 8px;touch-action:none;cursor:pointer}body.padHidden .pdots span::before{content:'⌃ '}body.padHidden .qchg{display:none!important}body.padHidden .nextwrap{height:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;opacity:0;overflow:hidden;pointer-events:none}
+#keyBtn,#bLib,#bUpd,#bSrch,#bMic{transition:opacity .2s ease}body.padHidden #keyBtn,body.padHidden #bLib,body.padHidden #bUpd,body.padHidden #bSrch,body.padHidden #bMic{opacity:0;pointer-events:none}body.padHidden .editbar{display:none!important}   /* keypad away: only the score and ▶ stay */
+body.padHidden #iHint.ihint{height:0;opacity:0;padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0;overflow:hidden;pointer-events:none}body.padHidden .pdots{margin:0;padding:14px 0 calc(env(safe-area-inset-bottom) + 30px)}   /* kept well above the iPhone's home bar, where a swipe up leaves the app */
 .pgrab{grid-column:1/-1;justify-self:center;width:64px;height:14px;margin:-6px 0 -4px;border:0;background:none;padding:0;position:relative}.pgrab::after{content:'';position:absolute;left:14px;right:14px;top:4px;height:5px;border-radius:3px;background:rgba(60,60,67,.25)}
 .phint{position:fixed;transform:translateX(-50%);z-index:30;background:rgba(28,28,30,.82);color:#fff;font:500 13px -apple-system,system-ui,sans-serif;padding:6px 11px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}.phint.on{opacity:1}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
@@ -1407,7 +1409,7 @@ document.getElementById('bLib').addEventListener('click',()=>libOpen());
  document.addEventListener('click',e=>{if(eat&&e.target.closest(SEL)===eat){e.stopPropagation();e.preventDefault()}eat=null},true)}
 // swipe the keypad down to put it away (more room for the score); swipe up (or tap) the line that's left to bring it back
 function padShow(on){const pad=document.getElementById('pad'),B=document.body;if(on===!B.classList.contains('padHidden'))return;   // the keypad folds away / unfolds: every moving part is animated frame by frame from where it is to where it ends, so nothing jumps
-  const els=[pad,document.getElementById('iHint'),document.getElementById('pDots')],P=['height','paddingTop','paddingBottom','marginTop','marginBottom','opacity'];
+  const els=[pad,document.getElementById('iHint'),document.getElementById('pDots'),document.querySelector('.nextwrap')],P=['height','paddingTop','paddingBottom','marginTop','marginBottom','opacity'];
   cancelAnimationFrame(pad._raf);els.forEach(e=>{e.style.transition='none'});const y0=on?24:(pad._dy||0);pad._dy=0;pad.style.transform='';   // (continues from where a drag left it)
   const read=()=>els.map(e=>{const c=getComputedStyle(e);return{height:e.getBoundingClientRect().height,paddingTop:parseFloat(c.paddingTop),paddingBottom:parseFloat(c.paddingBottom),marginTop:parseFloat(c.marginTop),marginBottom:parseFloat(c.marginBottom),opacity:parseFloat(c.opacity)}});
   const A=read();els.forEach(e=>P.forEach(k=>e.style[k]=''));pad.style.opacity='';B.classList.toggle('padHidden',!on);const Z=read();B.classList.toggle('padHidden',on);   // A: now, Z: the end
@@ -1977,7 +1979,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797103165';
+const APPV='1797103413';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
