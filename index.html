@@ -564,7 +564,7 @@ function voiceAt(m,t0,len,dest,vel=1){const c=actx(),S=curSamples(),keys=Object.
   if(keys.length){const sm=keys.reduce((a,k)=>Math.abs(k-m)<Math.abs(a-m)?k:a,keys[0]),x=c.createBufferSource();x.buffer=S[sm];x.playbackRate.value=Math.pow(2,(m-sm)/12);loopIt(x,len);
     x.connect(g);g.gain.setValueAtTime(.6*vel,t0);g.gain.setValueAtTime(.6*vel,t0+len);g.gain.setTargetAtTime(0,t0+len,.09);x.start(t0);x.stop(t0+len+.6)}
   else{const o=c.createOscillator();o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);o.connect(g);g.gain.setValueAtTime(.3,t0);g.gain.setTargetAtTime(0,t0+len,.05);o.start(t0);o.stop(t0+len+.3)}}
-function stopPlay(){if(!playing)return;cancelAnimationFrame(playing.raf);try{playing.bus.disconnect()}catch(_){}playing=null;const b=document.getElementById('bPlay');b.innerHTML=PLAY_IC;b.setAttribute('aria-label','Play');b.classList.remove('on');const oh=document.getElementById('ovph');if(oh)oh.setAttribute('opacity','0');const pc=document.getElementById('pcur');if(pc)pc.style.opacity='';const ph=sc.querySelector('#ph');if(ph)ph.setAttribute('opacity','0')}
+function stopPlay(soft){if(!playing)return;cancelAnimationFrame(playing.raf);{const bus=playing.bus;if(soft){try{const c=actx();bus.gain.setTargetAtTime(0,c.currentTime+.9,.35)}catch(_){}setTimeout(()=>{try{bus.disconnect()}catch(_){}},2600)}else try{bus.disconnect()}catch(_){}}   /* at the end of the music the last notes ring out instead of being cut */playing=null;const b=document.getElementById('bPlay');b.innerHTML=PLAY_IC;b.setAttribute('aria-label','Play');b.classList.remove('on');const oh=document.getElementById('ovph');if(oh)oh.setAttribute('opacity','0');const pc=document.getElementById('pcur');if(pc)pc.style.opacity='';const ph=sc.querySelector('#ph');if(ph)ph.setAttribute('opacity','0')}
 // the order bars are played in: an end repeat goes back once to where the repeat started (or the beginning)
 function playOrder(from){let st=0;for(let j=from;j>=0;j--)if(isStartT(blines[j-1])){st=j;break}
   const seq=[],taken=new Set();let i=from;
@@ -597,10 +597,10 @@ function startPlay2(fromBar=cur,fromBeat=0){
           const m1=midiOf(n.p,altOf(n)),cz=CLEF;if(zn){ctx(g.z.b);const m2=midiOf(zn.p,altOf(zn));ctx(bi);const st=Math.max(1,Math.abs(m2-m1)),d=L/(st+1);for(let q=0;q<=st;q++)voiceAt(m1+Math.sign(m2-m1)*q*(q<st?1:1),t0+a*spb+q*d,d*1.05,bus,vel);return}}
         heads(n).forEach(h=>voiceAt(midiOf(h.p,h.alt??keyAlt(h.p)),t0+a*spb,L,bus,vel))}}}})}};sched();others().forEach(j=>withStaff(j,sched));ctx(cur);
   for(let i=0;i<nb;i++){const bi=seq[i],L=(sig[bi]&&sig[bi].cs)||[];L.forEach((c,k)=>{const e=k+1<L.length?L[k+1].T:barLen(bi);if(e<=off-offs[i]+EPS&&i===0)return;const ns=csNotes(c.t);if(!ns)return;   // chord symbols: soft piano chords underneath
-    let a=offs[i]+swB(bi,c.T),z=offs[i]+swB(bi,e);if(z<=off+EPS)return;if(a<off)a=off;ns.forEach((m,j)=>pianoAt(m,t0+a*spb+j*.012,(z-a)*spb*.96,bus,j?.22:.28))})}
+    let a=offs[i]+swB(bi,c.T),z=offs[i]+swB(bi,e);if(z<=off+EPS)return;if(a<off)a=off;ns.forEach((m,j)=>pianoAt(m,t0+a*spb+j*.012,(z-a)*spb+(k+1<L.length?.05:.6),bus,j?.22:.28))})}
   const b=document.getElementById('bPlay');b.innerHTML=STOP_IC;b.setAttribute('aria-label','Stop');b.classList.add('on');
   playing={bus,raf:0};
-  const step=()=>{if(!playing)return;const T=unswingT((c.currentTime-t0)/spb);if(T>=offs[nb]){stopPlay();return}const bAt=()=>{let k=0;while(k+1<nb&&offs[k+1]<=T+EPS)k++;return k};
+  const step=()=>{if(!playing)return;const T=unswingT((c.currentTime-t0)/spb);if(T>=offs[nb]){stopPlay(true);return}const bAt=()=>{let k=0;while(k+1<nb&&offs[k+1]<=T+EPS)k++;return k};
     if(ovOn){const k=bAt();ovPlayhead(seq[k],T-offs[k])}
     else if(T>=0){const k=bAt(),bi=seq[k];if(bi!==cur){bars[cur]={notes,tups};cur=bi;({notes,tups}=bars[cur]);sel=null;rng=null;render()}
       const pos=T-offs[k],its=items;let a=its[0],z=null;for(const it of its){if(it.T<=pos+EPS)a=it;else{z=it;break}}
@@ -2123,7 +2123,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797111315';
+const APPV='1797111477';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
