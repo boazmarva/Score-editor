@@ -1463,7 +1463,7 @@ sc.addEventListener('pointermove',e=>{
   if(press&&press.vd){const d=press.vd,q=hitAt(e).q;vdLive={x:q.x,left:!!d.left};
     // drag an ending's end to the edge of the screen: it takes in the next bar and the page turns to it; keep holding at the edge and it keeps going.
     // Drag back into the bar: that bar leaves the ending and the page turns back.
-    const fwd=!d.left,fr0=(q.x-X0)/(R-X0),atEdge=fwd?fr0>.8&&e.clientX-d.sx>10:fr0<.2&&d.sx-e.clientX>10;   // the same distance from the barline both ways: the last fifth of the bar adds, the first fifth lets go (the end already sits in that fifth, so it takes a real push)
+    const fwd=!d.left,fr0=(q.x-X0)/(R-X0),atEdge=fwd?fr0>.8&&e.clientX-d.sx>5:fr0<.2&&d.sx-e.clientX>5;   // the same distance from the barline both ways: the last fifth of the bar adds, the first fifth lets go (the end already sits in that fifth, so it takes a real push)
     const step=()=>{const g=voltaGroup(cur);if(fwd?g[g.length-1]!==cur:g[0]!==cur)return false;const nb=cur+(fwd?1:-1);if(nb<0)return false;
       if(nb>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));if(sig[nb]&&sig[nb].v)return false;sig[nb]=sig[nb]||{};sig[nb].v=d.v;
       vdSlide(fwd?1:-1);selVolta={b:cur};const g2=voltaGroup(cur);ovToast('Ending covers bar'+(g2.length>1?'s ':' ')+(g2[0]+(pickup?0:1))+'–'+(g2[g2.length-1]+(pickup?0:1)));d.armed=false;return true};
@@ -1763,7 +1763,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797090862';
+const APPV='1797091131';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
