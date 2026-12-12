@@ -144,7 +144,7 @@ body.padHidden .pdots i{display:none}body.padHidden .pdots{margin:6px 0 8px;touc
 #keyBtn,#bLib,#bUpd,#bSrch,#bMic{transition:opacity .2s ease}body.padHidden #keyBtn,body.padHidden #bUpd,body.padHidden #bSrch,body.padHidden #bMic{opacity:0;pointer-events:none}body.padHidden .editbar{display:none!important}   /* keypad away: only the score and ▶ stay */
 body.padHidden #iHint.ihint{height:0;opacity:0;padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0;overflow:hidden;pointer-events:none}body.padHidden .pdots{margin:0;padding:14px 0 calc(env(safe-area-inset-bottom) + 30px)}   /* kept well above the iPhone's home bar, where a swipe up leaves the app */
 .pgrab{grid-column:1/-1;justify-self:center;width:64px;height:14px;margin:-6px 0 -4px;border:0;background:none;padding:0;position:relative}.pgrab::after{content:'';position:absolute;left:14px;right:14px;top:4px;height:5px;border-radius:3px;background:rgba(60,60,67,.25)}
-.ndrag{position:fixed;z-index:70;transform:translate(-50%,-50%);display:none;align-items:center;gap:6px;pointer-events:none;color:rgba(60,60,67,.45)}.ndrag.on{display:flex}.ndrag.ok{color:#007aff}.ndrag b{font:600 13px -apple-system,system-ui,sans-serif;background:#007aff;color:#fff;border-radius:8px;padding:2px 6px}.ndrag b:empty{display:none}
+.ndrag{position:fixed;z-index:70;transform:translate(-18px,-43px);display:none;align-items:center;gap:6px;pointer-events:none;color:rgba(60,60,67,.45)}.ndrag.on{display:flex}.ndrag.rest{transform:translate(-21px,-28px)}   /* the note head (or the rest) sits exactly under the finger */.ndrag.ok{color:#007aff}.ndrag b{position:absolute;left:50%;top:-58px;transform:translateX(-50%);white-space:nowrap;font:600 13px -apple-system,system-ui,sans-serif;background:#007aff;color:#fff;border-radius:8px;padding:2px 6px}.ndrag b:empty{display:none}
 .phint{position:fixed;transform:translateX(-50%);z-index:30;background:rgba(28,28,30,.82);color:#fff;font:500 13px -apple-system,system-ui,sans-serif;padding:6px 11px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}.phint.on{opacity:1}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
 .editbar{position:fixed;z-index:9;display:flex;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
@@ -905,7 +905,7 @@ iback.addEventListener('click',closeInst);
  isheet.addEventListener('touchend',end);isheet.addEventListener('touchcancel',end)}
 // the strip with the blue icon (above the keypad): a flick up there opens the instruments too — also in the full score
 {const nw=document.querySelector('.nextwrap');let f=null;
- nw.addEventListener('pointerdown',e=>{if(e.target.closest('.ur,.ud,#nextChip'))return;   /* (the blue circle is dragged onto the staff, not swiped for instruments) */f={y:e.clientY,t:performance.now(),on:false};try{nw.setPointerCapture(e.pointerId)}catch(_){}});
+ nw.addEventListener('pointerdown',e=>{if(e.target.closest('.ur,.ud'))return;f={y:e.clientY,t:performance.now(),on:false};try{nw.setPointerCapture(e.pointerId)}catch(_){}});
  nw.addEventListener('pointermove',e=>{if(!f)return;const dy=e.clientY-f.y;if(!f.on&&dy<-12)f.on=true;if(f.on)instDrag(dy)});
  const up=e=>{if(!f)return;const g=f;f=null;if(g.on){const dy=e.clientY-g.y;instEnd(dy,dy/Math.max(1,performance.now()-g.t))}};nw.addEventListener('pointerup',up);nw.addEventListener('pointercancel',up)}
 {const h=document.getElementById('iHint');let f=null;   // the line under the keypad: swipe up (or tap) for the instruments
@@ -1588,14 +1588,13 @@ kDown.addEventListener('click',()=>{const hd=curHead();if(sel&&!sel.rest&&hd.p<P
 let noteDrag=null;
 {const gh=document.createElement('div');gh.className='ndrag';document.body.appendChild(gh);let st=null,eatT=0;
  const val=b=>{const d=sel?sel.d:lastLen;if(b===kShort)return base(d/2)>=.125-EPS?d/2:d;if(b===kLong)return d*2<=Math.min(4,BL())+EPS?d*2:d;return d};
- const OFF=56;   // the note sits this far above the finger, so you can see it
+ const OFF=0;   // the note goes exactly where the finger is
  const onStaff=(x,y)=>{if(ovOn||document.body.classList.contains('padHidden'))return null;const r=sc.getBoundingClientRect();if(x<r.left||x>r.right||y<r.top||y>r.bottom)return null;const h=hitAt({clientX:x,clientY:y});if(h.q.y<y0s()-60||h.q.y>y8s()+60)return null;return h};
  const y0s=()=>TOP,y8s=()=>TOP+8*SP/2;
- const chip=document.getElementById('nextChip');   // the blue circle (what the next tap writes) can be dragged too
- [kShort,kLong,kRest,chip].forEach(b=>b.addEventListener('pointerdown',e=>{if(b.disabled&&b!==kRest)return;st={b,x:e.clientX,y:e.clientY,rest:b===kRest||(sel?sel.rest:arm.rest),v:b===chip?lastLen:val(b)}}));
+ [kShort,kLong,kRest].forEach(b=>b.addEventListener('pointerdown',e=>{if(b.disabled&&b!==kRest)return;st={b,x:e.clientX,y:e.clientY,rest:b===kRest||(sel?sel.rest:arm.rest),v:val(b)}}));
  document.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
    if(!noteDrag){const r=st.b.getBoundingClientRect();if(Math.hypot(dx,dy)<14||(e.clientY>r.top-6&&dy>-14))return;   // becomes a drag once the finger leaves the key upward
-     noteDrag={...st};gh.innerHTML=`<svg viewBox="0 0 30 40" width="42" height="56">${(st.rest?restIcon:icon)(st.v)}</svg><b></b>`;gh.classList.add('on');document.querySelectorAll('.tip').forEach(t=>t.classList.remove('on'))}
+     noteDrag={...st};gh.innerHTML=`<svg viewBox="0 0 30 40" width="42" height="56">${(st.rest?restIcon:icon)(st.v)}</svg><b></b>`;gh.classList.toggle('rest',st.rest);gh.classList.add('on');document.querySelectorAll('.tip').forEach(t=>t.classList.remove('on'))}
    const x=e.clientX,y=e.clientY-OFF,h=onStaff(x,y);gh.style.left=x+'px';gh.style.top=y+'px';gh.classList.toggle('ok',!!h);
    gh.querySelector('b').textContent=h&&!noteDrag.rest?nameOfMidi(midiOf(h.p,keyAlt(h.p))):h?'Rest':'';e.preventDefault()},{capture:true,passive:false});
  const end=e=>{const d=noteDrag;st=null;if(!d)return;noteDrag=null;gh.classList.remove('on','ok');eatT=performance.now();
@@ -1603,7 +1602,7 @@ let noteDrag=null;
    const wasRest=arm.rest;bars[cur]={notes,tups};sel=null;rng=null;armed=true;arm.rest=d.rest;lastLen=d.v;tapOn(h.it,h.p,false,(h.q.y-TOP)/(SP/2)+AIM);arm.rest=wasRest;keys()};
  document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',()=>{st=null;if(noteDrag){noteDrag=null;gh.classList.remove('on','ok')}},true);
  document.addEventListener('touchmove',e=>{if(noteDrag)e.preventDefault()},{passive:false});
- [kShort,kLong,kRest,chip].forEach(b=>b.addEventListener('click',e=>{if(performance.now()-eatT<350){e.stopImmediatePropagation();e.preventDefault()}},true))}
+ [kShort,kLong,kRest].forEach(b=>b.addEventListener('click',e=>{if(performance.now()-eatT<350){e.stopImmediatePropagation();e.preventDefault()}},true))}
 kShort.addEventListener('click',()=>{if(!rng)armed=true;if(!sel&&!rng){if(base(lastLen/2)>=.125-EPS)lastLen/=2;keys();return}if(sel&&base(sel.d/2)>=.125-EPS)resize(sel,sel.d/2)}); // nothing selected: next notes get this length
 kTie.addEventListener('click',()=>{if(!sel||sel.rest||rng)return;if(sel.tie)delete sel.tie;else sel.tie=true;render()});
 kDot.addEventListener('click',()=>{if(!rng)armed=true;const f=d=>dotted(d)?d/1.5:d*1.5;if(!sel){if(!rng){lastLen=f(lastLen);keys()}return}if(tupOf(sel))return;const nd=f(sel.d);if(sel.T+nd<=BL()+EPS)resize(sel,nd)});
@@ -2001,7 +2000,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797104293';
+const APPV='1797104392';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
