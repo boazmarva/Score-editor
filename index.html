@@ -1809,9 +1809,10 @@ document.getElementById('ov').addEventListener('click',e=>{if(ovDrag.used){ovDra
   if(ovPaste&&clip){const r=e.target.closest('rect[data-b]');if(r){const i=+r.dataset.b,q=ovPt(e),j=ovStaff(i,q),it=ovItem(i,j,q.x);ovSel={j,a:{b:i,T:it.T},z:{b:i,T:it.E}};drawOvSel();placeOvEdit();return}   // picking where to paste
     ovPaste=false;ovSel=null;drawOvSel();editBar.classList.remove('on');return}
   if(ovSel&&!e.target.closest('[data-add]')){ovSel=null;drawOvSel();editBar.classList.remove('on');return}
-  {const r=e.target.closest('rect[data-b]');if(r){const i=+r.dataset.b,now=performance.now(),L=ovLastTap;   // a second tap on the same bar right after the first: open that bar (and take back whatever the first tap did)
-    if(L&&L.b===i&&now-L.t<380&&Math.hypot(e.clientX-L.x,e.clientY-L.y)<30){ovLastTap=null;if(model()!==L.m)undo();sel=null;rng=null;closeOverview(i);return}
-    ovLastTap={b:i,t:now,x:e.clientX,y:e.clientY,m:model()}}}
+  {const now=performance.now(),L=ovLastTap;   // a second tap near the first, right after it: open that bar, and take back everything the first tap did
+    if(L&&now-L.t<500&&Math.hypot(e.clientX-L.x,e.clientY-L.y)<40){ovLastTap=null;if(model()!==L.m){applySnap({m:L.m,cur:L.b});hist.length=Math.min(hist.length,L.h);fut=[]}sel=null;rng=null;closeOverview(L.b);return}
+    const r=e.target.closest('rect[data-b]');let bi=r?+r.dataset.b:null;if(bi===null&&document.getElementById('ovsvg')){const q=ovPt(e);ovGeo.forEach((g,b)=>{if(q.x>=g.x&&q.x<=g.x+g.w&&q.y>=g.sy-30&&q.y<=g.sy+80)bi=b})}   // (by position too: the first tap may have put a note right where the second one lands)
+    ovLastTap=bi===null?null:{b:bi,t:now,x:e.clientX,y:e.clientY,m:model(),h:hist.length}}
   {const r=e.target.closest('rect[data-b]');if(r){const i=+r.dataset.b,q=ovPt(e),j=ovStaff(i,q),g=ovGeo[i],o=OVIT[i]&&OVIT[i][j];   // a note or rest in the full score: same as tapping it in the bar
     const p=clampP(Math.round((q.y-(g.sy+staffY(j)-TT))/(SP/2))),ox=ovItem(i,j,q.x);
     bars[cur]={notes,tups};if(i!==cur){cur=i;({notes,tups}=bars[cur]);sel=null;rng=null}if(j!==stf)setStaff(j);
@@ -1932,7 +1933,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797100825';
+const APPV='1797101102';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
