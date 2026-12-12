@@ -180,7 +180,7 @@ body.ovmode #sc{visibility:hidden}
   <button class="k pg2" id="kTen" aria-label="Tenuto"><svg viewBox="0 0 30 40"><rect x="5" y="18.5" width="20" height="3" rx="1" fill="currentColor"/></svg></button>
   <button class="k pg2" id="kAcc" aria-label="Accent"><svg viewBox="0 0 30 40"><text x="15" y="27" text-anchor="middle" font-family="Bravura" font-size="40" fill="currentColor"></text></svg></button>
   <button class="k pg2" id="kTr" aria-label="Trill"><svg viewBox="0 0 30 40"><text x="15" y="27" text-anchor="middle" font-family="Bravura" font-size="34" fill="currentColor"></text></svg></button>
-  <button class="k pg2" id="kBl" aria-label="Barline"><svg viewBox="0 0 30 40"><path d="M2 11H22M2 29H22" stroke="currentColor" stroke-width=".8" opacity=".45"/><path d="M15 11V29" stroke="currentColor" stroke-width="1.4"/><rect x="19" y="11" width="4" height="18" fill="currentColor"/></svg></button><span class="pg2"></span>
+  <button class="k pg2" id="kBlL" aria-label="Left barline"><svg viewBox="0 0 30 40"><path d="M8 11H28M8 29H28" stroke="currentColor" stroke-width=".8" opacity=".45"/><rect x="7" y="11" width="4" height="18" fill="currentColor"/><path d="M15 11V29" stroke="currentColor" stroke-width="1.4"/></svg></button><button class="k pg2" id="kBl" aria-label="Right barline"><svg viewBox="0 0 30 40"><path d="M2 11H22M2 29H22" stroke="currentColor" stroke-width=".8" opacity=".45"/><path d="M15 11V29" stroke="currentColor" stroke-width="1.4"/><rect x="19" y="11" width="4" height="18" fill="currentColor"/></svg></button>
   <button class="k pg2" id="kSlur" aria-label="Slur"><svg viewBox="0 0 30 40"><path d="M4 24 Q15 11 26 24 Q15 15 4 24Z" fill="currentColor" stroke="currentColor" stroke-width=".8"/></svg></button>
   <button class="k pg2" id="kCresc" aria-label="Crescendo"><svg viewBox="0 0 30 40"><path d="M1 17 L29 11 M1 17 L29 23" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><text x="15" y="35" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="currentColor">cresc.</text></svg></button>
   <button class="k pg2" id="kDim" aria-label="Decrescendo"><svg viewBox="0 0 30 40"><path d="M1 11 L29 17 L1 23" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><text x="15" y="35" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="currentColor">dim.</text></svg></button>
@@ -1229,12 +1229,11 @@ function openPickup(){   // swiping back from the first bar
   kmenu.style.transformOrigin='50% 0';kmenu.classList.add('open');
 }
 let blIdx=0,blSel=null;   // blSel: the barline being changed (blue while its menu is open)
-let blSide=null;   // opened from the Barline button: {L,R,y} = the left and right barlines it can switch between
-function openBarlines(idx=cur,left=idx===cur-1,atY=null,side=null){blIdx=idx;blSide=side;blSel=idx;render();   // left: the barline at the start of a bar; atY: where the finger is (full score)
+function openBarlines(idx=cur,left=idx===cur-1,atY=null){blIdx=idx;blSel=idx;render();   // left: the barline at the start of a bar; atY: where the finger is (full score)
   const BW={normal:1,double:5,final:6,repEnd:12,repStart:16,repBoth:24},   // the barline at the start of the bar: icons show it on the left, with the staff going on to the right
     ic=t=>{const x=left?3+BW[t]:t==='repStart'?31:27,a=left?3:0,z=left?34:x,sl=yy=>`<line x1="${a}" x2="${z}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-width=".7" opacity=".35"/>`;return`<svg viewBox="0 0 34 40" width="30" height="36">${blSvg(t,x,6,34,17,23,'currentColor')}${sl(6)}${sl(34)}</svg>`};
   const now=idx<0?(blines[-1]||'normal'):blT(idx);
-  kmenu.innerHTML='<div class="kh">Barline</div>'+(blSide?'<div class="pseg sk"><button data-blside="L" class="'+(left?'on':'')+'">Left barline</button><button data-blside="R" class="'+(left?'':'on')+'">Right barline</button></div>':'')+'<div class="kg kb">'+BL_TYPES.filter(([t])=>!(idx<0&&isEndT(t))).map(([t,n])=>`<button data-bl="${t}" class="${t===now?'on':''}">${ic(t)}<span>${n}</span></button>`).join('')+'</div>';
+  kmenu.innerHTML='<div class="kh">Barline</div><div class="kg kb">'+BL_TYPES.filter(([t])=>!(idx<0&&isEndT(t))).map(([t,n])=>`<button data-bl="${t}" class="${t===now?'on':''}">${ic(t)}<span>${n}</span></button>`).join('')+'</div>';
   const r=sc.getBoundingClientRect();kmenu.style.left='12px';kmenu.style.right='12px';kmenu.style.width='auto';kmenu.style.bottom='auto';kmenu.style.top=Math.max(8,Math.min(atY!==null?atY+30:r.top+r.height*.62,innerHeight-kmenu.offsetHeight-12))+'px';
   kmenu.style.transformOrigin='85% 0';kmenu.classList.add('open');
 }
@@ -1294,7 +1293,6 @@ let padSwiped=0;document.getElementById('pad').addEventListener('click',e=>{if(p
 let kOpenT=0;new MutationObserver(()=>{if(kmenu.classList.contains('open'))kOpenT=performance.now()}).observe(kmenu,{attributes:true,attributeFilter:['class']});
 kmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(performance.now()-kOpenT<400)return;   // the tap that opened the menu doesn't also press the button that appears under the finger
 
-  if(b.dataset.blside){const S=blSide,L=b.dataset.blside==='L';openBarlines(L?S.L:S.R,L,S.y,S);return}
   if(b.dataset.vt){kmenu.classList.remove('open');voiceTest();return}
   if(b.dataset.vtoff){VPROF.on=!VPROF.on;saveVP();openKeys();return}
   if(b.dataset.sk!==undefined){SNAPKEY=b.dataset.sk==='1';try{localStorage.setItem('snapKey',SNAPKEY?'1':'0')}catch(_){}kmenu.querySelectorAll('[data-sk]').forEach(x=>x.classList.toggle('on',x===b));return}
@@ -1392,7 +1390,8 @@ function selStep(dir){bars[cur]={notes,tups};
   const j=i+dir;if(j>=0&&j<L0.length){pick(L0[j]);return}
   if(dir<0&&cur===0)return;if(dir>0&&cur===bars.length-1)return;
   goBar(dir);const L1=list();if(L1.length)pick(dir>0?L1[0]:L1[L1.length-1])}
-document.getElementById('kBl').addEventListener('click',()=>{if(ovOn&&ovSel){const r=document.getElementById('ovsel'),y=r?r.getBoundingClientRect().bottom-20:null;openBarlines(ovSel.z.b,false,y,{L:ovSel.a.b-1,R:ovSel.z.b,y});return}openBarlines(cur,false,null,{L:cur-1,R:cur,y:null})});   // the barline at the end of this bar (or of the selection)
+[['kBlL',true],['kBl',false]].forEach(([id,left])=>document.getElementById(id).addEventListener('click',()=>{   // the barline at the start / end of this bar (or of the full-score selection)
+  if(ovOn&&ovSel){const r=document.getElementById('ovsel');openBarlines(left?ovSel.a.b-1:ovSel.z.b,left,r?r.getBoundingClientRect().bottom-20:null);return}openBarlines(left?cur-1:cur,left)}));   // the barline at the end of this bar (or of the selection)
 document.getElementById('kLeft').addEventListener('click',()=>selStep(-1));document.getElementById('kRight').addEventListener('click',()=>selStep(1));
 const aimFix=()=>{if(lastTap&&sel===lastTap.n&&(!selHd||selHd.h===0)&&performance.now()-lastTap.t<8000)lastTap.fix=sel.p};   // fixed right after writing it
 kUp.addEventListener('click',()=>{const hd=curHead();if(sel&&!sel.rest&&hd.p>PMIN){hd.p--;delete hd.alt;aimFix();render();playN(sel)}});   // a chord sounds whole, so you hear the change in context
@@ -1738,7 +1737,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797087822';
+const APPV='1797087943';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
