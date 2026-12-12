@@ -614,7 +614,7 @@ const playN=n=>{if(!n||n.rest||n.p===undefined)return;const hs=heads(n),A=n.art|
     hs.forEach(h=>voiceAt(midiOf(h.p,h.alt??keyAlt(h.p)),t,L,c.destination,v))}catch(_){}};   // a chord sounds all its notes; articulations are heard (staccato short, accent louder, trill trills)
 
 // ===== chord symbols (like Sibelius): stored per bar in sig[b].cs = [{T, t}], t is what you typed ("Bb7", "F#m7b5", "C/E") =====
-let csEd=null,csSel=null,csHit=[],csXf=null,csYv=0,csClip=null,csPaste=false;
+let clefSel=false,csEd=null,csSel=null,csHit=[],csXf=null,csYv=0,csClip=null,csPaste=false;
 function csXAt(its,T){const it=its.find(x=>!x.cont&&Math.abs(x.T-T)<EPS);{const r=its.filter(x=>!x.cont);if(r.length===1&&r[0].rest)return X0+4+(T/BL())*(R-X0-12)}   // an empty bar (its rest sits in the middle): chords go by the beat from the bar's start
   if(it)return it.x-(it.rest?4:6);   // at a note: lined up with its head
   let a=null,z=null;for(const x of its){if(x.cont)continue;if(x.T<=T+EPS)a=x;else{z=x;break}}const xa=a?a.x-6:X0,xz=z?z.x-6:R-8,ta=a?a.T:0,tz=z?z.T:BL();return xa+(xz-xa)*Math.max(0,Math.min(1,(T-ta)/((tz-ta)||1)))}   // between notes: in proportion
@@ -718,9 +718,9 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
   {let t=blT(cur);if(OV_BARE)t={repStart:'normal',repBoth:'repEnd'}[t]||t;   // in the full score the start of a repeat is drawn at the next bar
    o+=blSvg(t,R,y(0),y(8),y(3),y(5),bcE)}
   if(sRep)o+=startSign(OV_BARE?L+1:X0-so,y(0),y(8),y(3),y(5),bcS);
-  if(!OV_BARE){o+=clefSvg(CLEF,L+7,y);
+  if(!OV_BARE){const cB=active&&clefSel;if(cB)o+='<g fill="#2b6cd6">';o+=clefSvg(CLEF,L+7,y);   // tapped: clef, key and time signature turn blue
   {for(let i=0;i<Math.abs(keyF);i++)o+=G(keyF>0?0xE262:0xE260,L+38+i*9,y(ksP(i,keyF>0,CLEF)))}
-  if(tsChg(cur))o+=tsSvg(L+40+KW,y);
+  if(tsChg(cur))o+=tsSvg(L+40+KW,y);if(cB)o+='</g>';
   if(!OV_BARE&&VIEW===null&&NST()>1&&STV()[stf].k===0)o+=`<text x="${R}" y="${y(0)-7}" text-anchor="end" font-family="-apple-system,system-ui,sans-serif" font-size="9" fill="#8e8e93">${IN().s}</text>`;   // which instrument this staff is
   if(cur>0&&stf===0)o+=`<text x="${L}" y="${y(0)-12}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="11" fill="#444">${cur+(pickup?0:1)}</text>`;} // bar number
   o+=o0;
@@ -1753,12 +1753,12 @@ sc.addEventListener('pointerdown',e=>{
    const g=spHit.find(g=>q.x>=g.x1-6&&q.x<=g.x2+6&&Math.abs(q.y-g.y)<14);if(g){selSpan={n:g.S.n,t:g.S.t};sel=null;rng=null;press={spTap:1};render();return}   // tap a slur / hairpin: it's selected (Delete removes it)
    if(vHit&&q.x>=vHit.x1-6&&q.x<=vHit.x2+18&&Math.abs(q.y-vHit.y)<16){selVolta={b:cur};selSpan=null;sel=null;rng=null;{const g0=voltaGroup(cur);press={vd:{v:vHit.v,x1:vHit.x1,x2:vHit.x2,armed:true,sx:e.clientX,lPx:(()=>{const m=sc.getScreenCTM();return m.a*X0+m.e})(),rPx:(()=>{const m=sc.getScreenCTM();return Math.min(innerWidth,m.a*R+m.e)})(),left:g0[0]===cur&&Math.abs(q.x-vHit.x1)<Math.abs(q.x-vHit.x2)}}}render();return}   // an ending: selected; drag its end sideways to make it longer/shorter
    {const u=1/((sc.getScreenCTM()||{a:1}).a||1),c=csHit.find(c=>q.x>=c.x1-4*u&&q.x<=c.x2&&q.y>=c.y-34*u&&q.y<=c.y+16*u);if(c){   /* a finger-sized target around the symbol (in screen pixels) */const d={c:c.c,T:c.T,x0:e.clientX,y0:e.clientY,ox:c.c.ox||0,oy:c.c.oy||0,h0:hist.length,moved:false};d.ht=setTimeout(()=>{if(press&&press.csd===d&&!d.moved){d.held=true;csSel={b:cur,T:d.T,t:0,menu:true};sel=null;rng=null;render()}},450);press={csd:d};return}   /* hold: Cut · Copy · Paste · Delete */}   // a chord symbol: tap = edit it, drag = move it
-   if(selSpan||selVolta||csSel){selSpan=null;selVolta=null;csSel=null;render()}}
+   if(selSpan||selVolta||csSel||clefSel){selSpan=null;selVolta=null;csSel=null;clefSel=false;render()}}
   if(VIS().length>1){const q=hitAt(e).q;let k=stf,bd=1e9;VIS().forEach(j=>{const d=Math.abs(q.y-(staffY(j)+2*SP));if(d<bd){bd=d;k=j}});if(k!==stf){const wasFocus=FOCUS;setStaff(k);render();if(wasFocus){press=null;return}}}   // touching a staff writes in it; a faded one (focus view) is only brought forward by the tap
   const h=hitAt(e);
   const inY=h.q.y>y(0)-30&&h.q.y<y(8)+30,sR=isStartT(blines[cur-1]),atStart=(sR&&h.q.x>X0-24&&h.q.x<X0)||h.q.x<L+16;   // the barline a bar starts with
   if(inY&&(Math.abs(h.q.x-R)<11||atStart)){const idx=atStart?cur-1:cur;press={...h,cx:e.clientX,cy:e.clientY,bl:true,timer:setTimeout(()=>{if(press&&press.bl&&!press.mode){press.done=true;openBarlines(idx,atStart)}},450)};return}   // hold a barline: barline menu   // hold the barline: barline menu
-  if(h.q.x<X0-4){press={...h,cx:e.clientX,cy:e.clientY,clef:true};const P=press,cs=!ovOn&&stf===VIS()[0]&&h.q.y<y(0)-8&&h.q.y>y(0)-70;P.timer=setTimeout(()=>{if(press===P&&!P.mode){press=null;if(cs)openCs(cur,0);else openKeys()}},450);return}   // hold on the clef / key / time signature: that menu (hold above it: a chord on beat 1); a tap does nothing
+  if(h.q.x<X0-4){press={...h,cx:e.clientX,cy:e.clientY,clef:true};const P=press,cs=!ovOn&&stf===VIS()[0]&&h.q.y<y(0)-8&&h.q.y>y(0)-70;P.timer=setTimeout(()=>{if(press===P&&!P.mode){press=null;if(cs)openCs(cur,0);else{clefSel=true;sel=null;rng=null;render();openKeys()}}},450);return}   // hold on the clef / key / time signature: that menu (hold above it: a chord on beat 1); a tap does nothing
   let hc=null;if(h.it.n&&!h.it.rest&&inY&&Math.abs(h.q.x-h.it.x)<=11){const pf=(h.q.y-TOP)/(SP/2)+AIM,hs=heads(h.it.n);let hi=0;hs.forEach((x,k)=>{if(Math.abs(x.p-pf)<Math.abs(hs[hi].p-pf))hi=k});if(Math.abs(hs[hi].p-pf)<=1.2)hc={n:h.it.n,hi,p0:hs[hi].p}}   // finger right on a note head: it can be dragged up/down in pitch
   let csAt;{const it=h.it,tp=it&&it.n&&!it.rest?y(Math.min(...heads(it.n).map(x=>x.p)))-(it.p>4&&it.v<4?40:10):y(0);if(!ovOn&&stf===VIS()[0]&&h.q.y<Math.min(y(0),tp)-8&&h.q.y>Math.min(y(0),tp)-70){csAt=it.T;const r=items.filter(x=>!x.cont);if(r.length===1&&r[0].rest){const bl=beatLen(),n=Math.round(BL()/bl);csAt=Math.max(0,Math.min(n-1,Math.round((h.q.x-X0-4)/((R-X0-12)/n))))*bl}}}   // an empty bar: the beat under your finger   // hold above a note, above the staff: a chord symbol there
   press={...h,cx:e.clientX,cy:e.clientY,hc,csAt,timer:setTimeout(()=>{if(press.mode==='head')return;if(press.csAt!==undefined&&!press.mode){const T=press.csAt;clearTimeout(press.gt);ghost(null);press=null;openCs(cur,T);return}press.hold=true;press.a=h.it;selWas=sel;sel=null;rng=grow(h.it.T,h.it.T+span(h.it));render();
@@ -1824,7 +1824,7 @@ sc.addEventListener('pointerup',e=>{
   if(bl)return;                  // swipe left: next bar; swipe right: back
   if(bar){render();return}                                    // whole bar stays selected
   if(q.y<y(0)-75||q.y>y(8)+75){sel=null;rng=null;spMode=false;render();return} // tap well above/below the staff: deselect (and forget about pasting)
-  if(q.x<X0-4)return;                            // a tap on the clef / key / time signature does nothing (hold it for the menu)
+  if(q.x<X0-4){clefSel=true;sel=null;rng=null;render();return}   // a tap on the clef / key / time signature: it turns blue (hold it for the menu)
   if(hold){const g=items.filter(x=>x.T>=rng.T0-EPS&&x.T<rng.T1-EPS);
     if(g.length===1&&g[0].rest&&!(g[0].T<EPS&&g[0].T+span(g[0])>BL()-EPS)&&!(g[0].n&&g[0].n===selWas)){const x=g[0];rng=null;   // (a bar-long rest, or a rest that was already selected, keeps the blue selection)                // held on a single rest: select just that rest (its length can change)
       if(x.n)sel=x.n;else{sel={T:x.T,d:x.len,rest:true};notes.push(sel)}}
@@ -1880,7 +1880,7 @@ const vdSlide=dir=>{if(press&&press.vd)press.vd.lockT=performance.now()+400;goBa
 function goBar(dir,quiet){
   const to=cur+dir;if(to<0)return;
   bars[cur]={notes,tups};if(to>=bars.length)bars.push({notes:[],tups:[]});
-  cur=to;({notes,tups}=bars[cur]);sel=null;rng=null;arm={rest:false,tup:0,alt:arm.lock?arm.alt:null,lock:!!arm.lock};render();
+  cur=to;({notes,tups}=bars[cur]);sel=null;rng=null;clefSel=false;arm={rest:false,tup:0,alt:arm.lock?arm.alt:null,lock:!!arm.lock};render();
 }
 {let sw=null;const area=document.getElementById('scoreArea');   // swipes on the empty page around the bar work too
  area.addEventListener('pointerdown',e=>{if(e.target===area&&!ovOn){sw={x:e.clientX,y:e.clientY,on:false,t:performance.now()};try{area.setPointerCapture(e.pointerId)}catch(_){}}});
@@ -2126,9 +2126,9 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  area.addEventListener('touchend',e=>{if(!pinching||e.touches.length)return;pinching=false;sc.style.transition='transform .2s';sc.style.transform='none';
    if(!ovOn&&ratio<.8)openOverview();else if(ovOn&&ratio>1.25)closeOverview();});
  document.addEventListener('gesturestart',e=>e.preventDefault());}
-document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
+document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797112211';
+const APPV='1797112357';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
