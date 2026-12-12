@@ -129,6 +129,14 @@ body.ovmode #sc{visibility:hidden}
 .lib .lit button{min-width:0;height:36px;font-size:14px;padding:0 12px;border-radius:10px;background:rgba(120,120,128,.16);color:#1c1c1e}.lib .lit button.del{color:#d70015}.lib .lempty{text-align:center;color:#8e8e93}
 .lask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-family:-apple-system,system-ui,sans-serif}.lask>div{background:#fff;border-radius:16px;padding:18px;width:280px;display:flex;flex-direction:column;gap:8px;text-align:center}.lask p{margin:0 0 6px;font-size:16px}.lask button{height:44px;border:0;border-radius:12px;font:600 16px -apple-system,system-ui,sans-serif;background:rgba(120,120,128,.14);color:#1c1c1e}.lask button.go{background:#007aff;color:#fff}
 .updbtn.upd2{top:58px;left:14px}
+.updbtn.srchbtn{top:58px;left:auto;right:14px}
+.srch{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.25);display:none}.srch.on{display:block}
+.srch .sbox{background:#fff;padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;box-shadow:0 6px 24px rgba(0,0,0,.15);border-radius:0 0 18px 18px}
+.srch .srow{display:flex;gap:8px;align-items:center}.srch input{flex:1;height:40px;border:0;border-radius:12px;background:rgba(120,120,128,.14);padding:0 12px;font:17px -apple-system,system-ui,sans-serif;outline:none}
+.srch .sx{border:0;background:none;color:#007aff;font:17px -apple-system,system-ui,sans-serif}
+.srch .sres{max-height:45vh;overflow:auto;margin-top:6px}.srch .sres button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;padding:10px 6px;border-bottom:.5px solid rgba(60,60,67,.15);font:500 17px -apple-system,system-ui,sans-serif;color:#1c1c1e;text-align:left}
+.srch .sres button span{font:400 13px -apple-system,system-ui,sans-serif;color:#8e8e93}.srch .sres button:active{background:rgba(0,122,255,.1)}.srch .snone{color:#8e8e93;padding:12px 6px;font:15px -apple-system,system-ui,sans-serif}
+.glow{animation:glow 1s ease-in-out 3;box-shadow:0 0 0 3px #007aff!important}@keyframes glow{0%,100%{box-shadow:0 0 0 3px #007aff}50%{box-shadow:0 0 0 7px rgba(0,122,255,.35)}}
 .phint{position:fixed;transform:translateX(-50%);z-index:30;background:rgba(28,28,30,.82);color:#fff;font:500 13px -apple-system,system-ui,sans-serif;padding:6px 11px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}.phint.on{opacity:1}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
 .editbar{position:fixed;z-index:9;display:flex;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
@@ -173,7 +181,7 @@ body.ovmode #sc{visibility:hidden}
 </style>
 </head>
 <body>
-<div class="score" id="scoreArea"><div class="itabs" id="itabs"></div><div class="ov" id="ov"></div><button class="keybtn" id="keyBtn" aria-label="Key signature"></button><button class="updbtn" id="bLib" aria-label="My scores"><svg viewBox="0 0 20 16" width="17" height="14" style="vertical-align:-2px;margin-right:5px"><path d="M1 3a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Scores</button><button class="updbtn upd2" id="bUpd" data-tip="Check for app update (beta)">Update app</button><button class="micbtn" id="bMic" aria-label="Sing" data-tip="Record (sing or play)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="singlive" id="singLive"></div><button class="playbtn" id="bPlay" aria-label="Play" data-tip="Play · keep holding for tempo"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button><svg id="sc" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="score" id="scoreArea"><div class="itabs" id="itabs"></div><div class="ov" id="ov"></div><button class="keybtn" id="keyBtn" aria-label="Key signature"></button><button class="updbtn" id="bLib" aria-label="My scores"><svg viewBox="0 0 20 16" width="17" height="14" style="vertical-align:-2px;margin-right:5px"><path d="M1 3a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Scores</button><button class="updbtn upd2" id="bUpd" data-tip="Check for app update (beta)">Update app</button><button class="updbtn srchbtn" id="bSrch" aria-label="Search" data-tip="Search for any button or feature"><svg viewBox="0 0 20 20" width="14" height="14" style="vertical-align:-2px;margin-right:5px"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Search</button><button class="micbtn" id="bMic" aria-label="Sing" data-tip="Record (sing or play)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="singlive" id="singLive"></div><button class="playbtn" id="bPlay" aria-label="Play" data-tip="Play · keep holding for tempo"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button><svg id="sc" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"></svg></div>
 <div class="editbar" id="editBar"><button data-e="cut">Cut</button><button data-e="copy">Copy</button><button data-e="paste">Paste</button><button data-e="clear">Delete</button><button data-e="rmbar">Remove bar</button></div><div class="nextwrap"><div class="nextchip" id="nextChip" aria-label="Next tap writes" data-tip="Next tap writes this"></div><div class="ud"><button class="k" id="kLeft" aria-label="Previous note"><svg viewBox="0 0 30 40"><path d="M18 13l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="k" id="kRight" aria-label="Next note"><svg viewBox="0 0 30 40"><path d="M12 13l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="k" id="kUp" aria-label="Up a step" disabled><svg viewBox="0 0 30 40"><path d="M8 23l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="k" id="kDown" aria-label="Down a step" disabled><svg viewBox="0 0 30 40"><path d="M8 17l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="ur"><button id="bUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="bRedo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div>
 <div class="pad" id="pad">
   <button class="k" id="kShort" aria-label="Shorter" disabled><svg viewBox="0 0 30 40"></svg></button>
@@ -1329,9 +1337,55 @@ document.addEventListener('pointerdown',e=>{if(pmenu.classList.contains('open')&
 document.getElementById('bUndo').addEventListener('click',undo);document.getElementById('bRedo').addEventListener('click',redo);
 document.getElementById('keyBtn').addEventListener('click',e=>{e.stopPropagation();openKeys()});
 document.getElementById('bLib').addEventListener('click',()=>libOpen());
+// ===== Search: type what you're looking for (like Sibelius's Command Search). Tap a result: it's done or opened, and its button glows so you learn where it lives =====
+{const P1=1,P2=2;const page=n=>{const pad=document.getElementById('pad'),on2=pad.classList.contains('p2');if((n===P2)!==on2)document.getElementById('pDots').click()};
+ const glow=ids=>setTimeout(()=>ids.forEach(id=>{const el=document.getElementById(id);if(!el)return;el.classList.remove('glow');void el.offsetWidth;el.classList.add('glow');setTimeout(()=>el.classList.remove('glow'),3200)}),260);
+ const K=(name,where,keys,ids,pg,act)=>({name,where,keys:(name+' '+keys).toLowerCase(),ids,pg,act});
+ const IDX=[
+  K('Shorter note','Note input','shorter smaller faster eighth 8th 16th sixteenth quarter note value length duration rhythm',['kShort'],P1),
+  K('Longer note','Note input','longer bigger slower half whole quarter note value length duration rhythm',['kLong'],P1),
+  K('Dot','Note input','dotted dot augmentation',['kDot'],P1),
+  K('Tie','Note input','tie tied hold over',['kTie'],P1),
+  K('Tuplets','Note input · hold for more','triplet tuplet duplet quintuplet sextuplet 3 5 6',['kTrip'],P1),
+  K('Respell','Note input','respell enharmonic f# gb spelling',['kResp'],P1),
+  K('Write rests / notes','Note input','rest rests silence pause write notes remove notes',['kRest'],P1),
+  K('Flat','Note input','flat accidental b ♭',['kFlat'],P1),K('Natural','Note input','natural accidental ♮',['kNat'],P1),K('Sharp','Note input','sharp accidental # ♯',['kSharp'],P1),
+  K('Staccato','Articulations & more','staccato short dot articulation',['kStac'],P2),K('Tenuto','Articulations & more','tenuto line full length articulation',['kTen'],P2),
+  K('Accent','Articulations & more','accent marcato > loud articulation',['kAcc'],P2),K('Trill','Articulations & more','trill tr ornament shake',['kTr'],P2),
+  K('Slur','Articulations & more','slur legato phrase curve',['kSlur'],P2),K('Crescendo','Articulations & more','crescendo cresc hairpin louder dynamics <',['kCresc'],P2),
+  K('Decrescendo','Articulations & more','decrescendo diminuendo dim hairpin softer quieter dynamics >',['kDim'],P2),K('Glissando','Articulations & more','glissando gliss slide portamento',['kGl'],P2),
+  K('1st ending','Articulations & more','1st first ending volta repeat bracket',['kV1'],P2),K('2nd ending','Articulations & more','2nd second ending volta repeat bracket',['kV2'],P2),
+  K('Left barline','Articulations & more · or hold a barline','barline bar line left start repeat double final',['kBlL'],P2),K('Right barline','Articulations & more · or hold a barline','barline bar line right end repeat double final',['kBl'],P2),
+  K('Move note up / down','Arrows · hold for intervals','up down pitch higher lower move transpose interval third fifth octave',['kUp','kDown']),
+  K('Previous / next note','Arrows','left right previous next move selection',['kLeft','kRight']),
+  K('Undo / redo','','undo redo back mistake',['bUndo','bRedo']),
+  K('Play','Top','play listen playback hear stop',['bPlay']),
+  K('Tempo & swing','Hold ▶','tempo speed bpm metronome swing straight jazz feel',['bPlay'],0,()=>openPmenu()),
+  K('Record (sing or play)','Top · 🎤','record sing microphone mic voice audio transcribe',['bMic']),
+  K('Recording settings & voice test','Hold 🎤','recording settings snap key exact pitch voice test tuning',['bMic'],0,()=>openRec()),
+  K('Time signature','Key button','time signature meter 4/4 3/4 6/8 custom',['keyBtn'],0,()=>openKeys()),
+  K('Key signature','Key button','key signature major minor sharps flats',['keyBtn'],0,()=>openKeys()),
+  K('Clef','Key button','clef treble bass alto tenor',['keyBtn'],0,()=>openKeys()),
+  K('My scores','Scores','scores files save open new import share delete library export pscore',['bLib'],0,()=>libOpen()),
+  K('Instruments','Swipe up under the keypad','instrument instruments piano guitar violin add staff part sound',[],0,()=>openInst()),
+  K('Zoom out (full score)','Pinch the score','zoom out full score overview all bars page pinch',[],0,()=>openOverview()),
+  K('Select, copy, paste, delete','Hold a note','select selection copy paste cut delete remove bar blue',[],0,()=>ovToast('Hold a note: blue selection — then Copy, Paste, Cut, Delete, Remove bar')),
+  K('Update app','Top left','update refresh version',['bUpd'])];
+ const el=document.createElement('div');el.className='srch';el.innerHTML='<div class="sbox"><div class="srow"><input type="search" placeholder="Search — e.g. barline, trill, tempo" enterkeyhint="search" autocomplete="off"><button class="sx">Cancel</button></div><div class="sres"></div></div>';document.body.appendChild(el);
+ const inp=el.querySelector('input'),res=el.querySelector('.sres');let found=[];
+ const find=q=>{q=q.trim().toLowerCase();if(!q)return[];const ws=q.split(/\s+/);return IDX.map(it=>{let sc=0;for(const w of ws){if(!it.keys.includes(w))return null;sc+=it.name.toLowerCase().startsWith(w)?3:it.name.toLowerCase().includes(w)?2:1}return[sc,it]}).filter(Boolean).sort((a,b)=>b[0]-a[0]).map(x=>x[1])};
+ const show=()=>{found=find(inp.value);res.innerHTML=!inp.value.trim()?'':found.length?found.map((it,i)=>`<button data-i="${i}">${it.name}${it.where?`<span>${it.where}</span>`:''}</button>`).join(''):'<div class="snone">Nothing found</div>'};
+ const close=()=>{el.classList.remove('on');inp.blur()};
+ const go=list=>{close();if(!list.length)return;const pg=list.find(it=>it.pg)?.pg;if(pg)page(pg);const one=list.length===1||list.every(it=>it.act===list[0].act)?list[0]:null;if(one&&one.act)setTimeout(one.act,250);glow([...new Set(list.flatMap(it=>it.ids))])};
+ inp.addEventListener('input',show);
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go(found.filter(it=>!it.act||found.length===1))}});   // Search key: every matching button glows (e.g. both barlines)
+ res.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)go([found[+b.dataset.i]])});
+ el.querySelector('.sx').addEventListener('click',close);el.addEventListener('click',e=>{if(e.target===el)close()});
+ el.addEventListener('touchmove',e=>{if(!e.target.closest('.sres'))e.preventDefault()},{passive:false});
+ document.getElementById('bSrch').addEventListener('click',()=>{stopPlay();inp.value='';show();el.classList.add('on');inp.focus()})}
 // hold any button to see what it is (like hovering on a computer); letting go after that doesn't press it
 {const tip=document.createElement('div');tip.className='tip';document.body.appendChild(tip);let t=0,el=null,shown=false,eat=null;
- const SEL='.k,.ur button,.ud button,#bMic,#bPlay,#bLib,#bUpd,#keyBtn,#nextChip';const OWN=['kTrip','bPlay','kUp','kDown','bMic'],NOTIP=['kUp','kDown','bMic','bPlay'];   // these have their own hold menus
+ const SEL='.k,.ur button,.ud button,#bMic,#bPlay,#bLib,#bUpd,#bSrch,#keyBtn,#nextChip';const OWN=['kTrip','bPlay','kUp','kDown','bMic'],NOTIP=['kUp','kDown','bMic','bPlay'];   // these have their own hold menus
  const name=b=>b.dataset.tip||({Rests:'Write rests',Notes:'Write notes','Previous note':'Previous note or rest','Next note':'Next note or rest',Shorter:'Shorter note',Longer:'Longer note','Up a step':'Move note up','Down a step':'Move note down'})[b.getAttribute('aria-label')]||b.getAttribute('aria-label')||b.textContent.trim();
  const hide=()=>{clearTimeout(t);tip.classList.remove('on');el=null};
  document.addEventListener('pointerdown',e=>{const b=e.target.closest(SEL);hide();shown=false;if(!b)return;el=b;t=setTimeout(()=>{if(el!==b||NOTIP.includes(b.id))return;const r=b.getBoundingClientRect();tip.textContent=name(b);
@@ -1855,7 +1909,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797099280';
+const APPV='1797099598';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
