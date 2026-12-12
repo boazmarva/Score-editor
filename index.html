@@ -120,6 +120,7 @@ body.ovmode #sc{visibility:hidden}
 .kmenu .tsok{display:flex;gap:10px;padding:4px 12px 14px}.kmenu .tsok button{flex:1;height:46px;border-radius:12px;border:0;background:rgba(120,120,128,.12);font:600 16px -apple-system,system-ui,sans-serif;color:#1c1c1e;justify-content:center}.kmenu .tsok .go{background:#007aff;color:#fff}
 .kmenu .vtrow{display:flex;gap:8px;padding:4px 12px 14px}.kmenu .vtrow button{flex:1;height:44px;border-radius:12px;border:0;background:rgba(120,120,128,.12);font:600 15px -apple-system,system-ui,sans-serif;color:#1c1c1e;justify-content:center}.kmenu .vtrow button.on{background:rgba(0,122,255,.16);color:#0a5fd0}
 .vt{position:fixed;inset:0;z-index:50;background:rgba(255,255,255,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;text-align:center;font-family:-apple-system,system-ui,sans-serif}.vt.on{display:flex}.vt h2{font-size:22px;margin:0}.vt p{font-size:16px;color:#3c3c43;margin:0;max-width:320px;line-height:1.4}.vt .big{font:700 64px Georgia,serif;color:#007aff;min-height:76px}.vt button{height:50px;min-width:160px;border-radius:14px;border:0;font:600 17px -apple-system,system-ui,sans-serif;background:#007aff;color:#fff;padding:0 22px}.vt button.sec{background:rgba(120,120,128,.14);color:#1c1c1e}.vt .dots{display:flex;gap:6px}.vt .dots i{width:9px;height:9px;border-radius:50%;background:#d1d1d6}.vt .dots i.d{background:#007aff}
+.ivm{position:fixed;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:6px;display:none;flex-direction:column;gap:2px;min-width:120px;font-family:-apple-system,system-ui,sans-serif}.ivm.on{display:flex}.ivm .ivh{font-size:12px;color:#8e8e93;padding:4px 10px 2px}.ivm button{border:0;background:none;text-align:left;font:500 17px -apple-system,system-ui,sans-serif;padding:9px 12px;border-radius:9px;color:#1c1c1e}.ivm button:active{background:rgba(0,122,255,.12)}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
 .editbar{position:fixed;z-index:9;display:flex;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
 .editbar.on{opacity:1;pointer-events:auto}
@@ -1277,10 +1278,10 @@ document.getElementById('bUndo').addEventListener('click',undo);document.getElem
 document.getElementById('keyBtn').addEventListener('click',e=>{e.stopPropagation();openKeys()});
 // hold any button to see what it is (like hovering on a computer); letting go after that doesn't press it
 {const tip=document.createElement('div');tip.className='tip';document.body.appendChild(tip);let t=0,el=null,shown=false,eat=null;
- const SEL='.k,.ur button,.ud button,#bMic,#bPlay,#bUpd,#keyBtn,#nextChip';const OWN=['kTrip','bPlay'];   // these have their own hold menus
+ const SEL='.k,.ur button,.ud button,#bMic,#bPlay,#bUpd,#keyBtn,#nextChip';const OWN=['kTrip','bPlay','kUp','kDown'],NOTIP=['kUp','kDown'];   // these have their own hold menus
  const name=b=>b.dataset.tip||({Rests:'Write rests',Notes:'Write notes','Previous note':'Previous note or rest','Next note':'Next note or rest',Shorter:'Shorter note',Longer:'Longer note','Up a step':'Move note up','Down a step':'Move note down'})[b.getAttribute('aria-label')]||b.getAttribute('aria-label')||b.textContent.trim();
  const hide=()=>{clearTimeout(t);tip.classList.remove('on');el=null};
- document.addEventListener('pointerdown',e=>{const b=e.target.closest(SEL);hide();shown=false;if(!b)return;el=b;t=setTimeout(()=>{if(el!==b)return;const r=b.getBoundingClientRect();tip.textContent=name(b);
+ document.addEventListener('pointerdown',e=>{const b=e.target.closest(SEL);hide();shown=false;if(!b)return;el=b;t=setTimeout(()=>{if(el!==b||NOTIP.includes(b.id))return;const r=b.getBoundingClientRect();tip.textContent=name(b);
    tip.style.left=Math.max(70,Math.min(innerWidth-70,r.left+r.width/2))+'px';tip.style.top=(r.top-8)+'px';tip.classList.add('on');shown=true},420)},true);
  document.addEventListener('pointermove',e=>{if(el&&!shown){const r=el.getBoundingClientRect();if(e.clientX<r.left-10||e.clientX>r.right+10||e.clientY<r.top-10||e.clientY>r.bottom+10)hide()}},true);
  const up=()=>{if(shown&&el&&!OWN.includes(el.id))eat=el;hide()};document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',()=>hide(),true);
@@ -1396,6 +1397,19 @@ function selStep(dir){bars[cur]={notes,tups};
   if(ovOn&&ovSel){const r=document.getElementById('ovsel');openBarlines(left?ovSel.a.b-1:ovSel.z.b,left,r?r.getBoundingClientRect().bottom-20:null);return}openBarlines(left?cur-1:cur,left)}));   // the barline at the end of this bar (or of the selection)
 document.getElementById('kLeft').addEventListener('click',()=>selStep(-1));document.getElementById('kRight').addEventListener('click',()=>selStep(1));
 const aimFix=()=>{if(lastTap&&sel===lastTap.n&&(!selHd||selHd.h===0)&&performance.now()-lastTap.t<8000)lastTap.fix=sel.p};   // fixed right after writing it
+// hold ▲ or ▼: move by an interval (a 3rd, a 5th, an octave…) instead of one step. Counted on the staff, in the key, like Sibelius's Alt+↑/↓ by a step at a time.
+{const ivm=document.createElement('div');ivm.className='ivm';document.body.appendChild(ivm);let hold=null,eatIv=false;
+ const IV=[['2nd',1],['3rd',2],['4th',3],['5th',4],['6th',5],['7th',6],['Octave',7]];
+ const close=()=>{ivm.classList.remove('on')};
+ const apply=(dir,n)=>{const list=rng?notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS).flatMap(m=>[m,...(m.ch||[])]):sel&&!sel.rest?[curHead()]:[];if(!list.length)return;
+   if(list.some(h=>{const p=h.p-dir*n;return p<PMIN||p>PMAX}))return;list.forEach(h=>{h.p-=dir*n;delete h.alt});render();if(sel&&!sel.rest)playN(sel)};
+ const open=(btn,dir)=>{const r=btn.getBoundingClientRect();ivm.innerHTML=`<div class="ivh">${dir>0?'Up':'Down'} a…</div>`+IV.map(([l,n])=>`<button data-iv="${n}">${l}</button>`).join('');ivm.dataset.dir=dir;
+   ivm.style.right=(innerWidth-r.left+8)+'px';ivm.style.top=Math.max(8,Math.min(innerHeight-340,r.top-20))+'px';ivm.classList.add('on')};
+ [[kUp,1],[kDown,-1]].forEach(([b,dir])=>{b.addEventListener('pointerdown',()=>{eatIv=false;clearTimeout(hold);hold=setTimeout(()=>{if(b.disabled)return;eatIv=true;open(b,dir)},450)});
+   ['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>clearTimeout(hold)));
+   b.addEventListener('click',e=>{if(eatIv){eatIv=false;e.stopImmediatePropagation()}},true)});
+ ivm.addEventListener('click',e=>{const x=e.target.closest('[data-iv]');if(!x)return;apply(+ivm.dataset.dir,+x.dataset.iv);close()});
+ document.addEventListener('pointerdown',e=>{if(ivm.classList.contains('on')&&!e.target.closest('.ivm'))close()},true)}
 kUp.addEventListener('click',()=>{const hd=curHead();if(sel&&!sel.rest&&hd.p>PMIN){hd.p--;delete hd.alt;aimFix();render();playN(sel)}});   // a chord sounds whole, so you hear the change in context
 kDown.addEventListener('click',()=>{const hd=curHead();if(sel&&!sel.rest&&hd.p<PMAX){hd.p++;delete hd.alt;aimFix();render();playN(sel)}});
 kShort.addEventListener('click',()=>{if(!rng)armed=true;if(!sel&&!rng){if(base(lastLen/2)>=.125-EPS)lastLen/=2;keys();return}if(sel&&base(sel.d/2)>=.125-EPS)resize(sel,sel.d/2)}); // nothing selected: next notes get this length
@@ -1781,7 +1795,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797096298';
+const APPV='1797096482';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
