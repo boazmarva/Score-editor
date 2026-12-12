@@ -1936,7 +1936,7 @@ function placeOvEdit(){if(!ovOn||!ovSel){editBar.classList.remove('on');return}c
 
 // full score: whole bars selected → little ▲ ▼ arrows beside them move those bars up to the line above / down to the line below
 const ovMv=document.createElement('div');ovMv.className='ovmv';ovMv.innerHTML='<button data-d="-1"><svg viewBox="0 0 20 20"><path d="M5 12l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>To line above</button><button data-d="1"><svg viewBox="0 0 20 20"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>To line below</button>';document.body.appendChild(ovMv);
-const mvCan=()=>{if(!ovOn||!ovSel)return null;const {a,z}=ovSel;if(a.T>EPS||z.T<barLen(z.b)-EPS)return null;   // whole bars only
+const mvCan=()=>{if(!ovOn||!ovSel)return null;const {a,z}=ovSel;
   const st=lineStarts(),k=(()=>{let k=st.length-1;while(st[k]>a.b)k--;return k})(),s0=st[k],e=k+1<st.length?st[k+1]:bars.length;if(z.b>=e)return null;   // within one line
   return{st,k,s0,e,up:k>0,down:!(a.b===s0&&k===st.length-1)}};   // like Dorico: up takes the bars from the line's start to the selection; down takes the selection to the line's end
 function ovMove(dir){const c=mvCan();if(!c)return;const {st,s0,e}=c,{a,z}=ovSel;let b=st.slice(1);
@@ -2038,7 +2038,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797108999';
+const APPV='1797109123';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
