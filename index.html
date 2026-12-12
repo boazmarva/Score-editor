@@ -1467,10 +1467,12 @@ sc.addEventListener('pointermove',e=>{
     const step=()=>{const g=voltaGroup(cur);if(fwd?g[g.length-1]!==cur:g[0]!==cur)return false;const nb=cur+(fwd?1:-1);if(nb<0)return false;
       if(nb>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));if(sig[nb]&&sig[nb].v)return false;sig[nb]=sig[nb]||{};sig[nb].v=d.v;
       vdSlide(fwd?1:-1);selVolta={b:cur};const g2=voltaGroup(cur);ovToast('Ending covers bar'+(g2.length>1?'s ':' ')+(g2[0]+(pickup?0:1))+'–'+(g2[g2.length-1]+(pickup?0:1)));d.armed=false;return true};
-    if(atEdge){if(!d.edgeT&&step()){let gap=480;const go=()=>{d.edgeT=setTimeout(()=>{if(press&&press.vd===d&&step()){gap=Math.max(220,gap*.8);go()}else d.edgeT=null},gap)};go()}}   // held at the edge: it keeps going, faster and faster
-    else{if(d.edgeT){clearTimeout(d.edgeT);d.edgeT=null}
-      const fr=(q.x-X0)/(R-X0);if(fwd?fr>.75:fr<.25)d.armed=true;   // (after a page turn, move into the bar before it can shrink again)
-      const g=voltaGroup(cur);if(d.armed&&g.length>1&&(fwd?g[g.length-1]===cur&&fr<.5:g[0]===cur&&fr>.5)){const lb=cur;delete sig[cur].v;vdSlide(fwd?-1:1);selVolta={b:cur};d.armed=false;ovToast('Bar '+(lb+(pickup?0:1))+' left the ending')}}
+    // held at the edge: keeps adding bars; held back in the bar's first half: keeps letting bars go. Both repeat, faster and faster, while you hold.
+    const fr=(q.x-X0)/(R-X0),back=fwd?fr<.5:fr>.5;
+    const unstep=()=>{const g=voltaGroup(cur);if(g.length<2||(fwd?g[g.length-1]!==cur:g[0]!==cur))return false;const lb=cur;delete sig[cur].v;vdSlide(fwd?-1:1);selVolta={b:cur};ovToast('Bar '+(lb+(pickup?0:1))+' left the ending');return true};
+    const mode=atEdge?'add':back?'cut':null;
+    if(mode!==d.mode){if(d.edgeT){clearTimeout(d.edgeT);d.edgeT=null}d.mode=mode;
+      const f=mode==='add'?step:mode==='cut'?unstep:null;if(f&&f()){let gap=480;const go=()=>{d.edgeT=setTimeout(()=>{if(press&&press.vd===d&&d.mode===mode&&f()){gap=Math.max(220,gap*.8);go()}else d.edgeT=null},gap)};go()}}
     render();return}
   if(press&&press.hp){const S=press.hp,q=hitAt(e).q,cands=[...new Set(items.flatMap(it=>[it.T,it.T+(it.len||it.v||0)]).concat([BL()]))].filter(T=>S.a.b<cur||T>S.a.T+EPS);   // snap to where notes start or end
     const xOf=T=>T>=BL()-EPS?R-8:(items.find(it=>Math.abs(it.T-T)<EPS)||{x:X0}).x-8;let best=null,bd=1e9;cands.forEach(T=>{const d=Math.abs(xOf(T)-q.x);if(d<bd){bd=d;best=T}});
@@ -1760,7 +1762,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797089525';
+const APPV='1797089838';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
