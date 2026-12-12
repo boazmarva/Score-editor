@@ -1676,7 +1676,8 @@ sc.addEventListener('pointerdown',e=>{
   const inY=h.q.y>y(0)-30&&h.q.y<y(8)+30,sR=isStartT(blines[cur-1]),atStart=(sR&&h.q.x>X0-24&&h.q.x<X0)||h.q.x<L+16;   // the barline a bar starts with
   if(inY&&(Math.abs(h.q.x-R)<11||atStart)){const idx=atStart?cur-1:cur;press={...h,cx:e.clientX,cy:e.clientY,bl:true,timer:setTimeout(()=>{if(press&&press.bl&&!press.mode){press.done=true;openBarlines(idx,atStart)}},450)};return}   // hold a barline: barline menu   // hold the barline: barline menu
   if(h.q.x<X0-4){press={...h,cx:e.clientX,cy:e.clientY,clef:true};return}
-  press={...h,cx:e.clientX,cy:e.clientY,timer:setTimeout(()=>{press.hold=true;press.a=h.it;selWas=sel;sel=null;rng=grow(h.it.T,h.it.T+span(h.it));render();
+  let hc=null;if(h.it.n&&!h.it.rest&&inY&&Math.abs(h.q.x-h.it.x)<=11){const pf=(h.q.y-TOP)/(SP/2)+AIM,hs=heads(h.it.n);let hi=0;hs.forEach((x,k)=>{if(Math.abs(x.p-pf)<Math.abs(hs[hi].p-pf))hi=k});if(Math.abs(hs[hi].p-pf)<=1.2)hc={n:h.it.n,hi,p0:hs[hi].p}}   // finger right on a note head: it can be dragged up/down in pitch
+  press={...h,cx:e.clientX,cy:e.clientY,hc,timer:setTimeout(()=>{if(press.mode==='head')return;press.hold=true;press.a=h.it;selWas=sel;sel=null;rng=grow(h.it.T,h.it.T+span(h.it));render();
     press.timer2=setTimeout(()=>{if(press&&press.hold&&!press.moved){press.bar=true;rng={T0:0,T1:BL()};render()}},550)},450)}; // hold = blue selection; keep holding = whole bar
 });
 sc.addEventListener('pointermove',e=>{
@@ -1704,6 +1705,9 @@ sc.addEventListener('pointermove',e=>{
     const x=(S.n.sp||[]).find(z=>z.t===S.t);if(x&&best!==null&&Math.abs(x.T-best)>EPS){x.T=best;x.db=cur-S.a.b;render()}return}
   // each gesture on its own: the first clear movement decides. Mostly sideways = swipe to another bar;
   // mostly up/down = choosing the pitch of the note you're placing. After that the other one is ignored until you lift.
+  if(press&&press.hc&&!press.hold&&(!press.mode||press.mode==='head')){const dx=e.clientX-press.cx,dy=e.clientY-press.cy;   // drag a note head up/down: just its pitch changes
+    if(!press.mode&&Math.abs(dy)>6&&Math.abs(dy)>Math.abs(dx)){press.mode='head';press.h0=hist.length;clearTimeout(press.timer);clearTimeout(press.timer2);clearTimeout(press.gt);ghost(null);sel=press.hc.n;selHd={n:sel,h:press.hc.hi};rng=null}
+    if(press.mode==='head'){const m=sc.getScreenCTM(),np=clampP(press.hc.p0+Math.round(dy/(SP/2*m.d))),hd=heads(sel)[press.hc.hi];if(hd&&np!==hd.p){hd.p=np;delete hd.alt;render();tone(midiOf(np,keyAlt(np)),.4)}e.preventDefault();return}}
   if(press&&!press.hold&&!press.mode){const dx=e.clientX-press.cx,dy=e.clientY-press.cy;
     if(Math.hypot(dx,dy)>10){press.mode=Math.abs(dx)>Math.abs(dy)*1.5?'swipe':(dy<0&&!press.shown&&!press.armSel)?'vswipe':'pitch';
       if(press.mode==='vswipe'){press.vswipe=true;press.t0=performance.now();clearTimeout(press.timer);clearTimeout(press.timer2);clearTimeout(press.gt);ghost(null)}
@@ -1723,6 +1727,7 @@ sc.addEventListener('pointermove',e=>{
 sc.addEventListener('pointerup',e=>{
   if(press&&(press.hp||press.spTap||press.vd)){if(press.vd&&press.vd.edgeT)clearTimeout(press.vd.edgeT);press=null;vdLive=null;render();return}
   if(press&&pinching&&(press.swipe||press.vswipe)){const p=press;press=null;if(p.swipe)swipeEnd(0);if(p.vswipe)instEnd(0,0);return}
+  if(press&&press.mode==='head'){clearTimeout(press.timer);clearTimeout(press.timer2);const h0=press.h0;press=null;render();if(hist.length>h0+1)hist.length=h0+1;return}   // the whole drag is one undo step
   if(!press||pinching)return;clearTimeout(press.timer);clearTimeout(press.timer2);const {p,it,q,hold,bar,swipe,cx,gx,shown,gt,bl,vswipe,cy,t0}=press;clearTimeout(gt);press=null;
   if(vswipe){const d=e.clientY-cy;instEnd(d,d/Math.max(1,performance.now()-t0));return}
   if(swipe){swipeEnd(e.clientX-cx);return}
@@ -2016,7 +2021,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797107075';
+const APPV='1797107462';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
