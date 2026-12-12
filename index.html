@@ -1413,7 +1413,7 @@ function padShow(on){const pad=document.getElementById('pad'),B=document.body;if
   const A=read();els.forEach(e=>P.forEach(k=>e.style[k]=''));pad.style.opacity='';B.classList.toggle('padHidden',!on);const Z=read();B.classList.toggle('padHidden',on);   // A: now, Z: the end
   els.forEach(e=>{e.style.boxSizing='border-box';e.style.overflow='hidden'});
   const set=(t,dy)=>els.forEach((e,i)=>{P.forEach(k=>e.style[k]=(A[i][k]+(Z[i][k]-A[i][k])*t)+(k==='opacity'?'':'px'))});
-  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,T0=performance.now(),D=420;set(0);if(!on)B.classList.add('padHidden');else B.classList.remove('padHidden');set(0);
+  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,T0=performance.now(),D=200;set(0);if(!on)B.classList.add('padHidden');else B.classList.remove('padHidden');set(0);
   document.getElementById('pTitle').textContent=on?(pad.classList.contains('p2')?'Articulations & more':'Note input'):'Swipe up for notation';
   const step=()=>{const t=Math.min(1,(performance.now()-T0)/D),e=ease(t);set(e);pad.style.transform=on?`translateY(${(1-e)*24}px) scale(${1-(1-e)*.03})`:`translateY(${y0+(24-y0)*e}px) scale(${1-e*.03})`;
     if(t<1)pad._raf=requestAnimationFrame(step);else els.forEach(x=>{P.concat(['boxSizing','overflow','transition','transform']).forEach(k=>x.style[k]='')})};
@@ -1977,7 +1977,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797103043';
+const APPV='1797103165';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
