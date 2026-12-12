@@ -137,6 +137,8 @@ body.ovmode #sc{visibility:hidden}
 .srch .sres{max-height:45vh;overflow:auto;margin-top:6px}.srch .sres button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;padding:10px 6px;border-bottom:.5px solid rgba(60,60,67,.15);font:500 17px -apple-system,system-ui,sans-serif;color:#1c1c1e;text-align:left}
 .srch .sres button span{font:400 13px -apple-system,system-ui,sans-serif;color:#8e8e93}.srch .sres button:active{background:rgba(0,122,255,.1)}.srch .snone{color:#8e8e93;padding:12px 6px;font:15px -apple-system,system-ui,sans-serif}
 .glow{animation:glow 1s ease-in-out 3;box-shadow:0 0 0 3px #007aff!important}@keyframes glow{0%,100%{box-shadow:0 0 0 3px #007aff}50%{box-shadow:0 0 0 7px rgba(0,122,255,.35)}}
+#kShort,#kLong{position:relative;overflow:visible}#kShort::after,#kLong::after{position:absolute;top:50%;transform:translateY(-50%);font:600 11px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.45);pointer-events:none}
+#kShort::after{content:'‹';right:3px}#kLong::after{content:'›';left:3px}   /* tiny arrows between the two: shorter ‹ › longer, the quick change */
 .phint{position:fixed;transform:translateX(-50%);z-index:30;background:rgba(28,28,30,.82);color:#fff;font:500 13px -apple-system,system-ui,sans-serif;padding:6px 11px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}.phint.on{opacity:1}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
 .editbar{position:fixed;z-index:9;display:flex;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
@@ -1925,7 +1927,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797099930';
+const APPV='1797100106';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
