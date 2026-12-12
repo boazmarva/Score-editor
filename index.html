@@ -141,7 +141,7 @@ body.ovmode #sc{visibility:hidden}
 .qchg b{pointer-events:auto;touch-action:manipulation;padding:0 10px;cursor:pointer}
 .qchg #nextChip{position:absolute;top:0;width:46px;height:46px;transform:translateX(-50%);pointer-events:auto;touch-action:none}.qchg #nextChip svg{width:29px;height:38px}.qchg b{line-height:46px!important}
 .nextwrap{min-height:54px}
-.qchg{position:fixed;z-index:4;display:block;opacity:0;transition:opacity .2s ease;height:46px;font:500 11px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.55);pointer-events:none;transform:translateY(-100%);white-space:nowrap}.qchg b,.qchg i{position:absolute;top:0;transform:translateX(-50%)}.qchg b{font:600 17px -apple-system,system-ui,sans-serif;line-height:24px}.qchg i{font:500 11px -apple-system,system-ui,sans-serif;line-height:24px}.qchg b{transition:color .15s}.qchg b.hit{color:#007aff;transition:none}
+.qchg{position:fixed;z-index:4;display:block;opacity:0;transition:opacity .2s ease;height:46px;font:500 11px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.55);pointer-events:none;transform:translateY(-100%);white-space:nowrap}.qchg b,.qchg i{position:absolute;top:0;transform:translateX(-50%)}.qchg b{font:500 30px -apple-system,system-ui,sans-serif;line-height:24px}.qchg i{font:500 11px -apple-system,system-ui,sans-serif;line-height:24px}.qchg b{transition:color .15s}.qchg b.hit{color:#007aff;transition:none}
 body.padHidden #pad.pad{height:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;opacity:0;pointer-events:none;overflow:hidden;box-sizing:border-box}
 body.padHidden .pdots i{display:none}body.padHidden .pdots{margin:6px 0 8px;touch-action:none;cursor:pointer}body.padHidden .pdots span::before{content:'⌃ '}body.padHidden .nextwrap{height:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;opacity:0;overflow:hidden;pointer-events:none}
 #keyBtn,#bLib,#bUpd,#bSrch,#bMic{transition:opacity .2s ease}body.padHidden #keyBtn,body.padHidden #bUpd,body.padHidden #bSrch,body.padHidden #bMic{opacity:0;pointer-events:none}body.padHidden .editbar{display:none!important}   /* keypad away: only the score and ▶ stay */
@@ -1358,7 +1358,7 @@ document.getElementById('bLib').addEventListener('click',()=>libOpen());
  const place=()=>{const pad=document.getElementById('pad'),a=abs(kShort),b=abs(kLong),pr=abs(pad);
    const vis=!(pad.classList.contains('p2')||!a.w||document.body.classList.contains('padHidden'));q.style.opacity=vis?'1':'0';document.getElementById('nextChip').style.pointerEvents=vis?'auto':'none';q.children[0].style.pointerEvents=q.children[2].style.pointerEvents=vis?'auto':'none';if(!vis)return;q.style.left=a.x+'px';   /* fades in and out; keeps its place while hidden */q.style.width=(b.x+b.w-a.x)+'px';q.style.top=(pr.y-3)+'px';
    const [l,t,r]=q.children;l.style.left=(a.w/2)+'px';r.style.left=(b.x+b.w/2-a.x)+'px';t.style.left=((a.w/2+b.x+b.w/2-a.x)/2)+'px'};
- [[kShort,0],[kLong,2]].forEach(([k,i])=>k.addEventListener('click',()=>{const a=q.children[i];a.classList.add('hit');clearTimeout(a._t);a._t=setTimeout(()=>a.classList.remove('hit'),120)}));   // the arrow over the pressed key flashes blue
+ [[kShort,0],[kLong,2]].forEach(([k,i])=>{const fl=()=>{const a=q.children[i];a.classList.add('hit');clearTimeout(a._t);a._t=setTimeout(()=>a.classList.remove('hit'),150)};k.addEventListener('pointerdown',fl);q.children[i].addEventListener('pointerdown',fl)});   /* flashes the moment the finger touches (key or arrow) */   // the arrow over the pressed key flashes blue
  place();addEventListener('resize',place);new MutationObserver(place).observe(document.getElementById('pad'),{attributes:true,attributeFilter:['class','style']});setInterval(place,1000)}
 // ===== Search: type what you're looking for (like Sibelius's Command Search). Tap a result: it's done or opened, and its button glows so you learn where it lives =====
 {const P1=1,P2=2;const page=n=>{const pad=document.getElementById('pad'),on2=pad.classList.contains('p2');if((n===P2)!==on2)document.getElementById('pDots').click()};
@@ -2015,7 +2015,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797106536';
+const APPV='1797106687';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
