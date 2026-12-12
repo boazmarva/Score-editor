@@ -610,7 +610,7 @@ function render(){
   sc.innerHTML=o;keys();placeEdit();
   if(ovOn&&!OVBUILD&&!OV_BARE&&!ovQ)ovQ=requestAnimationFrame(()=>{ovQ=0;if(ovOn)openOverview()});   // full score open: show the change there
 }
-let ovV={},selWas=null,hpHit=[],spHit=[],selSpan=null,vHit=null,selVolta=null;   // vHit: the ending bracket in this bar; selVolta: a tapped ending {b}   // selSpan: a tapped slur/hairpin {n,t} — blue, with Delete
+let ovSpH={},ovHpH={},ovIt={},ovV={},selWas=null,hpHit=[],spHit=[],selSpan=null,vHit=null,selVolta=null;   // vHit: the ending bracket in this bar; selVolta: a tapped ending {b}   // selSpan: a tapped slur/hairpin {n,t} — blue, with Delete
 function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=[];spHit=[];vHit=null}
   if(OV_BARE&&cur+1<bars.length&&clefAt(stf,cur+1)!==CLEF)o0=clefChgSvg(clefAt(stf,cur+1),R-blPad()-21,y);else o0='';
   let o='';if(active&&rng){const g=its.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);  // blue box behind the selected range
@@ -758,6 +758,7 @@ function pasteAt(P){bars[cur]={notes,tups};let first=null;clip.segs.forEach((sg,
   const c=actx(),t0=c.currentTime+.03;first.nn.forEach(m=>{if(!m.rest&&m.T<P+2)voiceAt(midiOf(m.p,altOf(m)),t0+(m.T-P)*.25,.2,c.destination)})}   // a little taste of what landed
 editBar.addEventListener('pointerdown',e=>e.stopPropagation());
 editBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.e;
+  if(ovOn&&selSpan&&k==='clear'){const sp=selSpan.n.sp||[],i=sp.findIndex(x=>x.t===selSpan.t);if(i>=0)sp.splice(i,1);if(!sp.length)delete selSpan.n.sp;selSpan=null;editBar.classList.remove('on');render();openOverview();return}
   if(ovOn&&selVolta&&k==='clear'){voltaGroup(selVolta.b).forEach(b=>{delete sig[b].v});selVolta=null;editBar.classList.remove('on');render();openOverview();return}
   if(ovOn){ovEdit(k);return}
   if(k==='rmbar'&&rng){removeBars(cur,cur);render();ovToast('Bar removed');return}
@@ -1563,14 +1564,14 @@ let OVBUILD=false,ovQ=0,OVIT=[],ovSel=null,ovPaste=false,pinching=false,ovOn=fal
 // with clef and key signature (time signature only on the first), bar numbers at the start of each system, barlines
 // between bars, a final barline at the end. Bars get space according to what's in them, and each system is justified
 // to the page width (the last one only if it's mostly full).
-let OVK={};function drawBare(i,vbw){bars[cur]={notes,tups};cur=i;({notes,tups}=bars[i]);const k=i===OVK.cur&&stf===OVK.stf;sel=k?OVK.sel:null;rng=k?OVK.rng:null;VBW0=vbw;OV_BARE=true;render();
+let OVK={};function drawBare(i,vbw){bars[cur]={notes,tups};cur=i;({notes,tups}=bars[i]);const k=i===OVK.cur&&stf===OVK.stf;sel=k?OVK.sel:null;rng=k?OVK.rng:null;VBW0=vbw;OV_BARE=true;render();ovSpH[i]=spHit.slice();ovHpH[i]=hpHit.slice();ovIt[i]={its:items.filter(it=>!it.cont).map(it=>({T:it.T,x:it.x})),R,BL:BL()};   // what can be tapped in this bar (full score)
   return{inner:sc.innerHTML.replace(/<g id="ghost"[^>]*><\/g>|<line id="ph"[^>]*\/>/g,''),w:R-L}}
 // lines of the full score: 4 bars a line unless you've moved bars between lines
 function lineStarts(){const n=bars.length;let st=breaks?[0,...breaks.filter(b=>b>0&&b<n)]:[];
   if(!breaks){st.push(0);for(let i=pickup?5:4;i<n;i+=4)st.push(i)}   // a pickup rides along on the first line
   else{const last=st[st.length-1];for(let i=last+4;i<n;i+=4)st.push(i)}  // bars added after your custom lines keep going 4 a line
   return [...new Set(st)].sort((a,b)=>a-b)}
-function buildScore(){ovV={};
+function buildScore(){ovV={};ovSpH={};ovHpH={};ovIt={};
   const sv={cur,notes,tups,sel,rng};bars[cur]={notes,tups};OVK={cur,stf,sel,rng};
   const VV=VIS(),NS=VV.length,MX=NS>1?46:12,SYS=118,TOPY=78,mins=(MEAS=true,bars.map((_,i)=>drawBare(i,100).w)),_m=(MEAS=false),nat=mins.map((w,i)=>i===0&&pickup?Math.max(w+2,16+60*pickup/fullLen(0)):Math.max(70,w*1.3));  // mins: the least room a bar needs
   const preT=row=>row[0]===0||tsChg(row[0]),pre=row=>atBar(row[0],()=>(preT(row)?52+tsW():48)+maxKW()),st=lineStarts(),systems=st.map((s0,k)=>{const e=k+1<st.length?st[k+1]:bars.length,r=[];for(let i=s0;i<e;i++)r.push(i);return r});
@@ -1635,7 +1636,7 @@ function closeOverview(to){
   render();try{sc.animate([{transform:'scale(.6)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})}catch(_){}
 }
 document.getElementById('ov').addEventListener('click',e=>{if(ovDrag.used){ovDrag.used=false;return}
-  if(selVolta){selVolta=null;editBar.classList.remove('on');openOverview();return}
+  if(selVolta||selSpan){selVolta=null;selSpan=null;editBar.classList.remove('on');openOverview();return}
   if(ovPaste&&clip){const r=e.target.closest('rect[data-b]');if(r){const i=+r.dataset.b,q=ovPt(e),j=ovStaff(i,q),it=ovItem(i,j,q.x);ovSel={j,a:{b:i,T:it.T},z:{b:i,T:it.E}};drawOvSel();placeOvEdit();return}   // picking where to paste
     ovPaste=false;ovSel=null;drawOvSel();editBar.classList.remove('on');return}
   if(ovSel&&!e.target.closest('[data-add]')){ovSel=null;drawOvSel();editBar.classList.remove('on');return}
@@ -1696,6 +1697,20 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
    if(z===vd.z)return;for(let b=vd.a;b<=Math.max(z,vd.z);b++){if(b<=z){sig[b]=sig[b]||{};sig[b].v=vd.v}else if(sig[b])delete sig[b].v}vd.z=z;selVolta={b:vd.a}}editBar.classList.remove('on');openOverview()},true);
  const vend=e=>{if(!vd)return;e.stopPropagation();const m=vd.moved;vd=null;ovDrag.used=true;openOverview();ovVEdit()};
  ov.addEventListener('pointerup',vend,true);ov.addEventListener('pointercancel',vend,true);}
+// full score: slurs, hairpins and glissandos work as on the bar screen — tap to select (blue, Delete), drag a hairpin's end to make it longer or shorter, across bars
+{const ov=document.getElementById('ov');let hd=null;const P=(b,x,y)=>{const g=ovGeo[b];return g?{x:x+g.x-L,y:y+g.sy-TT}:null};
+ ov.addEventListener('pointerdown',e=>{if(!document.getElementById('ovsvg')||e.target.closest('[data-cur],.ovtitle,[data-add]'))return;const q=ovPt(e);
+   let H=null;for(const b in ovHpH)for(const h of ovHpH[b]){const p=P(+b,h.x,h.y);if(p&&Math.abs(q.x-p.x)<12&&Math.abs(q.y-p.y)<12)H=h}
+   let G=null;if(!H)for(const b in ovSpH)for(const g of ovSpH[b]){const a=P(+b,g.x1,g.y),z=P(+b,g.x2,g.y);if(a&&q.x>=a.x-5&&q.x<=z.x+5&&Math.abs(q.y-a.y)<11)G=g}
+   const S=H?H.S:G?G.S:null;if(!S)return;e.stopPropagation();selSpan={n:S.n,t:S.t};selVolta=null;ovSel=null;hd=H?{S,x0:e.clientX,y0:e.clientY}:{tap:1};openOverview();ovSpEdit();try{ov.setPointerCapture(e.pointerId)}catch(_){}},true);
+ ov.addEventListener('pointermove',e=>{if(!hd)return;e.stopPropagation();if(hd.tap||Math.hypot(e.clientX-hd.x0,e.clientY-hd.y0)<6)return;const q=ovPt(e),S=hd.S;
+   let best=null,bd=1e9;for(const k in ovIt){const b=+k,I=ovIt[b],g=ovGeo[b];if(!g||b<S.a.b)continue;const cands=I.its.map(it=>({T:it.T,x:it.x-8})).concat([{T:I.BL,x:I.R-8}]);
+     cands.forEach(c=>{if(b===S.a.b&&c.T<=S.a.T+EPS)return;if(c.T<EPS&&b>S.a.b)return;const px=c.x+g.x-L,py=g.sy+2*SP,d=Math.abs(px-q.x)+Math.abs(py-q.y)*3;if(d<bd){bd=d;best={b,T:c.T}}})}   // snap to where notes start or end, in any bar after the start
+   const x=(S.n.sp||[]).find(z=>z.t===S.t);if(x&&best&&(x.db!==best.b-S.a.b||Math.abs(x.T-best.T)>EPS)){x.T=best.T;x.db=best.b-S.a.b;editBar.classList.remove('on');openOverview()}},true);
+ const end=e=>{if(!hd)return;e.stopPropagation();hd=null;ovDrag.used=true;openOverview();ovSpEdit()};ov.addEventListener('pointerup',end,true);ov.addEventListener('pointercancel',end,true)}
+function ovSpEdit(){if(!ovOn||!selSpan){return}let g=null,gb=null;for(const b in ovSpH)for(const x of ovSpH[b])if(!g&&x.S.n===selSpan.n&&x.S.t===selSpan.t){g=x;gb=+b}const svg=document.getElementById('ovsvg');if(!g||!svg||!ovGeo[gb]){editBar.classList.remove('on');return}
+  ['cut','copy','paste','rmbar'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='none');editBar.querySelector('[data-e="clear"]').style.display='';
+  const G=ovGeo[gb],m=svg.getScreenCTM(),x=m.a*((g.x1+g.x2)/2+G.x-L)+m.e,y=m.d*(g.y+G.sy-TT)+m.f-16,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,x))+'px';editBar.style.top=Math.max(60,y)+'px';editBar.classList.add('on')}
 function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){editBar.classList.remove('on');return}const g=voltaGroup(selVolta.b),G=ovGeo[g[0]],h=ovV[g[0]],svg=document.getElementById('ovsvg');if(!G||!h||!svg)return;
   ['cut','copy','paste','rmbar'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='none');editBar.querySelector('[data-e="clear"]').style.display='';
   const m=svg.getScreenCTM(),x=m.a*(h.x1+G.x-L+20)+m.e,y=m.d*(h.y+G.sy-TT)+m.f-14,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,x))+'px';editBar.style.top=Math.max(60,y)+'px';editBar.classList.add('on')}
@@ -1737,7 +1752,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797087943';
+const APPV='1797088384';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
