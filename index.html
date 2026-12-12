@@ -50,7 +50,7 @@ body.tabs .itabs{display:flex}body.tabs .ov{top:138px}
 .ur button:active:not(:disabled){transform:scale(.9);background:rgba(120,120,128,.24)}
 .ur button:disabled{opacity:.3}
 .ur svg{width:20px;height:20px}
-.ov{position:absolute;inset:100px 0 0;overflow-y:auto;display:none;padding:4px 40px 28px 6px;touch-action:pan-y;z-index:3;background:#fff}
+.ov{position:absolute;inset:100px 0 0;overflow-y:auto;display:none;padding:4px 6px 28px;touch-action:pan-y;z-index:3;background:#fff}
 .ov.show{display:block;animation:ovin .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes ovin{from{opacity:0;transform:scale(1.25)}to{opacity:1;transform:none}}
 .ov svg{display:block;width:100%;height:auto}
@@ -150,7 +150,7 @@ body.padHidden #iHint.ihint{height:0;opacity:0;padding-top:0;padding-bottom:0;ma
 .ndrag{position:fixed;z-index:70;display:none;align-items:center;gap:6px;pointer-events:none;color:rgba(60,60,67,.45)}.ndrag.on{display:flex}   /* the note head (or the rest) sits exactly under the finger */.ndrag.ok{color:#007aff}.ndrag b{position:absolute;left:100%;top:0;margin-left:4px;transform:translateX(-50%);white-space:nowrap;font:600 13px -apple-system,system-ui,sans-serif;background:#007aff;color:#fff;border-radius:8px;padding:2px 6px}.ndrag b:empty{display:none}
 .phint{position:fixed;transform:translateX(-50%);z-index:30;background:rgba(28,28,30,.82);color:#fff;font:500 13px -apple-system,system-ui,sans-serif;padding:6px 11px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}.phint.on{opacity:1}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
-.ovmv{position:fixed;z-index:9;display:none;flex-direction:column;gap:4px;transform:translateY(-50%)}.ovmv.on{display:flex}body.padHidden .ovmv{display:none!important}.ovmv button{width:28px;height:28px;border:0;border-radius:8px;background:#eef3fc;color:#2b6cd6;display:flex;align-items:center;justify-content:center;padding:0;touch-action:manipulation}.ovmv button:active{background:#d6e3fa}.ovmv button svg{width:14px;height:14px}
+.ovmv{position:fixed;z-index:9;display:none;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translateX(-50%)}.ovmv.on{display:flex}body.padHidden .ovmv{display:none!important}.ovmv button{background:none;border:0;color:#fff;font:500 15px -apple-system,system-ui,sans-serif;padding:10px 14px;touch-action:manipulation;white-space:nowrap;display:flex;align-items:center;gap:6px}.ovmv button+button{border-left:1px solid rgba(255,255,255,.18)}.ovmv button:active{background:rgba(255,255,255,.12)}.ovmv button svg{width:14px;height:14px}
 .editbar{position:fixed;z-index:9;display:flex;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
 .editbar.on{opacity:1;pointer-events:auto}
 .editbar button{background:none;border:0;color:#fff;font:500 15px -apple-system,system-ui,sans-serif;padding:10px 14px;touch-action:manipulation;white-space:nowrap}
@@ -1935,19 +1935,19 @@ function placeOvEdit(){if(!ovOn||!ovSel){editBar.classList.remove('on');return}c
   const bb=r.firstChild.getBoundingClientRect(),w=editBar.offsetWidth||180;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,bb.left+bb.width/2))+'px';editBar.style.top=Math.max(60,bb.top-8)+'px';editBar.classList.add('on')}
 
 // full score: whole bars selected → little ▲ ▼ arrows beside them move those bars up to the line above / down to the line below
-const ovMv=document.createElement('div');ovMv.className='ovmv';ovMv.innerHTML='<button data-d="-1" aria-label="Move bars up a line"><svg viewBox="0 0 20 20"><path d="M5 12l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button data-d="1" aria-label="Move bars down a line"><svg viewBox="0 0 20 20"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';document.body.appendChild(ovMv);
+const ovMv=document.createElement('div');ovMv.className='ovmv';ovMv.innerHTML='<button data-d="-1"><svg viewBox="0 0 20 20"><path d="M5 12l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>To line above</button><button data-d="1"><svg viewBox="0 0 20 20"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>To line below</button>';document.body.appendChild(ovMv);
 const mvCan=()=>{if(!ovOn||!ovSel)return null;const {a,z}=ovSel;if(a.T>EPS||z.T<barLen(z.b)-EPS)return null;   // whole bars only
   const st=lineStarts(),k=(()=>{let k=st.length-1;while(st[k]>a.b)k--;return k})(),s0=st[k],e=k+1<st.length?st[k+1]:bars.length;if(z.b>=e)return null;   // within one line
-  return{st,k,s0,e,up:k>0&&a.b===s0,down:!(a.b===s0&&z.b===e-1&&k===st.length-1)}};
+  return{st,k,s0,e,up:k>0,down:!(a.b===s0&&k===st.length-1)}};   // like Dorico: up takes the bars from the line's start to the selection; down takes the selection to the line's end
 function ovMove(dir){const c=mvCan();if(!c)return;const {st,s0,e}=c,{a,z}=ovSel;let b=st.slice(1);
   if(dir<0){if(!c.up)return;b=b.filter(x=>x!==s0);if(z.b+1<e)b.push(z.b+1)}        // the bars join the end of the line above
-  else{if(!c.down)return;if(a.b===s0&&z.b===e-1)b=b.filter(x=>x!==e);else{if(a.b>s0)b.push(a.b);b=b.filter(x=>x!==e);if(z.b+1<e){b.push(e)}}}   // the bars go to the start of the line below
+  else{if(!c.down)return;if(a.b>s0)b.push(a.b);b=b.filter(x=>x!==e)}   // the bars go to the start of the line below
   breaks=[...new Set(b)].filter(x=>x>0&&x<bars.length).sort((x,y)=>x-y);openOverview()}
 ovMv.addEventListener('pointerdown',e=>e.stopPropagation());
 ovMv.addEventListener('click',e=>{const t=e.target.closest('button');if(t){e.stopPropagation();ovMove(+t.dataset.d)}});
 function placeOvMv(){const c=editBar.classList.contains('on')?mvCan():null,r=document.getElementById('ovsel');if(!c||!r||!r.lastChild||(!c.up&&!c.down)){ovMv.classList.remove('on');return}
   ovMv.children[0].style.display=c.up?'':'none';ovMv.children[1].style.display=c.down?'':'none';
-  const bb=r.lastChild.getBoundingClientRect(),x=document.getElementById('ov').getBoundingClientRect().right-36;ovMv.style.left=x+'px';ovMv.style.top=(bb.top+bb.height/2)+'px';ovMv.classList.add('on')}
+  const bb=r.lastChild.getBoundingClientRect();ovMv.classList.add('on');const w=ovMv.offsetWidth||260;ovMv.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,bb.left+bb.width/2))+'px';ovMv.style.top=(bb.bottom+8)+'px'}
 document.getElementById('ov').addEventListener('scroll',placeOvMv,{passive:true});new MutationObserver(placeOvMv).observe(editBar,{attributes:true,attributeFilter:['class','style']});
 const ovToastEl=document.createElement('div');ovToastEl.className='ovtoast';document.body.appendChild(ovToastEl);let ovToastT=0;
 function ovToast(t){ovToastEl.textContent=t;ovToastEl.classList.add('on');clearTimeout(ovToastT);ovToastT=setTimeout(()=>ovToastEl.classList.remove('on'),2600)}
@@ -2038,7 +2038,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797108498';
+const APPV='1797108700';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
