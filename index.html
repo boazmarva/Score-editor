@@ -1338,7 +1338,7 @@ document.addEventListener('pointerdown',e=>{if(pmenu.classList.contains('open')&
 document.getElementById('bUndo').addEventListener('click',undo);document.getElementById('bRedo').addEventListener('click',redo);
 document.getElementById('keyBtn').addEventListener('click',e=>{e.stopPropagation();openKeys()});
 document.getElementById('bLib').addEventListener('click',()=>libOpen());
-{const q=document.createElement('div');q.className='qchg';q.innerHTML='<b>‹</b><i>quick<br>change</i><b>›</b>';document.body.appendChild(q);   // over the shorter / longer keys
+{const q=document.createElement('div');q.className='qchg';q.innerHTML='<b>‹</b><i>length<br>change</i><b>›</b>';document.body.appendChild(q);   // over the shorter / longer keys
  const place=()=>{const a=kShort.getBoundingClientRect(),b=kLong.getBoundingClientRect(),pad=document.getElementById('pad');const pr=pad.getBoundingClientRect();
    q.style.display=pad.classList.contains('p2')||!a.width?'none':'block';q.style.left=a.left+'px';q.style.width=(b.right-a.left)+'px';q.style.top=(pr.top-3)+'px';   // ‹ over the middle of the shorter key, › over the longer one, the words between
    const [l,t,r]=q.children;l.style.left=(a.width/2)+'px';r.style.left=(b.left+b.width/2-a.left)+'px';t.style.left=((a.width/2+b.left+b.width/2-a.left)/2)+'px'};
@@ -1931,7 +1931,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797100348';
+const APPV='1797100419';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
