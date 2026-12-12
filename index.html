@@ -1526,6 +1526,10 @@ function padShow(on){const pad=document.getElementById('pad'),B=document.body;if
    if(v||(dy>50&&dy>Math.abs(dx)*1.5)){padSwiped=performance.now();if(dy>50)padShow(false);else{pad.style.transition='transform .2s,opacity .2s';pad.style.transform='';pad.style.opacity=''}return}
    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5){go(dx<0?1:0);padSwiped=performance.now()}},true);
  pad.addEventListener('pointercancel',()=>{if(f&&f.v){pad.style.transition='transform .2s,opacity .2s';pad.style.transform='';pad.style.opacity=''}f=null},true);
+ {let t0=null;pad.addEventListener('touchstart',e=>{t0=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()}:null},{capture:true,passive:true});
+  pad.addEventListener('touchend',e=>{if(!t0)return;const c=e.changedTouches[0],dx=c.clientX-t0.x,dy=c.clientY-t0.y,s0=t0.t;t0=null;if(tdActive||noteDrag)return;
+    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5)setTimeout(()=>{if(padSwiped<s0){go(dx<0?1:0);padSwiped=performance.now()}},40)},true);   // (only if the pointer version didn't already turn the page)
+  pad.addEventListener('touchcancel',()=>{t0=null},true)}
  dots.addEventListener('click',()=>go(pad.classList.contains('p2')?0:1))}
 {let t0=null;const inPad=(x,y)=>{const r=document.getElementById('pad').getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top-24&&y<=r.bottom};   // watched on the whole page, so nothing inside the keypad can swallow it
  document.addEventListener('touchstart',e=>{const t=e.touches[0];t0=e.touches.length===1&&!document.body.classList.contains('padHidden')&&inPad(t.clientX,t.clientY)?{x:t.clientX,y:t.clientY}:null},{passive:true,capture:true});
@@ -1693,7 +1697,8 @@ let noteDrag=null;
  [kShort,kLong,kRest,chip].forEach(b=>b.addEventListener('pointerdown',e=>{if(b.disabled&&b!==kRest)return;if(b===chip&&!armed)return;st={b,x:e.clientX,y:e.clientY,rest:b===chip?arm.rest:b===kRest||(sel?sel.rest:arm.rest),v:b===chip?lastLen:val(b)}}));
  document.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
    if(!noteDrag&&document.querySelector('.lenm.on')){st=null;return}   // the length menu is open (you held the key): the finger picks from the menu, no note is dragged
-   if(!noteDrag){const r=st.b.getBoundingClientRect();if(Math.hypot(dx,dy)<14||(e.clientY>r.top-6&&dy>-14))return;   // becomes a drag once the finger leaves the key upward
+   if(!noteDrag){if(Math.hypot(dx,dy)<14)return;if(!st.dir)st.dir=Math.abs(dx)>Math.abs(dy)*.8||dy>0?'swipe':'up';if(st.dir==='swipe'){st=null;return}   // sideways first = a swipe of the keypad
+     const r=st.b.getBoundingClientRect();if(e.clientY>r.top-6&&dy>-14)return;   // becomes a drag once the finger leaves the key upward
      noteDrag={...st};const m=ovOn&&document.getElementById('ovsvg')?document.getElementById('ovsvg').getScreenCTM():sc.getScreenCTM(),k=(m?m.a:1.5)*40/34;   // the same size as the notes on the staff
      gh.innerHTML=`<svg viewBox="0 0 30 40" width="${30*k}" height="${40*k}" style="overflow:visible"><g class="lg"></g>${(st.rest?restIcon:icon)(st.v)}</svg><b></b>`;gh.style.transform=st.rest?`translate(${-15*k}px,${-20*k}px)`:`translate(${-13*k}px,${-31*k}px)`;   /* the head (or the rest) right on the drop point */gh.classList.toggle('rest',st.rest);gh.classList.add('on');document.querySelectorAll('.tip').forEach(t=>t.classList.remove('on'))}
    const x=e.clientX,y=e.clientY-OFF,H=ovOn?ovHit(x,y):null,h=ovOn?(H?{p:H.p}:null):onStaff(x,y);gh.style.left=x+'px';gh.classList.toggle('ok',!!h);   // (in the full score too)
@@ -1744,7 +1749,8 @@ let tdActive=false;
  const menuOpen=()=>!!document.querySelector('.lenm.on,.ivm.on,.kmenu.open,.tmenu.open')||(st&&st.id==='kTrip'&&tLong);
  const begin=(b,x,y)=>{if(!b||!TOOL[b.id]||dr)return;st={b,id:b.id,x,y}};
  const move=(x,y,e)=>{if(!st)return;const dx=x-st.x,dy=y-st.y;
-   if(!dr){if(menuOpen()){st=null;return}const r=st.b.getBoundingClientRect();if(Math.hypot(dx,dy)<14||(y>r.top-6&&dy>-14))return;   // a drag once the finger leaves the key upward (a tap or a hold on the key works as before)
+   if(!dr){if(menuOpen()){st=null;return}if(Math.hypot(dx,dy)<14)return;if(!st.dir)st.dir=Math.abs(dx)>Math.abs(dy)*.8||dy>0?'swipe':'up';if(st.dir==='swipe'){st=null;return}   // the first move decides: sideways (or down) = swiping the keypad, up = dragging
+     const r=st.b.getBoundingClientRect();if(y>r.top-6&&dy>-14)return;   // a drag once the finger leaves the key upward (a tap or a hold on the key works as before)
      dr={...st};tdActive=true;if(dr.id==='kTrip')clearTimeout(tHold);try{document.dispatchEvent(new PointerEvent('pointercancel'))}catch(_){}   /* the key's tooltip and hold timers let go */const sv=st.b.querySelector('svg');gh.innerHTML=(sv?sv.outerHTML:'')+'<b></b>';gh.classList.add('on');document.querySelectorAll('.tip').forEach(t=>t.classList.remove('on'))}
    const gy=y-OFF;gh.style.left=x+'px';gh.style.top=gy+'px';dr.t=tgt(dr.id,x,gy);show(dr.t);if(e&&e.cancelable)e.preventDefault()};
  const finish=()=>{const d=dr;st=null;dr=null;gh.classList.remove('on','ok');ring.classList.remove('on');if(!d)return;setTimeout(()=>{tdActive=false},300);if(d.t)drop(d.id,d.t);eatT=performance.now()};   // (then the key's own tap, if any, is ignored)
@@ -2206,7 +2212,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797116031';
+const APPV='1797116488';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
