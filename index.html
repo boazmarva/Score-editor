@@ -1448,7 +1448,7 @@ sc.addEventListener('pointerdown',e=>{
   e.preventDefault();if(!e.isPrimary||pinching)return;stopPlay();try{sc.setPointerCapture(e.pointerId)}catch(_){}
   {const q=hitAt(e).q,h=hpHit.find(h=>Math.abs(q.x-h.x)<16&&Math.abs(q.y-h.y)<16);if(h){selSpan={n:h.S.n,t:h.S.t};sel=null;rng=null;press={hp:h.S};render();return}   // the end of a hairpin: drag it
    const g=spHit.find(g=>q.x>=g.x1-6&&q.x<=g.x2+6&&Math.abs(q.y-g.y)<14);if(g){selSpan={n:g.S.n,t:g.S.t};sel=null;rng=null;press={spTap:1};render();return}   // tap a slur / hairpin: it's selected (Delete removes it)
-   if(vHit&&q.x>=vHit.x1-6&&q.x<=vHit.x2+18&&Math.abs(q.y-vHit.y)<16){selVolta={b:cur};selSpan=null;sel=null;rng=null;{const g0=voltaGroup(cur);press={vd:{v:vHit.v,x1:vHit.x1,x2:vHit.x2,armed:true,sx:e.clientX,left:g0[0]===cur&&Math.abs(q.x-vHit.x1)<Math.abs(q.x-vHit.x2)}}}render();return}   // an ending: selected; drag its end sideways to make it longer/shorter
+   if(vHit&&q.x>=vHit.x1-6&&q.x<=vHit.x2+18&&Math.abs(q.y-vHit.y)<16){selVolta={b:cur};selSpan=null;sel=null;rng=null;{const g0=voltaGroup(cur);press={vd:{v:vHit.v,x1:vHit.x1,x2:vHit.x2,armed:true,sx:e.clientX,lPx:(()=>{const m=sc.getScreenCTM();return m.a*X0+m.e})(),rPx:(()=>{const m=sc.getScreenCTM();return Math.min(innerWidth,m.a*R+m.e)})(),left:g0[0]===cur&&Math.abs(q.x-vHit.x1)<Math.abs(q.x-vHit.x2)}}}render();return}   // an ending: selected; drag its end sideways to make it longer/shorter
    if(selSpan||selVolta){selSpan=null;selVolta=null;render()}}
   if(VIS().length>1){const q=hitAt(e).q;let k=stf,bd=1e9;VIS().forEach(j=>{const d=Math.abs(q.y-(staffY(j)+2*SP));if(d<bd){bd=d;k=j}});if(k!==stf){const wasFocus=FOCUS;setStaff(k);render();if(wasFocus){press=null;return}}}   // touching a staff writes in it; a faded one (focus view) is only brought forward by the tap
   const h=hitAt(e);
@@ -1463,17 +1463,20 @@ sc.addEventListener('pointermove',e=>{
   if(press&&press.vd){const d=press.vd,q=hitAt(e).q;vdLive={x:q.x,left:!!d.left};
     // drag an ending's end to the edge of the screen: it takes in the next bar and the page turns to it; keep holding at the edge and it keeps going.
     // Drag back into the bar: that bar leaves the ending and the page turns back.
-    const fwd=!d.left,fr0=(q.x-X0)/(R-X0),atEdge=fwd?fr0>.7&&e.clientX-d.sx>2:fr0<.2&&d.sx-e.clientX>5;   // the same distance from the barline both ways: the last fifth of the bar adds, the first fifth lets go (the end already sits in that fifth, so it takes a real push)
+    // Edge scrolling, the standard way drag-and-drop works near the edge of a view:
+    // two zones of the same width, one at each side of the bar. Hold the end in a zone and the bars scroll one at a time,
+    // slowly at the zone's inner edge and faster the deeper you go (the very edge is quickest).
+    // Toward the right (for the end of an ending): bars join it; toward the left: bars leave it. The start of an ending works the mirror way.
+    const fwd=!d.left,Z=56,x=e.clientX,inR=x>d.rPx-Z,inL=x<d.lPx+Z,r0=Math.max(d.rPx-Z,Math.min(innerWidth-30,d.sx)),l0=Math.min(d.lPx+Z,Math.max(30,d.sx)),depth=inR?Math.max(0,Math.min(1,(x-r0)/Math.max(20,innerWidth-r0))):inL?Math.max(0,Math.min(1,(l0-x)/Math.max(20,l0))):0;   // depth counts from where you grabbed (if that's inside the zone) to the screen edge
+    if(!d.zoneOk)d.zoneOk=Math.abs(x-d.sx)>6;   // the end already sits in a zone when you grab it: it counts only once you've moved
+    const mode=!d.zoneOk?null:inR?(fwd?'add':'cut'):inL?(fwd?'cut':'add'):null;d.depth=depth;
     const step=()=>{const g=voltaGroup(cur);if(fwd?g[g.length-1]!==cur:g[0]!==cur)return false;const nb=cur+(fwd?1:-1);if(nb<0)return false;
       if(nb>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));if(sig[nb]&&sig[nb].v)return false;sig[nb]=sig[nb]||{};sig[nb].v=d.v;
-      vdSlide(fwd?1:-1);selVolta={b:cur};const g2=voltaGroup(cur);ovToast('Ending covers bar'+(g2.length>1?'s ':' ')+(g2[0]+(pickup?0:1))+'–'+(g2[g2.length-1]+(pickup?0:1)));d.armed=false;return true};
-    // held at the edge: keeps adding bars; held back in the bar's first half: keeps letting bars go. One bar per second while you hold.
-    const fr=(q.x-X0)/(R-X0),back=fwd?fr<.2:fr>.8;
+      vdSlide(fwd?1:-1);selVolta={b:cur};const g2=voltaGroup(cur);ovToast('Ending covers bar'+(g2.length>1?'s ':' ')+(g2[0]+(pickup?0:1))+'–'+(g2[g2.length-1]+(pickup?0:1)));return true};
     const unstep=()=>{const g=voltaGroup(cur);if(g.length<2||(fwd?g[g.length-1]!==cur:g[0]!==cur))return false;const lb=cur;delete sig[cur].v;vdSlide(fwd?-1:1);selVolta={b:cur};ovToast('Bar '+(lb+(pickup?0:1))+' left the ending');return true};
-    const mode=atEdge?'add':back?'cut':null;
-    if(performance.now()<(d.lockT||0)){render();return}   // the page is still turning (the bar slides under your finger): wait
     if(mode!==d.mode){if(d.edgeT){clearTimeout(d.edgeT);d.edgeT=null}d.mode=mode;
-      const f=mode==='add'?step:mode==='cut'?unstep:null;if(f&&f()){const go=()=>{d.edgeT=setTimeout(()=>{if(press&&press.vd===d&&d.mode===mode&&f())go();else d.edgeT=null},1000)};go()}}   // one bar right away; then one more for every second you keep holding there
+      const f=mode==='add'?step:mode==='cut'?unstep:null;
+      if(f){const tick=first=>{d.edgeT=setTimeout(()=>{if(press&&press.vd===d&&d.mode===mode&&performance.now()>=(d.lockT||0)&&f())tick(false);else if(press&&press.vd===d&&d.mode===mode)tick(false);else d.edgeT=null},first?220:Math.round(1100-750*d.depth))};tick(true)}}   // a short pause first, then one bar every 1.1 s (zone's inner edge) down to 0.35 s (screen edge)
     render();return}
   if(press&&press.hp){const S=press.hp,q=hitAt(e).q,cands=[...new Set(items.flatMap(it=>[it.T,it.T+(it.len||it.v||0)]).concat([BL()]))].filter(T=>S.a.b<cur||T>S.a.T+EPS);   // snap to where notes start or end
     const xOf=T=>T>=BL()-EPS?R-8:(items.find(it=>Math.abs(it.T-T)<EPS)||{x:X0}).x-8;let best=null,bd=1e9;cands.forEach(T=>{const d=Math.abs(xOf(T)-q.x);if(d<bd){bd=d;best=T}});
@@ -1763,7 +1766,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797091217';
+const APPV='1797091486';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
