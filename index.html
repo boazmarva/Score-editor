@@ -1268,7 +1268,7 @@ libEl.addEventListener('click',e=>{const t=e.target.closest('button,[data-lid]')
   if(d.lid){const id=d.lid;if(id===curDoc){libEl.classList.remove('on');return}libAsk('Save changes to “'+docName()+'” first?',()=>{libLoad(LIB[id].m,id);libEl.classList.remove('on');ovToast('Opened “'+LIB[id].name+'”')})}});
 function shareDoc(id){const D=LIB[id];if(!D)return;const name=D.name.replace(/[\\/:*?"<>|]+/g,'-')+'.pscore',data=JSON.stringify({app:'Pocket Score',format:1,saved:new Date(D.saved).toISOString(),score:JSON.parse(D.m)});
   const blob=new Blob([data],{type:'application/json'});let f=null;try{f=new File([blob],name,{type:'application/json'})}catch(_){}
-  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>{});return}
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 function importFile(){const inp=document.createElement('input');inp.type='file';inp.style.display='none';document.body.appendChild(inp);
   inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;const rd=new FileReader();
@@ -2206,7 +2206,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797114698';
+const APPV='1797116031';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
