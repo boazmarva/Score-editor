@@ -120,7 +120,7 @@ body.ovmode #sc{visibility:hidden}
 .kmenu .tsok{display:flex;gap:10px;padding:4px 12px 14px}.kmenu .tsok button{flex:1;height:46px;border-radius:12px;border:0;background:rgba(120,120,128,.12);font:600 16px -apple-system,system-ui,sans-serif;color:#1c1c1e;justify-content:center}.kmenu .tsok .go{background:#007aff;color:#fff}
 .kmenu .vtrow{display:flex;gap:8px;padding:4px 12px 14px}.kmenu .vtrow button{flex:1;height:44px;border-radius:12px;border:0;background:rgba(120,120,128,.12);font:600 15px -apple-system,system-ui,sans-serif;color:#1c1c1e;justify-content:center}.kmenu .vtrow button.on{background:rgba(0,122,255,.16);color:#0a5fd0}
 .vt{position:fixed;inset:0;z-index:50;background:rgba(255,255,255,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;text-align:center;font-family:-apple-system,system-ui,sans-serif}.vt.on{display:flex}.vt h2{font-size:22px;margin:0}.vt p{font-size:16px;color:#3c3c43;margin:0;max-width:320px;line-height:1.4}.vt .big{font:700 64px Georgia,serif;color:#007aff;min-height:76px}.vt button{height:50px;min-width:160px;border-radius:14px;border:0;font:600 17px -apple-system,system-ui,sans-serif;background:#007aff;color:#fff;padding:0 22px}.vt button.sec{background:rgba(120,120,128,.14);color:#1c1c1e}.vt .dots{display:flex;gap:6px}.vt .dots i{width:9px;height:9px;border-radius:50%;background:#d1d1d6}.vt .dots i.d{background:#007aff}
-.ivm{position:fixed;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:6px;display:none;flex-direction:column;gap:2px;min-width:120px;font-family:-apple-system,system-ui,sans-serif}.ivm.on{display:flex}.ivm .ivh{font-size:12px;color:#8e8e93;padding:4px 10px 2px}.ivm button{border:0;background:none;text-align:left;font:500 17px -apple-system,system-ui,sans-serif;padding:9px 12px;border-radius:9px;color:#1c1c1e}.ivm button:active,.ivm button.hov{background:#007aff;color:#fff}
+.ivm{position:fixed;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:6px;display:none;flex-direction:column;gap:2px;min-width:120px;font-family:-apple-system,system-ui,sans-serif}.ivm.on{display:flex}.ivm .ivh{font-size:12px;color:#8e8e93;padding:4px 10px 2px}.ivm button{border:0;background:none;text-align:left;font:500 17px -apple-system,system-ui,sans-serif;padding:9px 12px;border-radius:9px;color:#1c1c1e}.ivm button:active,.ivm button.hov{background:#007aff;color:#fff}.lenm button{display:flex;align-items:center;gap:10px;padding:4px 12px}.lenm button.cur{font-weight:700}.lenm button svg{flex:none}
 .lib{background:#fff;justify-content:flex-start;align-items:stretch;text-align:left;padding:calc(env(safe-area-inset-top) + 14px) 16px 20px;gap:12px;overflow:auto}.lib .lhd{display:flex;align-items:center}.lib h2{flex:1;font-size:28px}.lib .lx{min-width:0;height:40px;background:none;color:#007aff;padding:0 6px}
 .lib .lnow{display:flex;align-items:center;gap:10px;background:rgba(0,122,255,.08);border-radius:14px;padding:12px}.lib .lnow .lnm span:first-child{font-size:12px;text-transform:uppercase;letter-spacing:.04em}.lib .lnow button{min-width:0;height:42px;padding:0 20px;font-size:16px}.lib .lupd{margin-top:auto;min-width:0;height:40px;background:none;color:#8e8e93;font-size:14px}
 .lib .lact{display:flex;gap:10px}.lib .lact button{flex:1;min-width:0;height:46px;font-size:16px}.lib .lact button+button{background:rgba(120,120,128,.14);color:#1c1c1e}
@@ -1311,11 +1311,11 @@ document.getElementById('nextChip').addEventListener('click',()=>{armed=false;ar
 // hold the play button: tempo and swing
 const pmenu=document.createElement('div');pmenu.className='tmenu pmenu';document.body.appendChild(pmenu);
 {const mback=document.createElement('div');mback.style.cssText='position:fixed;inset:0;z-index:10;display:none;touch-action:none;background:transparent';document.body.insertBefore(mback,document.body.firstChild);
- const ms=()=>[menu,pmenu,document.querySelector('.kmenu'),document.querySelector('.ivm')].filter(Boolean);let hideT=0;
+ const ms=()=>[menu,pmenu,document.querySelector('.kmenu'),...document.querySelectorAll('.ivm')].filter(Boolean);let hideT=0;
  const sync=()=>{const open=ms().some(m=>m.classList.contains('open')||m.classList.contains('on'));clearTimeout(hideT);if(open)mback.style.display='block';else hideT=setTimeout(()=>{mback.style.display='none'},400)};   // stays a moment after closing, so the lifting finger doesn't tap what's behind
  const mo=new MutationObserver(sync);setTimeout(()=>ms().forEach(m=>mo.observe(m,{attributes:true,attributeFilter:['class']})),0);
  // a finger moving on a menu never moves the page behind it (only a slider, or a menu's own list when it scrolls, moves)
- setTimeout(()=>[menu,pmenu,document.querySelector('.ivm')].filter(Boolean).forEach(m=>m.addEventListener('touchmove',e=>{if(!e.target.closest('input[type=range]'))e.preventDefault()},{passive:false})),0);
+ setTimeout(()=>[menu,pmenu,...document.querySelectorAll('.ivm')].filter(Boolean).forEach(m=>m.addEventListener('touchmove',e=>{if(!e.target.closest('input[type=range]'))e.preventDefault()},{passive:false})),0);
  ['pointerdown','pointermove','pointerup','touchstart','touchmove','click'].forEach(t=>mback.addEventListener(t,e=>{e.preventDefault();e.stopPropagation();if(t==='pointerdown')ms().forEach(m=>m.classList.remove('open','on'))},{passive:false}))}
 function drawPmenu(){pmenu.innerHTML=`<div class="kh">Playback</div>
   <div class="prow"><span class="pl">♩ =</span><button data-t="-5">−</button><b>${TEMPO}</b><button data-t="5">+</button></div>
@@ -1385,7 +1385,7 @@ document.getElementById('bLib').addEventListener('click',()=>libOpen());
  document.getElementById('bSrch').addEventListener('click',()=>{stopPlay();inp.value='';show();el.classList.add('on');inp.focus()})}
 // hold any button to see what it is (like hovering on a computer); letting go after that doesn't press it
 {const tip=document.createElement('div');tip.className='tip';document.body.appendChild(tip);let t=0,el=null,shown=false,eat=null;
- const SEL='.k,.ur button,.ud button,#bMic,#bPlay,#bLib,#bUpd,#bSrch,#keyBtn,#nextChip';const OWN=['kTrip','bPlay','kUp','kDown','bMic'],NOTIP=['kUp','kDown','bMic','bPlay'];   // these have their own hold menus
+ const SEL='.k,.ur button,.ud button,#bMic,#bPlay,#bLib,#bUpd,#bSrch,#keyBtn,#nextChip';const OWN=['kTrip','bPlay','kUp','kDown','bMic','kShort','kLong'],NOTIP=['kUp','kDown','bMic','bPlay','kShort','kLong'];   // these have their own hold menus
  const name=b=>b.dataset.tip||({Rests:'Write rests',Notes:'Write notes','Previous note':'Previous note or rest','Next note':'Next note or rest',Shorter:'Shorter note',Longer:'Longer note','Up a step':'Move note up','Down a step':'Move note down'})[b.getAttribute('aria-label')]||b.getAttribute('aria-label')||b.textContent.trim();
  const hide=()=>{clearTimeout(t);tip.classList.remove('on');el=null};
  document.addEventListener('pointerdown',e=>{const b=e.target.closest(SEL);hide();shown=false;if(!b)return;el=b;t=setTimeout(()=>{if(el!==b||NOTIP.includes(b.id))return;const r=b.getBoundingClientRect();tip.textContent=name(b);
@@ -1526,6 +1526,22 @@ const aimFix=()=>{if(lastTap&&sel===lastTap.n&&(!selHd||selHd.h===0)&&performanc
  document.addEventListener('pointerdown',e=>{if(ivm.classList.contains('on')&&!e.target.closest('.ivm'))close()},true)}
 kUp.addEventListener('click',()=>{const hd=curHead();if(sel&&!sel.rest&&hd.p>PMIN){hd.p--;delete hd.alt;aimFix();render();playN(sel)}});   // a chord sounds whole, so you hear the change in context
 kDown.addEventListener('click',()=>{const hd=curHead();if(sel&&!sel.rest&&hd.p<PMAX){hd.p++;delete hd.alt;aimFix();render();playN(sel)}});
+// hold the shorter / longer key: every length in one menu (whole … 32nd). Slide to one and lift, or tap one.
+{const lm=document.createElement('div');lm.className='ivm lenm';document.body.appendChild(lm);let hold=null,eat=false,sliding=false;
+ const LV=[[4,'Whole'],[2,'Half'],[1,'Quarter'],[.5,'8th'],[.25,'16th'],[.125,'32nd']];
+ const pick=v=>{if(rng)return;armed=true;if(!sel){lastLen=v;keys();return}if(sel.T+v<=BL()+EPS)resize(sel,v)};
+ const open=b=>{if(rng||(sel&&tupOf(sel)))return false;const rs=sel?sel.rest:arm.rest,ic=rs?restIcon:icon,cur=sel?sel.d:lastLen,r=b.getBoundingClientRect();
+   lm.innerHTML=`<div class="ivh">${rs?'Rest':'Note'} length</div>`+LV.filter(([v])=>!sel||sel.T+v<=BL()+EPS).filter(([v])=>v<=Math.min(4,BL())+EPS).map(([v,n])=>`<button data-lv="${v}" class="${Math.abs(v-cur)<EPS?'cur':''}"><svg viewBox="0 0 30 40" width="22" height="30">${ic(v)}</svg>${n}${rs?' rest':''}</button>`).join('');
+   lm.style.right='auto';lm.style.left=Math.max(8,Math.min(innerWidth-170,r.left))+'px';lm.style.top='auto';lm.style.bottom=(innerHeight-r.top+8)+'px';lm.classList.add('on');return true};
+ const over=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest?el.closest('.lenm [data-lv]'):null};
+ const mark=x=>lm.querySelectorAll('[data-lv]').forEach(b=>b.classList.toggle('hov',b===x));
+ [kShort,kLong].forEach(b=>{b.addEventListener('pointerdown',()=>{eat=false;clearTimeout(hold);hold=setTimeout(()=>{if(b.disabled)return;if(open(b)){eat=true;sliding=true}},450)});
+   ['pointerup','pointercancel'].forEach(t=>b.addEventListener(t,()=>clearTimeout(hold)));
+   b.addEventListener('click',e=>{if(eat){eat=false;e.stopImmediatePropagation()}},true)});
+ document.addEventListener('pointermove',e=>{if(sliding&&lm.classList.contains('on'))mark(over(e))},true);
+ document.addEventListener('pointerup',e=>{if(!sliding)return;sliding=false;const x=over(e);mark(null);if(x){pick(+x.dataset.lv);lm.classList.remove('on')}},true);
+ lm.addEventListener('click',e=>{const x=e.target.closest('[data-lv]');if(!x)return;pick(+x.dataset.lv);lm.classList.remove('on')});
+ document.addEventListener('pointerdown',e=>{if(lm.classList.contains('on')&&!e.target.closest('.lenm'))lm.classList.remove('on')},true)}
 kShort.addEventListener('click',()=>{if(!rng)armed=true;if(!sel&&!rng){if(base(lastLen/2)>=.125-EPS)lastLen/=2;keys();return}if(sel&&base(sel.d/2)>=.125-EPS)resize(sel,sel.d/2)}); // nothing selected: next notes get this length
 kTie.addEventListener('click',()=>{if(!sel||sel.rest||rng)return;if(sel.tie)delete sel.tie;else sel.tie=true;render()});
 kDot.addEventListener('click',()=>{if(!rng)armed=true;const f=d=>dotted(d)?d/1.5:d*1.5;if(!sel){if(!rng){lastLen=f(lastLen);keys()}return}if(tupOf(sel))return;const nd=f(sel.d);if(sel.T+nd<=BL()+EPS)resize(sel,nd)});
@@ -1909,7 +1925,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797099598';
+const APPV='1797099930';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
