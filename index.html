@@ -139,6 +139,7 @@ body.ovmode #sc{visibility:hidden}
 .srch .sres button span{font:400 13px -apple-system,system-ui,sans-serif;color:#8e8e93}.srch .sres button:active{background:rgba(0,122,255,.1)}.srch .snone{color:#8e8e93;padding:12px 6px;font:15px -apple-system,system-ui,sans-serif}
 .glow{animation:glow 1s ease-in-out 3;box-shadow:0 0 0 3px #007aff!important}@keyframes glow{0%,100%{box-shadow:0 0 0 3px #007aff}50%{box-shadow:0 0 0 7px rgba(0,122,255,.35)}}
 .qchg{position:fixed;z-index:4;display:block;height:24px;font:500 11px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.55);pointer-events:none;transform:translateY(-100%);white-space:nowrap}.qchg b,.qchg i{position:absolute;top:0;transform:translateX(-50%)}.qchg b{font:600 17px -apple-system,system-ui,sans-serif;line-height:24px}.qchg i{font:500 11px -apple-system,system-ui,sans-serif;line-height:24px}.qchg b{transition:color .15s}.qchg b.hit{color:#007aff;transition:none}
+body.clean #keyBtn,body.clean #bLib,body.clean #bUpd,body.clean #bSrch,body.clean #bMic,body.clean #bPlay,body.clean .nextwrap,body.clean .pad,body.clean .pdots,body.clean .ihint,body.clean .qchg,body.clean .editbar,body.clean .itabs,body.clean .ovhint{display:none!important}body.clean .ov{top:0}
 .phint{position:fixed;transform:translateX(-50%);z-index:30;background:rgba(28,28,30,.82);color:#fff;font:500 13px -apple-system,system-ui,sans-serif;padding:6px 11px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}.phint.on{opacity:1}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
 .editbar{position:fixed;z-index:9;display:flex;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
@@ -1814,7 +1815,7 @@ function moveBar(i,dir){const st=lineStarts();let k=st.length-1;while(st[k]>i)k-
   else{if(i===s0&&k===0&&e===bars.length&&i===0)return;b=b.filter(x=>x!==e);if(i>0)b.push(i);if(i===s0&&k>0){/* whole line moves down: merge it into the next */}}
   breaks=[...new Set(b)].filter(x=>x>0&&x<bars.length).sort((a,b)=>a-b);openOverview()}
 function closeOverview(to){
-  if(!ovOn)return;ovOn=false;ovSel=null;ovPaste=false;editBar.classList.remove('on');const ov=document.getElementById('ov');ov.classList.remove('show');document.body.classList.remove('ovmode');
+  if(!ovOn)return;document.body.classList.remove('clean');ovOn=false;ovSel=null;ovPaste=false;editBar.classList.remove('on');const ov=document.getElementById('ov');ov.classList.remove('show');document.body.classList.remove('ovmode');
   if(to!==undefined&&to!==cur){bars[cur]={notes,tups};cur=to;({notes,tups}=bars[cur]);sel=null;rng=null}
   render();try{sc.animate([{transform:'scale(.6)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})}catch(_){}
 }
@@ -1823,6 +1824,8 @@ document.getElementById('ov').addEventListener('click',e=>{if(ovDrag.used){ovDra
   if(ovPaste&&clip){const r=e.target.closest('rect[data-b]');if(r){const i=+r.dataset.b,q=ovPt(e),j=ovStaff(i,q),it=ovItem(i,j,q.x);ovSel={j,a:{b:i,T:it.T},z:{b:i,T:it.E}};drawOvSel();placeOvEdit();return}   // picking where to paste
     ovPaste=false;ovSel=null;drawOvSel();editBar.classList.remove('on');return}
   if(ovSel&&!e.target.closest('[data-add]')){ovSel=null;drawOvSel();editBar.classList.remove('on');return}
+  if(!e.target.closest('rect[data-b],[data-add],[data-cur],.ovtitle,button,input')&&document.getElementById('ovsvg')){const q=ovPt(e);let onBar=false;ovGeo.forEach(g=>{if(q.x>=g.x-4&&q.x<=g.x+g.w+4&&q.y>=g.sy-34&&q.y<=g.sy+90)onBar=true});
+    if(!onBar){document.body.classList.toggle('clean');ovLastTap=null;return}}   // a tap on empty page: hide everything but the score (tap empty page again to bring it all back)
   {const now=performance.now(),L=ovLastTap;   // a second tap near the first, right after it: open that bar, and take back everything the first tap did
     if(L&&now-L.t<500&&Math.hypot(e.clientX-L.x,e.clientY-L.y)<40){ovLastTap=null;if(model()!==L.m){applySnap({m:L.m,cur:L.b});hist.length=Math.min(hist.length,L.h);fut=[]}sel=null;rng=null;closeOverview(L.b);return}
     const r=e.target.closest('rect[data-b]');let bi=r?+r.dataset.b:null;if(bi===null&&document.getElementById('ovsvg')){const q=ovPt(e);ovGeo.forEach((g,b)=>{if(q.x>=g.x&&q.x<=g.x+g.w&&q.y>=g.sy-30&&q.y<=g.sy+80)bi=b})}   // (by position too: the first tap may have put a note right where the second one lands)
@@ -1947,7 +1950,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797101498';
+const APPV='1797101655';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
