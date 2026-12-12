@@ -1229,11 +1229,12 @@ function openPickup(){   // swiping back from the first bar
   kmenu.style.transformOrigin='50% 0';kmenu.classList.add('open');
 }
 let blIdx=0,blSel=null;   // blSel: the barline being changed (blue while its menu is open)
-function openBarlines(idx=cur,left=idx===cur-1,atY=null){blIdx=idx;blSel=idx;render();   // left: the barline at the start of a bar; atY: where the finger is (full score)
+let blSide=null;   // opened from the Barline button: {L,R,y} = the left and right barlines it can switch between
+function openBarlines(idx=cur,left=idx===cur-1,atY=null,side=null){blIdx=idx;blSide=side;blSel=idx;render();   // left: the barline at the start of a bar; atY: where the finger is (full score)
   const BW={normal:1,double:5,final:6,repEnd:12,repStart:16,repBoth:24},   // the barline at the start of the bar: icons show it on the left, with the staff going on to the right
     ic=t=>{const x=left?3+BW[t]:t==='repStart'?31:27,a=left?3:0,z=left?34:x,sl=yy=>`<line x1="${a}" x2="${z}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-width=".7" opacity=".35"/>`;return`<svg viewBox="0 0 34 40" width="30" height="36">${blSvg(t,x,6,34,17,23,'currentColor')}${sl(6)}${sl(34)}</svg>`};
   const now=idx<0?(blines[-1]||'normal'):blT(idx);
-  kmenu.innerHTML='<div class="kh">Barline</div><div class="kg kb">'+BL_TYPES.filter(([t])=>!(idx<0&&isEndT(t))).map(([t,n])=>`<button data-bl="${t}" class="${t===now?'on':''}">${ic(t)}<span>${n}</span></button>`).join('')+'</div>';
+  kmenu.innerHTML='<div class="kh">Barline</div>'+(blSide?'<div class="pseg sk"><button data-blside="L" class="'+(left?'on':'')+'">Left barline</button><button data-blside="R" class="'+(left?'':'on')+'">Right barline</button></div>':'')+'<div class="kg kb">'+BL_TYPES.filter(([t])=>!(idx<0&&isEndT(t))).map(([t,n])=>`<button data-bl="${t}" class="${t===now?'on':''}">${ic(t)}<span>${n}</span></button>`).join('')+'</div>';
   const r=sc.getBoundingClientRect();kmenu.style.left='12px';kmenu.style.right='12px';kmenu.style.width='auto';kmenu.style.bottom='auto';kmenu.style.top=Math.max(8,Math.min(atY!==null?atY+30:r.top+r.height*.62,innerHeight-kmenu.offsetHeight-12))+'px';
   kmenu.style.transformOrigin='85% 0';kmenu.classList.add('open');
 }
@@ -1293,6 +1294,7 @@ let padSwiped=0;document.getElementById('pad').addEventListener('click',e=>{if(p
 let kOpenT=0;new MutationObserver(()=>{if(kmenu.classList.contains('open'))kOpenT=performance.now()}).observe(kmenu,{attributes:true,attributeFilter:['class']});
 kmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(performance.now()-kOpenT<400)return;   // the tap that opened the menu doesn't also press the button that appears under the finger
 
+  if(b.dataset.blside){const S=blSide,L=b.dataset.blside==='L';openBarlines(L?S.L:S.R,L,S.y,S);return}
   if(b.dataset.vt){kmenu.classList.remove('open');voiceTest();return}
   if(b.dataset.vtoff){VPROF.on=!VPROF.on;saveVP();openKeys();return}
   if(b.dataset.sk!==undefined){SNAPKEY=b.dataset.sk==='1';try{localStorage.setItem('snapKey',SNAPKEY?'1':'0')}catch(_){}kmenu.querySelectorAll('[data-sk]').forEach(x=>x.classList.toggle('on',x===b));return}
@@ -1390,7 +1392,7 @@ function selStep(dir){bars[cur]={notes,tups};
   const j=i+dir;if(j>=0&&j<L0.length){pick(L0[j]);return}
   if(dir<0&&cur===0)return;if(dir>0&&cur===bars.length-1)return;
   goBar(dir);const L1=list();if(L1.length)pick(dir>0?L1[0]:L1[L1.length-1])}
-document.getElementById('kBl').addEventListener('click',()=>{if(ovOn&&ovSel){const r=document.getElementById('ovsel');openBarlines(ovSel.z.b,false,r?r.getBoundingClientRect().bottom-20:null);return}openBarlines(cur,false)});   // the barline at the end of this bar (or of the selection)
+document.getElementById('kBl').addEventListener('click',()=>{if(ovOn&&ovSel){const r=document.getElementById('ovsel'),y=r?r.getBoundingClientRect().bottom-20:null;openBarlines(ovSel.z.b,false,y,{L:ovSel.a.b-1,R:ovSel.z.b,y});return}openBarlines(cur,false,null,{L:cur-1,R:cur,y:null})});   // the barline at the end of this bar (or of the selection)
 document.getElementById('kLeft').addEventListener('click',()=>selStep(-1));document.getElementById('kRight').addEventListener('click',()=>selStep(1));
 const aimFix=()=>{if(lastTap&&sel===lastTap.n&&(!selHd||selHd.h===0)&&performance.now()-lastTap.t<8000)lastTap.fix=sel.p};   // fixed right after writing it
 kUp.addEventListener('click',()=>{const hd=curHead();if(sel&&!sel.rest&&hd.p>PMIN){hd.p--;delete hd.alt;aimFix();render();playN(sel)}});   // a chord sounds whole, so you hear the change in context
@@ -1736,7 +1738,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797085855';
+const APPV='1797087822';
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');applySnap(JSON.parse(r))}}catch(_){}
 {let busy=false;const bU=document.getElementById('bUpd');const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{busy=false;v=v&&v.trim();
