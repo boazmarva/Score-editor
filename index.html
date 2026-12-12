@@ -1614,7 +1614,7 @@ let noteDrag=null;
    gh.querySelector('b').textContent=h&&!noteDrag.rest?nameOfMidi(midiOf(h.p,keyAlt(h.p))):h?'Rest':'';e.preventDefault()},{capture:true,passive:false});
  const end=e=>{const d=noteDrag;st=null;if(!d)return;noteDrag=null;gh.classList.remove('on','ok');eatT=performance.now();
    const x=e.clientX,y=e.clientY-OFF,h=onStaff(x,y);if(!h||!e.clientX&&!e.clientY)return;   // dropped off the staff: nothing happens
-   const was={rest:arm.rest,armed,len:lastLen};bars[cur]={notes,tups};sel=null;rng=null;armed=true;arm.rest=d.rest;lastLen=d.v;tapOn(h.it,h.p,false,(h.q.y-TOP)/(SP/2)+AIM);
+   const was={rest:arm.rest,armed,len:lastLen};bars[cur]={notes,tups};sel=null;rng=null;armed=true;arm.rest=d.rest;lastLen=d.v;tapOn(h.it.n||h.it.rest?{T:h.it.T,len:BL()-h.it.T,rest:true,tup:h.it.tup}:h.it,h.p,false,(h.q.y-TOP)/(SP/2)+AIM);
    if(d.b!==chip){arm.rest=was.rest;armed=was.armed;lastLen=was.len}else armed=true;keys()};   // a drop from a key doesn't change what's in the blue circle
  document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',()=>{st=null;if(noteDrag){noteDrag=null;gh.classList.remove('on','ok')}},true);
  document.addEventListener('touchmove',e=>{if(noteDrag)e.preventDefault()},{passive:false});
@@ -2016,7 +2016,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797106889';
+const APPV='1797107075';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
