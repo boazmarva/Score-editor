@@ -1741,7 +1741,7 @@ sc.addEventListener('pointerdown',e=>{
    const g=spHit.find(g=>q.x>=g.x1-6&&q.x<=g.x2+6&&Math.abs(q.y-g.y)<14);if(g){selSpan={n:g.S.n,t:g.S.t};sel=null;rng=null;press={spTap:1};render();return}   // tap a slur / hairpin: it's selected (Delete removes it)
    if(vHit&&q.x>=vHit.x1-6&&q.x<=vHit.x2+18&&Math.abs(q.y-vHit.y)<16){selVolta={b:cur};selSpan=null;sel=null;rng=null;{const g0=voltaGroup(cur);press={vd:{v:vHit.v,x1:vHit.x1,x2:vHit.x2,armed:true,sx:e.clientX,lPx:(()=>{const m=sc.getScreenCTM();return m.a*X0+m.e})(),rPx:(()=>{const m=sc.getScreenCTM();return Math.min(innerWidth,m.a*R+m.e)})(),left:g0[0]===cur&&Math.abs(q.x-vHit.x1)<Math.abs(q.x-vHit.x2)}}}render();return}   // an ending: selected; drag its end sideways to make it longer/shorter
    {const u=1/((sc.getScreenCTM()||{a:1}).a||1),c=csHit.find(c=>q.x>=c.x1-14*u&&q.x<=c.x2+14*u&&q.y>=c.y-34*u&&q.y<=c.y+16*u);if(c){   /* a finger-sized target around the symbol (in screen pixels) */press={csd:{c:c.c,T:c.T,x0:e.clientX,y0:e.clientY,ox:c.c.ox||0,oy:c.c.oy||0,h0:hist.length,moved:false}};return}}   // a chord symbol: tap = edit it, drag = move it
-   if(selSpan||selVolta){selSpan=null;selVolta=null;render()}}
+   if(selSpan||selVolta||csSel){selSpan=null;selVolta=null;csSel=null;render()}}
   if(VIS().length>1){const q=hitAt(e).q;let k=stf,bd=1e9;VIS().forEach(j=>{const d=Math.abs(q.y-(staffY(j)+2*SP));if(d<bd){bd=d;k=j}});if(k!==stf){const wasFocus=FOCUS;setStaff(k);render();if(wasFocus){press=null;return}}}   // touching a staff writes in it; a faded one (focus view) is only brought forward by the tap
   const h=hitAt(e);
   const inY=h.q.y>y(0)-30&&h.q.y<y(8)+30,sR=isStartT(blines[cur-1]),atStart=(sR&&h.q.x>X0-24&&h.q.x<X0)||h.q.x<L+16;   // the barline a bar starts with
@@ -1798,7 +1798,8 @@ sc.addEventListener('pointermove',e=>{
   if(!rng||r.T0!==rng.T0||r.T1!==rng.T1){rng=r;render()}
 });
 sc.addEventListener('pointerup',e=>{
-  if(press&&press.csd){const d=press.csd;press=null;if(!d.moved){openCs(cur,d.T);return}render();if(hist.length>d.h0+1)hist.length=d.h0+1;return}   // the whole drag is one undo step
+  if(press&&press.csd){const d=press.csd;press=null;if(!d.moved){const now=performance.now(),dbl=csSel&&csSel.b===cur&&Math.abs(csSel.T-d.T)<EPS&&now-(csSel.t||0)<450;if(dbl){csSel=null;openCs(cur,d.T);return}csSel={b:cur,T:d.T,t:now};sel=null;rng=null;render();return}   // tap: the chord turns blue; double tap: change it
+    csSel={b:cur,T:d.T,t:0};render();if(hist.length>d.h0+1)hist.length=d.h0+1;return}   // the whole drag is one undo step
   if(press&&(press.hp||press.spTap||press.vd)){if(press.vd&&press.vd.edgeT)clearTimeout(press.vd.edgeT);press=null;vdLive=null;render();return}
   if(press&&pinching&&(press.swipe||press.vswipe)){const p=press;press=null;if(p.swipe)swipeEnd(0);if(p.vswipe)instEnd(0,0);return}
   if(press&&press.mode==='head'){clearTimeout(press.timer);clearTimeout(press.timer2);const h0=press.h0;press=null;render();if(hist.length>h0+1)hist.length=h0+1;return}   // the whole drag is one undo step
@@ -2111,7 +2112,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797110298';
+const APPV='1797110395';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
