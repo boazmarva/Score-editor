@@ -1601,6 +1601,7 @@ let noteDrag=null;
  const chip=document.getElementById('nextChip');   // the blue circle itself can be dragged too (when it holds something)
  [kShort,kLong,kRest,chip].forEach(b=>b.addEventListener('pointerdown',e=>{if(b.disabled&&b!==kRest)return;if(b===chip&&!armed)return;st={b,x:e.clientX,y:e.clientY,rest:b===chip?arm.rest:b===kRest||(sel?sel.rest:arm.rest),v:b===chip?lastLen:val(b)}}));
  document.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
+   if(!noteDrag&&document.querySelector('.lenm.on')){st=null;return}   // the length menu is open (you held the key): the finger picks from the menu, no note is dragged
    if(!noteDrag){const r=st.b.getBoundingClientRect();if(Math.hypot(dx,dy)<14||(e.clientY>r.top-6&&dy>-14))return;   // becomes a drag once the finger leaves the key upward
      noteDrag={...st};const m=sc.getScreenCTM(),k=(m?m.a:1.5)*40/34;   // the same size as the notes on the staff
      gh.innerHTML=`<svg viewBox="0 0 30 40" width="${30*k}" height="${40*k}" style="overflow:visible"><g class="lg"></g>${(st.rest?restIcon:icon)(st.v)}</svg><b></b>`;gh.style.transform=st.rest?`translate(${-15*k}px,${-20*k}px)`:`translate(${-13*k}px,${-31*k}px)`;   /* the head (or the rest) right on the drop point */gh.classList.toggle('rest',st.rest);gh.classList.add('on');document.querySelectorAll('.tip').forEach(t=>t.classList.remove('on'))}
@@ -2015,7 +2016,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797106687';
+const APPV='1797106889';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
