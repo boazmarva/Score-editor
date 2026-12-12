@@ -1965,7 +1965,7 @@ addEventListener('pointerdown',e=>{const o=document.getElementById('ov');ovTouch
 function openOverview(){
   if(!ovOn){stopPlay();ovOn=true}
   const ov=document.getElementById('ov'),sc0=ov.scrollTop;
-  const keepT=ovTouchT;stopPlay();OVBUILD=true;ov.innerHTML=`<input class="ovtitle" id="ovTitle" value="${escH(title)}" placeholder="Untitled Score" aria-label="Title" enterkeyhint="done">`+buildScore()+'<button class="ovadd" data-add="1" aria-label="New bar">+ New bar</button><div class="ovhint">Drag the green cursor to choose where ▶ starts · Hold to select (longer: the bar, longer: the whole part) · hold and drag up or down to move a bar to another line</div>';
+  const keepT=ovTouchT;stopPlay();OVBUILD=true;ov.innerHTML=`<input class="ovtitle" id="ovTitle" value="${escH(title)}" placeholder="Untitled Score" aria-label="Title" enterkeyhint="done">`+buildScore()+'<button class="ovadd" data-add="1" aria-label="New bar">+ New bar</button>';
   OVBUILD=false;
   if(keepT&&!keepT.isConnected){const k=document.createElement('div');k.id='ovKeep';k.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.appendChild(keepT);k.appendChild(sv);ov.appendChild(k)}   // (see ovTouchT)
   const ti=document.getElementById('ovTitle');ti.addEventListener('change',()=>{title=ti.value.trim();render()});ti.addEventListener('keydown',e=>{if(e.key==='Enter')ti.blur()});
@@ -2128,7 +2128,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797111788';
+const APPV='1797112050';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
