@@ -485,9 +485,9 @@ function noteSvg(it,c,bm,selP){
 }
 // undo / redo: every change to the music (any bar, and the key) is remembered; undo also takes you to the bar it happened in
 let hist=[],fut=[],snap=null;
-const model=()=>{bars[cur]={notes,tups};return JSON.stringify({parts,act:stf,concert:CONCERT,sig,blines,title,breaks,pickup})};
+const model=()=>{bars[cur]={notes,tups};return JSON.stringify({parts,act:stf,concert:CONCERT,sig,blines,title,breaks,pickup,tempo:TEMPO,swing:SWING})};
 function track(){const m=model();if(!snap){snap={m,cur};return}if(m!==snap.m){hist.push(snap);if(hist.length>300)hist.shift();fut=[];snap={m,cur}}else snap.cur=cur}
-function applySnap(e){const o=JSON.parse(e.m);parts=o.parts;CONCERT=!!o.concert;stf=Math.min(o.act||0,NST()-1);bars=STV()[stf].b;loadBank();sig=o.sig||{};blines=o.blines||{};title=o.title||'';breaks=o.breaks||null;pickup=o.pickup||0;cur=Math.min(e.cur,bars.length-1);({notes,tups}=bars[cur]);sel=null;rng=null;snap=e}
+function applySnap(e){const o=JSON.parse(e.m);parts=o.parts;CONCERT=!!o.concert;stf=Math.min(o.act||0,NST()-1);bars=STV()[stf].b;loadBank();sig=o.sig||{};blines=o.blines||{};title=o.title||'';breaks=o.breaks||null;pickup=o.pickup||0;TEMPO=o.tempo||100;SWING=!!o.swing;cur=Math.min(e.cur,bars.length-1);({notes,tups}=bars[cur]);sel=null;rng=null;snap=e}
 function undo(){if(!hist.length)return;if(lastTap&&performance.now()-lastTap.t<8000&&lastTap.fix===undefined)lastTap.undone=true;fut.push({m:snap.m,cur});applySnap(hist.pop());render();if(ovOn)openOverview()}
 function redo(){if(!fut.length)return;hist.push({m:snap.m,cur});applySnap(fut.pop());render();if(ovOn)openOverview()}
 // ===== sound: sampled grand piano (Salamander, one sample every minor third, repitched in between) =====
@@ -1853,7 +1853,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797098901';
+const APPV='1797099070';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
