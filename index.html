@@ -884,9 +884,10 @@ function changePart(pi,k){bars[cur]={notes,tups};const pt=parts[pi];if(pt.inst==
 function movePart(pi){VIEW=null;bars[cur]={notes,tups};const a=actPart();[parts[pi-1],parts[pi]]=[parts[pi],parts[pi-1]];afterParts(a===pi?pi-1:a===pi-1?pi:a)}
 function delPart(pi){if(parts.length<2)return;VIEW=null;bars[cur]={notes,tups};const a=actPart();parts.splice(pi,1);afterParts(a===pi?Math.min(pi,parts.length-1):a>pi?a-1:a)}
 let instH=0;
-function instDrag(dy){if(!instH){fillInst();isheet.style.transition='none';instH=isheet.offsetHeight||260}const t=Math.max(0,instH+dy);isheet.style.transform=`translateY(${t}px)`;iback.classList.add('on');iback.style.opacity=String(Math.min(1,(-dy)/instH))}
-function instEnd(dy,v){const open=instH&&(-dy>instH*.3||v<-.4);isheet.style.transition='';isheet.style.transform='';iback.style.opacity='';instH=0;if(open)openInst();else closeInst()}
-function openInst(){fillInst();isheet.classList.add('open');iback.classList.add('on')}
+const padGone=()=>document.body.classList.contains('padHidden');   // keypad put away: instruments can't open (a swipe up brings the keypad back instead)
+function instDrag(dy){if(padGone())return;if(!instH){fillInst();isheet.style.transition='none';instH=isheet.offsetHeight||260}const t=Math.max(0,instH+dy);isheet.style.transform=`translateY(${t}px)`;iback.classList.add('on');iback.style.opacity=String(Math.min(1,(-dy)/instH))}
+function instEnd(dy,v){if(padGone()){if(dy<-40||v<-.4)padShow(true);return}const open=instH&&(-dy>instH*.3||v<-.4);isheet.style.transition='';isheet.style.transform='';iback.style.opacity='';instH=0;if(open)openInst();else closeInst()}
+function openInst(){if(padGone())padShow(true);fillInst();isheet.classList.add('open');iback.classList.add('on')}
 function closeInst(){isheet.classList.remove('open');iback.classList.remove('on');if(chg!==null){chg=null}}
 iback.addEventListener('click',closeInst);
 // swipe the sheet down to close it
@@ -1965,7 +1966,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797102506';
+const APPV='1797102664';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
