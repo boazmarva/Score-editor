@@ -139,8 +139,8 @@ body.ovmode #sc{visibility:hidden}
 .srch .sres button span{font:400 13px -apple-system,system-ui,sans-serif;color:#8e8e93}.srch .sres button:active{background:rgba(0,122,255,.1)}.srch .snone{color:#8e8e93;padding:12px 6px;font:15px -apple-system,system-ui,sans-serif}
 .glow{animation:glow 1s ease-in-out 3;box-shadow:0 0 0 3px #007aff!important}@keyframes glow{0%,100%{box-shadow:0 0 0 3px #007aff}50%{box-shadow:0 0 0 7px rgba(0,122,255,.35)}}
 .qchg{position:fixed;z-index:4;display:block;height:24px;font:500 11px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.55);pointer-events:none;transform:translateY(-100%);white-space:nowrap}.qchg b,.qchg i{position:absolute;top:0;transform:translateX(-50%)}.qchg b{font:600 17px -apple-system,system-ui,sans-serif;line-height:24px}.qchg i{font:500 11px -apple-system,system-ui,sans-serif;line-height:24px}.qchg b{transition:color .15s}.qchg b.hit{color:#007aff;transition:none}
-.pad.anim{overflow:hidden;transition:height .45s cubic-bezier(.32,.72,0,1),margin .45s cubic-bezier(.32,.72,0,1),padding .45s cubic-bezier(.32,.72,0,1),opacity .3s ease,transform .45s cubic-bezier(.32,.72,0,1)!important}body.padHidden .pad{margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;opacity:0!important;transform:translateY(28px) scale(.97)!important;pointer-events:none;overflow:hidden}
-.pdots,.ihint{transition:opacity .3s ease}body.padHidden .pdots i{display:none}body.padHidden .pdots{margin:6px 0 8px;touch-action:none;cursor:pointer}body.padHidden .pdots span::before{content:'⌃ '}body.padHidden .qchg{display:none!important}body.padHidden .ihint{display:none!important}body.padHidden .pdots{margin:0;padding:14px 0 calc(env(safe-area-inset-bottom) + 30px)}   /* kept well above the iPhone's home bar, where a swipe up leaves the app */
+body.padHidden #pad.pad{height:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;opacity:0;pointer-events:none;overflow:hidden;box-sizing:border-box}
+body.padHidden .pdots i{display:none}body.padHidden .pdots{margin:6px 0 8px;touch-action:none;cursor:pointer}body.padHidden .pdots span::before{content:'⌃ '}body.padHidden .qchg{display:none!important}body.padHidden #iHint.ihint{height:0;opacity:0;padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0;overflow:hidden;pointer-events:none}body.padHidden .pdots{margin:0;padding:14px 0 calc(env(safe-area-inset-bottom) + 30px)}   /* kept well above the iPhone's home bar, where a swipe up leaves the app */
 .pgrab{grid-column:1/-1;justify-self:center;width:64px;height:14px;margin:-6px 0 -4px;border:0;background:none;padding:0;position:relative}.pgrab::after{content:'';position:absolute;left:14px;right:14px;top:4px;height:5px;border-radius:3px;background:rgba(60,60,67,.25)}
 .phint{position:fixed;transform:translateX(-50%);z-index:30;background:rgba(28,28,30,.82);color:#fff;font:500 13px -apple-system,system-ui,sans-serif;padding:6px 11px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}.phint.on{opacity:1}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
@@ -1406,12 +1406,18 @@ document.getElementById('bLib').addEventListener('click',()=>libOpen());
  const up=()=>{if(shown&&el&&!OWN.includes(el.id))eat=el;hide()};document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',()=>hide(),true);
  document.addEventListener('click',e=>{if(eat&&e.target.closest(SEL)===eat){e.stopPropagation();e.preventDefault()}eat=null},true)}
 // swipe the keypad down to put it away (more room for the score); swipe up (or tap) the line that's left to bring it back
-function padShow(on){const pad=document.getElementById('pad'),B=document.body;if(on===!B.classList.contains('padHidden'))return;   // the keypad folds away / unfolds smoothly (an iOS-style ease), the score's room grows or shrinks with it
-  clearTimeout(pad._t);const from=pad.offsetHeight;pad.classList.add('anim');pad.style.transition='';
-  if(on){B.classList.remove('padHidden');pad.style.height='auto';const to=pad.offsetHeight;B.classList.add('padHidden');pad.style.height=from+'px';void pad.offsetHeight;B.classList.remove('padHidden');pad.style.transform='';pad.style.opacity='';pad.style.height=to+'px'}
-  else{pad.style.height=from+'px';void pad.offsetHeight;B.classList.add('padHidden');pad.style.transform='';pad.style.opacity='';pad.style.height='0px'}
+function padShow(on){const pad=document.getElementById('pad'),B=document.body;if(on===!B.classList.contains('padHidden'))return;   // the keypad folds away / unfolds: every moving part is animated frame by frame from where it is to where it ends, so nothing jumps
+  const els=[pad,document.getElementById('iHint'),document.getElementById('pDots')],P=['height','paddingTop','paddingBottom','marginTop','marginBottom','opacity'];
+  cancelAnimationFrame(pad._raf);els.forEach(e=>{e.style.transition='none'});const y0=on?24:(pad._dy||0);pad._dy=0;pad.style.transform='';   // (continues from where a drag left it)
+  const read=()=>els.map(e=>{const c=getComputedStyle(e);return{height:e.getBoundingClientRect().height,paddingTop:parseFloat(c.paddingTop),paddingBottom:parseFloat(c.paddingBottom),marginTop:parseFloat(c.marginTop),marginBottom:parseFloat(c.marginBottom),opacity:parseFloat(c.opacity)}});
+  const A=read();els.forEach(e=>P.forEach(k=>e.style[k]=''));pad.style.opacity='';B.classList.toggle('padHidden',!on);const Z=read();B.classList.toggle('padHidden',on);   // A: now, Z: the end
+  els.forEach(e=>{e.style.boxSizing='border-box';e.style.overflow='hidden'});
+  const set=(t,dy)=>els.forEach((e,i)=>{P.forEach(k=>e.style[k]=(A[i][k]+(Z[i][k]-A[i][k])*t)+(k==='opacity'?'':'px'))});
+  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,T0=performance.now(),D=420;set(0);if(!on)B.classList.add('padHidden');else B.classList.remove('padHidden');set(0);
   document.getElementById('pTitle').textContent=on?(pad.classList.contains('p2')?'Articulations & more':'Note input'):'Swipe up for notation';
-  pad._t=setTimeout(()=>{pad.classList.remove('anim');if(on)pad.style.height='';dispatchEvent(new Event('resize'))},470)}
+  const step=()=>{const t=Math.min(1,(performance.now()-T0)/D),e=ease(t);set(e);pad.style.transform=on?`translateY(${(1-e)*24}px) scale(${1-(1-e)*.03})`:`translateY(${y0+(24-y0)*e}px) scale(${1-e*.03})`;
+    if(t<1)pad._raf=requestAnimationFrame(step);else els.forEach(x=>{P.concat(['boxSizing','overflow','transition','transform']).forEach(k=>x.style[k]='')})};
+  pad._raf=requestAnimationFrame(step)}
 {const d=document.getElementById('pDots');let y0=null;d.addEventListener('pointerdown',e=>{y0=e.clientY});
  let ty=null;d.addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});d.addEventListener('touchend',e=>{if(ty===null)return;const dy=e.changedTouches[0].clientY-ty;ty=null;if(document.body.classList.contains('padHidden')&&dy<20){e.preventDefault();padShow(true)}},{passive:false});
  d.addEventListener('pointerup',e=>{if(y0===null)return;const dy=e.clientY-y0;y0=null;if(document.body.classList.contains('padHidden')&&dy<20){e.stopPropagation();padShow(true)}},true);
@@ -1420,7 +1426,7 @@ function padShow(on){const pad=document.getElementById('pad'),B=document.body;if
  const go=n=>{const was=pad.classList.contains('p2');if(was===(n===1))return;pad.style.transition='transform .14s,opacity .14s';pad.style.transform=`translateX(${n===1?-24:24}px)`;pad.style.opacity='0';
    setTimeout(()=>{pad.classList.toggle('p2',n===1);dots.children[0].classList.toggle('on',n!==1);dots.children[1].classList.toggle('on',n===1);document.getElementById('pTitle').textContent=n===1?'Articulations & more':'Note input';pad.style.transition='none';pad.style.transform=`translateX(${n===1?24:-24}px)`;void pad.offsetWidth;pad.style.transition='transform .18s,opacity .18s';pad.style.transform='';pad.style.opacity=''},140)};
  pad.addEventListener('pointerdown',e=>{f={x:e.clientX,y:e.clientY}},true);
- pad.addEventListener('pointermove',e=>{if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;if(dy>8&&dy>Math.abs(dx)*1.5){f.v=true;pad.style.transition='none';pad.style.transform=`translateY(${dy*.6}px)`;pad.style.opacity=String(Math.max(.3,1-dy/300))}},true);   // dragging it down: it follows
+ pad.addEventListener('pointermove',e=>{if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;if(dy>8&&dy>Math.abs(dx)*1.5){f.v=true;pad.style.transition='none';pad._dy=dy*.6;pad.style.transform=`translateY(${dy*.6}px)`;pad.style.opacity=String(Math.max(.3,1-dy/300))}},true);   // dragging it down: it follows
  pad.addEventListener('pointerup',e=>{if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y,v=f.v;f=null;
    if(v||(dy>50&&dy>Math.abs(dx)*1.5)){padSwiped=performance.now();if(dy>50)padShow(false);else{pad.style.transition='transform .2s,opacity .2s';pad.style.transform='';pad.style.opacity=''}return}
    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5){go(dx<0?1:0);padSwiped=performance.now()}},true);
@@ -1971,7 +1977,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797102801';
+const APPV='1797103043';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
