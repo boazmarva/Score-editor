@@ -1761,7 +1761,10 @@ sc.addEventListener('pointerdown',e=>{
 });
 sc.addEventListener('pointermove',e=>{
   if(pinching)return;
-  if(press&&press.csd){const d=press.csd,dx=e.clientX-d.x0,dy=e.clientY-d.y0;if(!d.moved&&Math.hypot(dx,dy)<6)return;if(!d.moved){clearTimeout(d.ht);if(csSel&&csSel.menu){csSel=null;editBar.classList.remove('on')}}d.moved=true;const m=sc.getScreenCTM();d.c.ox=Math.round(d.ox+dx/m.a);d.c.oy=Math.round(d.oy+dy/m.d);if(!d.c.ox)delete d.c.ox;if(!d.c.oy)delete d.c.oy;render();return}
+  if(press&&press.csd){const d=press.csd,dx=e.clientX-d.x0,dy=e.clientY-d.y0;if(!d.moved&&Math.hypot(dx,dy)<6)return;if(!d.moved){clearTimeout(d.ht);if(csSel&&csSel.menu){csSel=null;editBar.classList.remove('on')}}d.moved=true;const m=sc.getScreenCTM();if(d.bx===undefined)d.bx=csXf?csXf(d.T)+d.ox:0;   // sideways it snaps to the notes (and beats of an empty bar), like Sibelius; up and down is free
+    const its=items.filter(x=>!x.cont),L=csList(cur);let Ts=[...new Set(its.map(x=>x.T))];if(its.length===1&&its[0].rest){Ts=[];for(let t=0;t<BL()-EPS;t+=beatLen())Ts.push(t)}
+    Ts=Ts.filter(t=>Math.abs(t-d.c.T)<EPS||!L.some(c=>c!==d.c&&Math.abs(c.T-t)<EPS));const tx=d.bx+dx/m.a;let best=d.c.T,bd=1e9;Ts.forEach(t=>{const v=Math.abs(csXf(t)-tx);if(v<bd){bd=v;best=t}});
+    d.c.T=best;d.T=best;delete d.c.ox;L.sort((a,b)=>a.T-b.T);d.c.oy=Math.round(d.oy+dy/m.d);if(!d.c.oy)delete d.c.oy;if(csSel)csSel.T=best;render();return}
   if(press&&press.vd){const d=press.vd,q=hitAt(e).q;vdLive={x:q.x,left:!!d.left};
     // drag an ending's end to the edge of the screen: it takes in the next bar and the page turns to it; keep holding at the edge and it keeps going.
     // Drag back into the bar: that bar leaves the ending and the page turns back.
@@ -2120,7 +2123,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797111139';
+const APPV='1797111315';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
