@@ -12,11 +12,11 @@ html,body{margin:0;height:100%;background:#fff;overflow:hidden;overscroll-behavi
 body{display:flex;flex-direction:column;background:#fff;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #sc{width:100%;display:block;touch-action:none;-webkit-touch-callout:none;will-change:transform}
 .score{overflow:hidden}
-body.grand #sc{max-height:calc(100% - 192px);margin-top:62px;margin-bottom:130px}   /* piano: both staves fit between the buttons and the keypad */
-body.tabs #sc{max-height:calc(100% - 270px);margin-top:140px;margin-bottom:130px}   /* all the staves fit between the tabs and the letter keys / arrows */
+body.grand #sc{max-height:calc(100% - 168px);margin-top:62px;margin-bottom:106px}   /* piano: both staves fit between the buttons and the keypad */
+body.tabs #sc{max-height:calc(100% - 246px);margin-top:140px;margin-bottom:106px}   /* all the staves fit between the tabs and the letter keys / arrows */
 .itabs{position:absolute;top:100px;left:0;right:0;height:36px;box-sizing:border-box;display:none;gap:0;padding:0 14px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;z-index:4;justify-content:flex-start;align-items:flex-end;background:#dee1e6}   /* tabs like Chrome's: a grey strip, the open tab joined to the page */
 .itabs::-webkit-scrollbar{display:none}
-body.tabs .itabs{display:flex}body.tabs .ov{top:136px}body.ovmode .ov{bottom:130px}   /* the full score stops above the letter keys and arrows */
+body.tabs .itabs{display:flex}body.tabs .ov{top:136px}body.ovmode .ov{bottom:106px}   /* the full score stops above the letter keys and arrows */
 .itabs button{flex:none;position:relative;border:0;border-radius:9px 9px 0 0;height:30px;padding:0 18px;font:600 13px -apple-system,system-ui,sans-serif;color:#5f6368;background:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .itabs button:not(.on)+button:not(.on)::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:1px;background:#9aa0a6}
 .itabs button.on::before,.itabs button.on::after{content:'';position:absolute;bottom:0;width:10px;height:10px;pointer-events:none}.itabs button.on::before{left:-10px;background:radial-gradient(circle at 0 0,transparent 9.5px,#fff 10px)}.itabs button.on::after{right:-10px;background:radial-gradient(circle at 100% 0,transparent 9.5px,#fff 10px)}
@@ -34,12 +34,12 @@ body.padHidden.tabs #sc{margin-top:96px;margin-bottom:0;max-height:calc(100% - 9
 .keybtn svg{width:12px;height:12px}
 .updbtn{position:absolute;top:18px;left:14px;border:0;border-radius:999px;padding:7px 12px;font:600 13px -apple-system,system-ui,sans-serif;color:#3a3a3c;background:rgba(120,120,128,.12);z-index:5;touch-action:manipulation}
 .updbtn.new{background:#2b6cd6;color:#fff}
-.ud{position:absolute;right:8px;bottom:calc(50% + 27px);display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,42px);gap:0 4px;z-index:5}   /* a cross: ▲ on top, ◀ ▶ in the middle, ▼ below */
-.ud .k{width:46px;height:46px;border-radius:50%;align-self:center}
-.tw{position:absolute;left:8px;bottom:calc(50% + 48px);display:grid;grid-template-columns:repeat(4,40px);gap:6px;z-index:5}   /* typewriter: C D E F / G A B rest */
-.tw .k{width:40px;height:40px;border-radius:12px;padding:0;font:600 17px -apple-system,system-ui,sans-serif;color:#1c1c1e;display:flex;align-items:center;justify-content:center}.tw .k svg{width:24px;height:32px}.tw .k.hit{background:#cfe0fb;color:#2b6cd6}
+.ud{position:absolute;right:8px;bottom:calc(50% + 27px);display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,34px);gap:0 4px;z-index:5}   /* a cross: ▲ on top, ◀ ▶ in the middle, ▼ below */
+.ud .k{width:38px;height:38px;border-radius:50%;align-self:center}
+.tw{position:absolute;left:8px;bottom:calc(50% + 39px);display:grid;grid-template-columns:repeat(4,34px);gap:5px;z-index:5}   /* typewriter: C D E F / G A B rest */
+.tw .k{width:34px;height:34px;border-radius:10px;padding:0;font:600 15px -apple-system,system-ui,sans-serif;color:#1c1c1e;display:flex;align-items:center;justify-content:center}.tw .k svg{width:24px;height:32px}.tw .k.hit{background:#cfe0fb;color:#2b6cd6}
 #kUp{grid-area:1/2}#kLeft{grid-area:2/1}#kRight{grid-area:2/3}#kDown{grid-area:3/2}
-.ud .k svg{width:30px;height:40px}
+.ud .k svg{width:25px;height:33px}
 .tip{position:fixed;z-index:40;transform:translate(-50%,-100%);background:#1c1c1e;color:#fff;font:600 13px -apple-system,system-ui,sans-serif;padding:6px 10px;border-radius:8px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
 .tip.on{opacity:1}
 .ur{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:8px;z-index:5}
@@ -2247,7 +2247,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797125470';
+const APPV='1797125765';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
