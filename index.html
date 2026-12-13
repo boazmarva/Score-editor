@@ -691,8 +691,10 @@ function pianoAt(m,t0,len,dest,vel){const c=actx(),keys=Object.keys(SAMPLES).map
 // just outside it for the swipe, must not show at the sides
 function scClip(){const vb=sc.viewBox&&sc.viewBox.baseVal;if(!vb||!vb.width)return;const r=sc.getBoundingClientRect();if(!r.width||!r.height)return;
   const k=Math.min(r.width/vb.width,r.height/vb.height),side=Math.floor((r.width-vb.width*k)/2);if(side<=1){if(sc.style.clipPath)sc.style.clipPath='';return}
-  const re=sc._R?Math.max(side,Math.floor(r.width-side-(sc._R+4-vb.x)*k)):side,v=`inset(0 ${re}px 0 ${side}px)`;if(sc.style.clipPath!==v)sc.style.clipPath=v}   /* (on the right: right after this bar's barline) */
-try{new ResizeObserver(()=>scClip()).observe(sc)}catch(_){}
+  let bx=-1e9;sc.querySelectorAll('line,rect').forEach(el=>{try{if(el.tagName==='line'){const x1=el.x1.baseVal.value,x2=el.x2.baseVal.value,h=Math.abs(el.y2.baseVal.value-el.y1.baseVal.value);if(Math.abs(x1-x2)<.01&&h>=SP*3.5)bx=Math.max(bx,x1+(+el.getAttribute('stroke-width')||1)/2)}
+    else{const w=el.width.baseVal.value,h=el.height.baseVal.value;if(w<=8&&h>=SP*3.5)bx=Math.max(bx,el.x.baseVal.value+w)}}catch(_){}});   // the bar's real right edge: its rightmost barline (thin, thick or repeat)
+  if(bx<-1e8)bx=(sc._R||vb.x+vb.width)+1;const re=Math.max(side,Math.floor(r.width-side-(bx+.5-vb.x)*k)),v=`inset(0 ${re}px 0 ${side}px)`;if(sc.style.clipPath!==v)sc.style.clipPath=v}   /* nothing past it shows */
+try{new ResizeObserver(()=>scClip()).observe(sc)}catch(_){}sc.addEventListener('transitionend',()=>scClip());if(document.fonts)document.fonts.ready.then(()=>scClip());
 function render(){
   document.body.classList.toggle('grand',NST()>1);if(!OV_BARE)drawTabs();syncStaves();CLEF=clefOf(stf);TOP=staffY(stf);ctx(cur);track();document.getElementById('bUndo').disabled=!hist.length;document.getElementById('bRedo').disabled=!fut.length;
   const ovK=OV_BARE&&!OV_ROW0&&keyChg(cur),ovT=OV_BARE&&!OV_ROW0&&tsChg(cur)&&cur>0;
@@ -2255,7 +2257,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797131028';
+const APPV='1797131360';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
