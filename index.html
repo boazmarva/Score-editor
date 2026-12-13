@@ -13,12 +13,17 @@ body{display:flex;flex-direction:column;background:#fff;padding:env(safe-area-in
 #sc{width:100%;display:block;touch-action:none;-webkit-touch-callout:none;will-change:transform}
 .score{overflow:hidden}
 body.grand #sc{max-height:calc(100% - 192px);margin-top:62px;margin-bottom:130px}   /* piano: both staves fit between the buttons and the keypad */
-body.tabs #sc{max-height:calc(100% - 250px);margin-top:120px;margin-bottom:130px}   /* all the staves fit between the tabs and the letter keys / arrows */
-.itabs{position:absolute;top:104px;left:0;right:0;display:none;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none;z-index:4;justify-content:center}
+body.tabs #sc{max-height:calc(100% - 270px);margin-top:140px;margin-bottom:130px}   /* all the staves fit between the tabs and the letter keys / arrows */
+.itabs{position:absolute;top:100px;left:0;right:0;height:36px;box-sizing:border-box;display:none;gap:0;padding:0 14px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;z-index:4;justify-content:flex-start;align-items:flex-end;background:#dee1e6}   /* tabs like Chrome's: a grey strip, the open tab joined to the page */
 .itabs::-webkit-scrollbar{display:none}
-body.tabs .itabs{display:flex}body.tabs .ov{top:142px}body.ovmode .ov{bottom:130px}   /* the full score stops above the letter keys and arrows */
-.itabs button{flex:none;border:0;border-radius:999px;padding:6px 13px;font:600 13px -apple-system,system-ui,sans-serif;color:#3a3a3c;background:rgba(120,120,128,.12);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.itabs button.on{background:#1c1c1e;color:#fff}
+body.tabs .itabs{display:flex}body.tabs .ov{top:136px}body.ovmode .ov{bottom:130px}   /* the full score stops above the letter keys and arrows */
+.itabs button{flex:none;position:relative;border:0;border-radius:9px 9px 0 0;height:30px;padding:0 18px;font:600 13px -apple-system,system-ui,sans-serif;color:#5f6368;background:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.itabs button:not(.on)+button:not(.on)::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:1px;background:#9aa0a6}
+.itabs button.on::before,.itabs button.on::after{content:'';position:absolute;bottom:0;width:10px;height:10px;pointer-events:none}.itabs button.on::before{left:-10px;background:radial-gradient(circle at 0 0,transparent 9.5px,#fff 10px)}.itabs button.on::after{right:-10px;background:radial-gradient(circle at 100% 0,transparent 9.5px,#fff 10px)}
+.itabs button.on{background:#fff;color:#202124}
+.ov{transition:top .2s ease,bottom .2s ease}body.padHidden .ov{top:58px;bottom:0}body.padHidden .itabs{top:56px}body.padHidden.tabs .ov{top:96px}   /* keypad swiped away: the score fills the page */
+body.tabs.tabone #sc{max-height:calc(100% - 140px);margin-bottom:0}body.padHidden.tabs.tabone #sc{max-height:calc(100% - 96px)}   /* one instrument's tab: its staff at full size */
+body.padHidden.tabs #sc{margin-top:96px;margin-bottom:0;max-height:calc(100% - 96px)}body.padHidden.grand #sc{margin-bottom:0;max-height:calc(100% - 62px)}
 .tabpop{position:fixed;z-index:40;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.22);overflow:hidden;display:none}
 .tabpop.on{display:block}
 .tabpop button{display:block;width:100%;border:0;background:none;padding:12px 18px;font:500 16px -apple-system,system-ui,sans-serif;color:#ff3b30;text-align:left}
@@ -1378,7 +1383,7 @@ isheet.addEventListener('click',e=>{const t=e.target;
 // ===== instrument tabs: with two or more instruments, their names sit under the buttons. Tap one to write in it;
 // hold one to remove that instrument (undo brings it back) =====
 const itabs=document.getElementById('itabs'),tabpop=document.createElement('div');tabpop.className='tabpop';document.body.appendChild(tabpop);
-function drawTabs(){const on=parts.length>1;document.body.classList.toggle('tabs',on);if(!on){itabs.innerHTML='';return}
+function drawTabs(){const on=parts.length>1;document.body.classList.toggle('tabs',on);document.body.classList.toggle('tabone',on&&VIEW!==null&&VIS().length===1);if(!on){itabs.innerHTML='';return}
   if(VIEW!==null&&VIEW>=parts.length)VIEW=null;const h=`<button data-tab="all" class="${VIEW===null?'on':''}">All</button>`+parts.map((pt,i)=>`<button data-tab="${i}" class="${i===VIEW?'on':''}">${INSTR[pt.inst].s.replace(/\.$/,'')}</button>`).join('');if(itabs.innerHTML!==h)itabs.innerHTML=h}
 {let hold=null;
  itabs.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab==='all'){hold={all:1};return}const i=+b.dataset.tab;
@@ -2242,7 +2247,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797124904';
+const APPV='1797125470';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
