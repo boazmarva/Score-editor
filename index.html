@@ -130,6 +130,7 @@ body.ovmode #sc{visibility:hidden}
 .lib .llist{display:flex;flex-direction:column;gap:8px}.lib .lit{display:flex;align-items:center;gap:8px;background:rgba(120,120,128,.08);border-radius:14px;padding:12px}.lib .lit.cur{background:rgba(0,122,255,.1)}
 .lib .lnm{flex:1;min-width:0;display:flex;flex-direction:column}.lib .lnm b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lib .lnm span{font-size:13px;color:#8e8e93}
 .lib .lit button{min-width:0;height:36px;font-size:14px;padding:0 12px;border-radius:10px;background:rgba(120,120,128,.16);color:#1c1c1e}.lib .lit button.del{color:#d70015}.lib .lempty{text-align:center;color:#8e8e93}
+.lask .lsin{height:42px;border:1.5px solid #c7c7cc;border-radius:10px;padding:0 12px;font:16px -apple-system,system-ui,sans-serif;margin-bottom:4px;outline:none}.lask .lsin:focus{border-color:#2b6cd6}
 .lask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-family:-apple-system,system-ui,sans-serif}.lask>div{background:#fff;border-radius:16px;padding:18px;width:280px;display:flex;flex-direction:column;gap:8px;text-align:center}.lask p{margin:0 0 6px;font-size:16px}.lask button{height:44px;border:0;border-radius:12px;font:600 16px -apple-system,system-ui,sans-serif;background:rgba(120,120,128,.14);color:#1c1c1e}.lask button.go{background:#007aff;color:#fff}
 .updbtn.upd2{top:58px;left:14px}#bNew{left:122px}
 .updbtn.srchbtn{top:58px;left:auto;right:14px}
@@ -1250,21 +1251,27 @@ let updCheck=null,LIB={},curDoc=null,savedM=null,INITM=null;try{LIB=JSON.parse(l
 const libStore=()=>{try{localStorage.setItem('psLib',JSON.stringify(LIB));return true}catch(_){ovToast('Not enough space on this phone to save');return false}};
 const docName=()=>((title||'').trim()||'Untitled Score');
 const dirty=()=>model()!==(savedM??INITM);
+function saveAs(then){   // "Save as…": the name you type is the file's name and the score's title
+  const box=document.createElement('div');box.className='lask';box.innerHTML=`<div><p><b>Save as…</b></p><input class="lsin" placeholder="Untitled Score" value="${escT((title||'').trim())}" enterkeyhint="done" autocapitalize="words"><button data-a="s" class="go">Save</button><button data-a="c">Cancel</button></div>`;document.body.appendChild(box);
+  const inp=box.querySelector('input');setTimeout(()=>{inp.focus();try{inp.select()}catch(_){}},60);
+  const go=()=>{title=inp.value.trim();box.remove();if(ovOn){const t=document.getElementById('ovTitle');if(t)t.value=title}render();libSave();if(then)then()};
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
+  box.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='s')go();else box.remove()})}
 function libSave(){const id=curDoc&&LIB[curDoc]?curDoc:'s'+Date.now().toString(36);const m=model();LIB[id]={name:docName(),saved:Date.now(),m};if(!libStore())return;curDoc=id;savedM=m;ovToast('Saved “'+docName()+'”')}
 const libEl=document.createElement('div');libEl.className='vt lib';document.body.appendChild(libEl);
 const escT=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 function libOpen(){stopPlay();const ids=Object.keys(LIB).sort((a,b)=>LIB[b].saved-LIB[a].saved),dt=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})+' · '+new Date(t).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
-  libEl.innerHTML='<div class="lhd"><h2>Library</h2><button class="lx" data-lx="1">Done</button></div>'+`<div class="lnow"><div class="lnm"><span>Open now</span><b>${escT(docName())}</b><span>${curDoc&&LIB[curDoc]&&!dirty()?'Saved':dirty()?'Not saved yet':'Empty'}</span></div><button data-lsave="1" class="go">Save</button></div>`+'<div class="lact"><button data-lnew="1">＋ New score</button><button data-limp="1">Import file</button></div><div class="llist">'+
+  libEl.innerHTML='<div class="lhd"><h2>Library</h2><button class="lx" data-lx="1">Done</button></div>'+`<div class="lnow"><div class="lnm"><span>Open now</span><b>${escT(docName())}</b><span>${curDoc&&LIB[curDoc]&&!dirty()?'Saved':dirty()?'Not saved yet':'Empty'}</span></div><button data-lsave="1" class="go">Save as…</button></div>`+'<div class="lact"><button data-lnew="1">＋ New score</button><button data-limp="1">Import file</button></div><div class="llist">'+
     (ids.length?ids.map(id=>`<div class="lit${id===curDoc?' cur':''}" data-lid="${id}"><div class="lnm"><b>${escT(LIB[id].name)}</b><span>${dt(LIB[id].saved)}${id===curDoc?' · open now':''}</span></div><button data-lsh="${id}" aria-label="Share">Share</button><button data-ldel="${id}" class="del" aria-label="Delete">Delete</button></div>`).join(''):'<p class="lempty">No saved scores yet. Tap Save to keep the open score here.</p>')+'</div>';
   libEl.classList.add('on')}
 function libAsk(txt,then){   // the open score has changes that aren't saved: ask first
   if(!dirty()){then();return}const box=document.createElement('div');box.className='lask';box.innerHTML=`<div><p>${txt}</p><button data-a="s" class="go">Save</button><button data-a="d">Don't save</button><button data-a="c">Cancel</button></div>`;document.body.appendChild(box);
-  box.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;box.remove();if(a.dataset.a==='s'){libSave();then()}else if(a.dataset.a==='d')then()})}
+  box.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;box.remove();if(a.dataset.a==='s'){saveAs(then)}else if(a.dataset.a==='d')then()})}
 document.getElementById('bNew').addEventListener('click',()=>{stopPlay();libAsk('Save changes to “'+docName()+'” first?',()=>{libLoad(INITM,null);twLast=null;ovToast('New score')})});   // a fresh, empty score
 function libLoad(m,id){if(ovOn)closeOverview();applySnap({m,cur:0});curDoc=id;savedM=id?m:null;render()}
 libEl.addEventListener('click',e=>{const t=e.target.closest('button,[data-lid]');if(!t)return;const d=t.dataset;
   if(d.lx){libEl.classList.remove('on');return}
-  if(d.lsave){libSave();libOpen();return}
+  if(d.lsave){saveAs(()=>libOpen());return}
   if(d.lupd){if(updCheck)updCheck(true);return}
   if(d.lnew){libAsk('Save changes to “'+docName()+'” first?',()=>{libLoad(INITM,null);libEl.classList.remove('on');ovToast('New score')});return}
   if(d.limp){importFile();return}
@@ -2235,7 +2242,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797123975';
+const APPV='1797124180';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
