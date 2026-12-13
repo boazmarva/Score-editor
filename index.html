@@ -70,7 +70,7 @@ body.padHidden .shbtn,body.ovmode .shbtn{}
 .ovtitle{display:block;width:100%;border:0;background:none;text-align:center;font:400 24px Georgia,'Times New Roman',serif;color:#111;padding:10px 8px 2px;outline:none;border-radius:10px}
 .ovtitle:focus{background:rgba(120,120,128,.1)}
 .ovtitle::placeholder{color:rgba(60,60,67,.35)}
-.ovtoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:30;background:#1c1c1e;color:#fff;font:500 14px -apple-system,system-ui,sans-serif;padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.ovtoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:30;background:#1c1c1e;color:#fff;font:500 14px -apple-system,system-ui,sans-serif;padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box}   /* long messages wrap instead of running off the screen */
 .ovtoast.on{opacity:.92}
 .ovhint{text-align:center;font:13px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.5);margin-top:10px}
 #ovsvg [data-g]{transition:opacity .15s}
@@ -1798,7 +1798,7 @@ let shiftOn=false,shiftStep=.5;
  bt.addEventListener('pointermove',e=>{if(held)hover(e.clientX,e.clientY)});
  const lift=()=>{clearTimeout(ht);if(!held)return;menu.classList.remove('on');if(hov){shiftStep=+hov.dataset.v;shiftOn=true;hov.classList.remove('hov');hov=null;lab()}};
  bt.addEventListener('pointerup',lift);bt.addEventListener('pointercancel',lift);
- bt.addEventListener('click',e=>{if(held){held=false;return}shiftOn=!shiftOn;lab();ovToast(shiftOn?'Shift on: ◀ ▶ move the selection (nothing selected: the whole piece) by '+(shiftStep<1?'an ':'a ')+SN[shiftStep]:'Shift off')});
+ bt.addEventListener('click',e=>{if(held){held=false;return}shiftOn=!shiftOn;lab();ovToast(shiftOn?'Shift on: ◀ ▶ move the selection by '+(shiftStep<1?'an ':'a ')+SN[shiftStep]+' (nothing selected: the whole piece)':'Shift off')});
 
  const go=dir=>{const d=dir*shiftStep;
    if(ovOn&&ovSel){const {a,z,j}=ovSel;if(j!==stf)setStaff(j);swapShift(a.b,a.T,z.b,z.T,dir,shiftStep,'ov');return}
@@ -2382,7 +2382,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797174776';
+const APPV='1797174912';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
