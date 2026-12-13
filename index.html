@@ -38,9 +38,9 @@ body.padHidden.tabs #sc{margin-top:96px;margin-bottom:0;max-height:calc(100% - 9
 .ud{position:absolute;right:0;bottom:calc(100% + 6px);display:grid;grid-template-columns:40px 38px 40px;grid-template-rows:28px 28px;gap:0;z-index:5}   /* a D-pad, like a game controller's */   /* a cross: ▲ on top, ◀ ▶ in the middle, ▼ below */
 .ud .k{width:auto;height:auto;padding:0;border-radius:0;align-self:stretch;background:#e3e3e8;display:flex;align-items:center;justify-content:center}.ud .k:active:not(:disabled){transform:none;background:#c7c7cc}
 #kLeft,#kRight{align-self:center;height:34px}.ud .k{background:#d8d8de;color:#3a3a3c}#kUp,#kDown{background:#c8ccd6}.ud #kUp:active:not(:disabled),.ud #kDown:active:not(:disabled){background:#b3b8c4}   /* ▲ ▼ a shade darker than ◀ ▶ */.ud .k:disabled{color:#a5a5ab}#kLeft{border-radius:10px 0 0 10px}#kRight{border-radius:0 10px 10px 0}#kUp{border-radius:10px 10px 0 0;box-shadow:inset 0 -1px 0 rgba(0,0,0,.07)}#kDown{border-radius:0 0 10px 10px}
-.shbtn{position:absolute;right:0;bottom:calc(100% + 66px);z-index:5;height:26px;padding:0 10px;border:0;border-radius:13px;background:#e3e3e8;color:#3a3a3c;font:600 12.5px -apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:5px;touch-action:manipulation;-webkit-user-select:none;user-select:none}.shbtn small{font:500 11px -apple-system,system-ui,sans-serif;opacity:.7}.shbtn.on{background:#ff9500;color:#fff}.shbtn.on small{opacity:.85}
-body.shifting #kLeft,body.shifting #kRight{background:#ff9500;color:#fff}body.shifting .ud #kLeft:active,body.shifting .ud #kRight:active{background:#e08400}   /* ◀ ▶ are shift arrows now */
-.shstep{position:fixed;z-index:70;display:none;background:#1c1c1e;border-radius:10px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.25)}.shstep.on{display:flex}.shstep button{border:0;background:none;color:#fff;font:500 14px -apple-system,system-ui,sans-serif;padding:9px 10px;border-radius:7px}.shstep button.on{background:#ff9500}.shstep button.hov{background:#ffb340}
+.shbtn{position:absolute;right:0;bottom:calc(100% + 66px);z-index:5;height:26px;padding:0 10px;border:0;border-radius:13px;background:#e3e3e8;color:#3a3a3c;font:600 12.5px -apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:5px;touch-action:manipulation;-webkit-user-select:none;user-select:none}.shbtn small{font:500 11px -apple-system,system-ui,sans-serif;opacity:.7}.shbtn.on{background:#ffe14d;color:#1c1c1e}.shbtn.on small{opacity:.75}.shbtn.on small{opacity:.85}
+body.shifting #kLeft,body.shifting #kRight{background:#ffe14d;color:#1c1c1e}body.shifting .ud #kLeft:active,body.shifting .ud #kRight:active{background:#f2cc1f}   /* ◀ ▶ are shift arrows now */
+.shstep{position:fixed;z-index:70;display:none;background:#1c1c1e;border-radius:10px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.25)}.shstep.on{display:flex}.shstep button{border:0;background:none;color:#fff;font:500 14px -apple-system,system-ui,sans-serif;padding:9px 10px;border-radius:7px}.shstep button.on{background:#ffe14d;color:#1c1c1e}.shstep button.hov{background:#fff0a3;color:#1c1c1e}
 body.padHidden .shbtn,body.ovmode .shbtn{}
 .tw{position:absolute;left:0;bottom:calc(100% + 6px + (56px - var(--kw))/2);display:grid;grid-template-columns:repeat(7,var(--kw));gap:3px;z-index:5}   /* typewriter: C D E F / G A B rest */
 .tw .k{width:var(--kw);height:var(--kw);border-radius:9px;padding:0;font:600 15px -apple-system,system-ui,sans-serif;color:#1c1c1e;display:flex;align-items:center;justify-content:center}.tw .k svg{width:24px;height:32px}.tw .k.hit{background:#cfe0fb;color:#2b6cd6}
@@ -243,6 +243,7 @@ body.padHidden #iHint.ihint{height:0;opacity:0;padding-top:0;padding-bottom:0;ma
 {
 // One 4/4 bar that always adds up to exactly 4 beats; gaps are filled with rests.
 // Tap: a quarter note appears there. Tap a note: select it. Keypad: rest, next shorter, next longer.
+let shiftOn=false,shiftStep=.5;   // the Shift switch (by the D-pad)
 const SP=10,L=10,EPS=1e-9,TT=80,TB=TT+4*SP+46;let TOP=TT;let VBW0=260,OV_BARE=false,MEAS=false,OV_ROW0=false,OV_ROWEND=false; // a narrower page = a bigger staff on the phone (easier to hit lines and spaces)
 // key signature: keyF = number of sharps (+) or flats (−), major keys. A note's alt is only stored when you give it an
 // accidental; otherwise it follows the key (so changing key changes those notes too).
@@ -736,7 +737,8 @@ let vdLive=null,ovSpH={},ovHpH={},ovIt={},ovV={},selWas=null,hpHit=[],spHit=[],s
 function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=[];spHit=[];vHit=null}
   if(OV_BARE&&cur+1<bars.length&&clefAt(stf,cur+1)!==CLEF)o0=clefChgSvg(clefAt(stf,cur+1),R-blPad()-21,y);else o0='';
   let o='';if(active&&rng){const g=its.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);  // blue box behind the selected range
-    if(g.length){const a=g[0].x0-2,b=g[g.length-1].x1;o+=`<rect x="${a}" y="${y(0)-24}" width="${b-a}" height="${4*SP+36}" rx="4" fill="#2b6cd6" opacity=".18"/>`}}
+    if(g.length){const a=g[0].x0-2,b=g[g.length-1].x1;o+=`<rect x="${a}" y="${y(0)-24}" width="${b-a}" height="${4*SP+36}" rx="4" fill="${shiftOn?'#ffe14d':'#2b6cd6'}" opacity="${shiftOn?.75:.18}"/>`}}
+  if(active&&shiftOn&&sel&&!rng){const it=its.find(it=>it.n===sel);if(it&&it.x0!==undefined){const a=it.x0-2,b=Math.max(it.x1,it.x0+18);o+=`<rect x="${a}" y="${y(0)-24}" width="${b-a}" height="${4*SP+36}" rx="4" fill="#ffe14d" opacity=".75"/>`}}   // Shift on: a highlighter band behind the selected note
   for(let l=0;l<5;l++)o+=`<line x1="${L}" x2="${R}" y1="${y(2*l)}" y2="${y(2*l)}" stroke="#000" stroke-width="1"/>`;
   const BS=active&&blSel!==null,bcS=BS&&blSel===cur-1?'#2b6cd6':'#000',bcE=BS&&blSel===cur?'#2b6cd6':'#000';   // the barline being changed is blue
   if(!OV_BARE||cur===0){const pt=blines[cur-1],ln=a=>`<line x1="${a}" x2="${a}" y1="${y(0)}" y2="${y(8)}" stroke="${bcS}" stroke-width="${bcS==='#000'?1.4:2.4}"/>`,tk=a=>`<rect x="${a}" y="${y(0)-.5}" width="3" height="${4*SP+1}" fill="${bcS}"/>`;
@@ -753,7 +755,7 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
   if(ovK){for(let i=0;i<Math.abs(keyF);i++)o+=G(keyF>0?0xE262:0xE260,L+8+so+(ovC?22:0)+i*9,y(ksP(i,keyF>0,CLEF)))}
   if(ovT)o+=tsSvg(L+8+so+(ovC?22:0)+(ovK?KW+4:0),y);
   const I=IN(),outR=it=>{if(it.rest||!it.n)return false;return heads(it.n).some(h=>{const m=midiOf(h.p,h.alt??keyAlt(h.p));return m<I.lo||m>I.hi})};   // notes the instrument can't play are red
-  const col=it=>active&&it.n===sel?'#2b6cd6':outR(it)?'#d0342c':'#000';
+  const SC=shiftOn?'#000':'#2b6cd6',col=it=>active&&it.n===sel?SC:outR(it)?'#d0342c':'#000';   // (Shift on: the note stays dark on its yellow band)
   // beams: sloped at most one space, kept clear of every notehead in the group
   const beamOf=new Map();
   beamGroups(its).forEach(g=>{
@@ -765,7 +767,7 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
     const need=g.map(it=>up?(y(pHi(it))-30)-at(sx(it)):at(sx(it))-(y(pLo(it))+30)),off=Math.min(0,...need);
     y1+=up?off:-off;y2+=up?off:-off;
     const bm={up,yAt:x=>y1+(y2-y1)*(x-x1)/((x2-x1)||1)};g.forEach(it=>beamOf.set(it,bm));
-    const c=active&&g.some(it=>it.n===sel)&&g.every(it=>it.n===sel)?'#2b6cd6':'#000';
+    const c=active&&g.some(it=>it.n===sel)&&g.every(it=>it.n===sel)?SC:'#000';
     const th=5,dir=up?1:-1,poly=(a,b,yy)=>`<polygon points="${a},${bm.yAt(a)+yy} ${b},${bm.yAt(b)+yy} ${b},${bm.yAt(b)+yy+th*dir} ${a},${bm.yAt(a)+yy+th*dir}" fill="${c}"/>`;
     o+=poly(x1,x2,0);
     for(let lvl=2;lvl<=3;lvl++){const yy=(lvl-1)*7.5*dir;   // secondary beams; a lone short note gets a stub toward its partner
@@ -774,7 +776,7 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
         else if(!(pv&&flagsOf(baseV(pv))>=lvl))o+=nx?poly(sx(it),sx(it)+8,yy):poly(sx(it)-8,sx(it),yy)})}
   });
   its.forEach((it,i)=>{
-    if(it.rest){const a=` text-anchor="middle"${active&&it.n&&it.n===sel?' fill="#2b6cd6"':''}`;const dv=it.v===1.5||it.v===3,bv=dv?it.v/1.5:it.v;o+=bv===4?G(0xE4E3,it.x,y(2),a):bv===2?G(0xE4E4,it.x,y(4),a):G({1:0xE4E5,.5:0xE4E6,.25:0xE4E7,.125:0xE4E8}[bv],it.x,y(4),a);if(dv)o+=G(0xE1E7,it.x+8,y(3),a);return}
+    if(it.rest){const a=` text-anchor="middle"${active&&it.n&&it.n===sel?` fill="${SC}"`:''}`;const dv=it.v===1.5||it.v===3,bv=dv?it.v/1.5:it.v;o+=bv===4?G(0xE4E3,it.x,y(2),a):bv===2?G(0xE4E4,it.x,y(4),a):G({1:0xE4E5,.5:0xE4E6,.25:0xE4E7,.125:0xE4E8}[bv],it.x,y(4),a);if(dv)o+=G(0xE1E7,it.x+8,y(3),a);return}
     const csel=active&&it.n===sel&&heads(it.n).length>1,c=csel?(outR(it)?'#d0342c':'#000'):col(it);o+=noteSvg(it,c,beamOf.get(it),csel?curHead().p:undefined);
     {const last=!it.tie&&!(its[i+1]&&its[i+1].n===it.n),up=(beamOf.get(it)?.up)??(Math.abs(pHi(it)-4)>Math.abs(pLo(it)-4)?pHi(it):pLo(it))>4,hp=[...new Set(heads(it.n).map(h=>h.p))].sort((a,b)=>a-b),K=hp.length,
       arc=(xa,xb)=>hp.map((p,k)=>{const below=K>1?k>=K/2:up,ty=y(p)+(below?7:-7),bend=below?6:-6;return `<path d="M${xa} ${ty} Q${(xa+xb)/2} ${ty+bend*1.4} ${xb} ${ty} Q${(xa+xb)/2} ${ty+bend} ${xa} ${ty}" fill="${c}" stroke="${c}" stroke-width=".6"/>`}).join('');
@@ -1788,10 +1790,9 @@ function selStep(dir){bars[cur]={notes,tups};
   if(ovOn&&ovSel){const r=document.getElementById('ovsel');openBarlines(left?ovSel.a.b-1:ovSel.z.b,left,r?r.getBoundingClientRect().bottom-20:null);return}openBarlines(left?cur-1:cur,left)}));   // the barline at the end of this bar (or of the selection)
 // Shift: a switch by the D-pad. While it's on, ◀ ▶ move the selected note (or blue selection) earlier / later by the step
 // (an 8th unless you hold the switch and choose another); ▲ ▼ still change the pitch.
-let shiftOn=false,shiftStep=.5;
 {const bt=document.getElementById('bShift'),menu=document.createElement('div');menu.className='shstep';
  const ST=[['16th',.25],['8th',.5],['Quarter',1],['Half',2],['Whole',4]],SN={.25:'16th note',.5:'8th note',1:'quarter',2:'half',4:'whole'};menu.innerHTML=ST.map(([l,v])=>`<button data-v="${v}">${l}</button>`).join('');document.body.appendChild(menu);
- const lab=()=>{bt.classList.toggle('on',shiftOn);bt.querySelector('small').textContent='by '+SN[shiftStep];document.body.classList.toggle('shifting',shiftOn);menu.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===shiftStep))};lab();
+ const lab=()=>{const was=document.body.classList.contains('shifting');bt.classList.toggle('on',shiftOn);bt.querySelector('small').textContent='by '+SN[shiftStep];document.body.classList.toggle('shifting',shiftOn);menu.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===shiftStep));if(was!==shiftOn&&typeof render==='function'&&bars)render()};lab();
  let ht=null,held=false,hov=null;   // hold: the step menu shows while your finger is down; slide onto a step and lift to pick it
  const hover=(x,y)=>{const el=document.elementFromPoint(x,y),b=el&&el.closest&&el.closest('.shstep button');if(b!==hov){if(hov)hov.classList.remove('hov');hov=b;if(hov)hov.classList.add('hov')}};
  bt.addEventListener('pointerdown',e=>{e.stopPropagation();held=false;hov=null;clearTimeout(ht);try{bt.setPointerCapture(e.pointerId)}catch(_){}   /* (not a swipe of the area under it) */ht=setTimeout(()=>{held=true;const r=bt.getBoundingClientRect();menu.style.right=(innerWidth-r.right)+'px';menu.style.bottom=(innerHeight-r.top+6)+'px';menu.classList.add('on')},450)});
@@ -2261,7 +2262,7 @@ function ovItem(i,j,qx){const L0=ovGeo[i].x-L,its=(OVIT[i]&&OVIT[i][j])||[];let 
 function ovX(b,j,T){const g=ovGeo[b];if(T>=barLen(b)-EPS)return g.x+g.w;const its=(OVIT[b]&&OVIT[b][j])||[],it=its.find(x=>x.T>=T-EPS);return it?g.x+it.x0-L-2:g.x+g.w}
 function drawOvSel(){const svg=document.getElementById('ovsvg');if(!svg)return;keys();const old=document.getElementById('ovsel');if(old)old.remove();if(!ovSel)return;
   const {j,a,z}=ovSel;let o='';for(let b=a.b;b<=z.b;b++){const T0=b===a.b?a.T:0,T1=b===z.b?z.T:barLen(b),x0=ovX(b,j,T0),x1=ovX(b,j,T1),g=ovGeo[b];
-    o+=`<rect x="${x0}" y="${g.sy+staffY(j)-TT-16}" width="${Math.max(4,x1-x0)}" height="${4*SP+32}" rx="4" fill="#2b6cd6" opacity=".2"/>`}
+    o+=`<rect x="${x0}" y="${g.sy+staffY(j)-TT-16}" width="${Math.max(4,x1-x0)}" height="${4*SP+32}" rx="4" fill="${shiftOn?'#ffe14d':'#2b6cd6'}" opacity="${shiftOn?.75:.2}"/>`}
   const gg=document.createElementNS('http://www.w3.org/2000/svg','g');gg.id='ovsel';gg.setAttribute('pointer-events','none');gg.innerHTML=o;svg.insertBefore(gg,svg.querySelector('rect[data-b]'))}
 function placeOvEdit(){if(!ovOn||!ovSel){editBar.classList.remove('on');return}const r=document.getElementById('ovsel');if(!r||!r.firstChild){editBar.classList.remove('on');return}
   ['cut','copy','clear','rmbar','shift'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='');if(bars.length<2)editBar.querySelector('[data-e="rmbar"]').style.display='none';editBar.querySelector('[data-e="rmbar"]').textContent=ovSel.z.b>ovSel.a.b?'Remove bars':'Remove bar';editBar.querySelector('[data-e="paste"]').style.display=clip?'':'none';
@@ -2382,7 +2383,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797174912';
+const APPV='1797174998';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
