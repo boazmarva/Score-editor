@@ -887,7 +887,7 @@ function pasteAt(P){bars[cur]={notes,tups};let first=null;clip.segs.forEach((sg,
   const c=actx(),t0=c.currentTime+.03;first.nn.forEach(m=>{if(!m.rest&&m.T<P+2)voiceAt(midiOf(m.p,altOf(m)),t0+(m.T-P)*.25,.2,c.destination)})}   // a little taste of what landed
 editBar.addEventListener('pointerdown',e=>e.stopPropagation());
 editBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.e;
-  if(k==='shift'){editBar.classList.remove('on');if(ovOn&&ovSel){const {a,j}=ovSel;openShift(a.b,a.T,j)}else if(rng)openShift(cur,rng.T0,stf);return}
+  if(k==='shift'){editBar.classList.remove('on');if(ovOn&&ovSel){const {a,z,j}=ovSel;openShift(a.b,a.T,z.b,z.T,j)}else if(rng)openShift(cur,rng.T0,cur,rng.T1,stf);return}
   if(!ovOn&&csSel&&csSel.menu){const L=(sig[csSel.b]&&sig[csSel.b].cs)||[],i=L.findIndex(c=>Math.abs(c.T-csSel.T)<EPS),c=L[i];
     if(c&&(k==='copy'||k==='cut'))csClip={...c};
     if(c&&(k==='cut'||k==='clear')){L.splice(i,1);if(!L.length)delete sig[csSel.b].cs}
@@ -1680,15 +1680,16 @@ document.getElementById('tw').addEventListener('click',e=>{const b=e.target.clos
 
 // ===== shift the music: everything on this staff from the chosen note to the end moves earlier or later by a length, across
 // barlines (notes that now cross one are split and tied, like Sibelius/Dorico re-barring). Moving earlier deletes what was in the way.
-function shiftMusic(b0,T0,delta){bars[cur]={notes,tups};
+function shiftMusic(b0,T0,b1,T1,delta){bars[cur]={notes,tups};
   const offs=()=>{const o=[0];for(let b=0;b<bars.length;b++)o.push(o[b]+barLen(b));return o};let off=offs();
-  const S=off[b0]+T0,S2=S+delta;if(S2<-EPS){ovToast('Can’t move it back that far');return false}
+  const S=off[b0]+T0,E=off[b1]+T1,S2=S+delta,E2=E+delta;if(S2<-EPS){ovToast('Can’t move it back that far');return false}const inMv=A=>A>=S-EPS&&A<E-EPS,inDst=A=>A>=S2-EPS&&A<E2-EPS;
   const inTup=(b,n)=>(bars[b].tups||[]).find(u=>n.T>=u.T-EPS&&n.T<u.T+u.span-EPS);
-  if((bars[b0].tups||[]).some(u=>T0>u.T+EPS&&T0<u.T+u.span-EPS)){ovToast('Start at the first note of the tuplet');return false}
+  if((bars[b0].tups||[]).some(u=>T0>u.T+EPS&&T0<u.T+u.span-EPS)||(bars[b1]&&(bars[b1].tups||[]).some(u=>T1>u.T+EPS&&T1<u.T+u.span-EPS))){ovToast('Select whole tuplets');return false}
   // what moves, and how far the music will reach
   const mv=[],mt=[];let need=0;
-  bars.forEach((br,b)=>{(br.tups||[]).forEach(u=>{const A=off[b]+u.T;if(A>=S-EPS){mt.push({u,A,b});need=Math.max(need,A+u.span+delta)}});
-    br.notes.forEach(n=>{const A=off[b]+n.T;if(A>=S-EPS){mv.push({n,A,b,tu:inTup(b,n)});need=Math.max(need,A+n.d+delta)}})});
+  bars.forEach((br,b)=>{(br.tups||[]).forEach(u=>{const A=off[b]+u.T;if(inMv(A)){mt.push({u,A,b});need=Math.max(need,A+u.span+delta)}});
+    br.notes.forEach(n=>{const A=off[b]+n.T;if(inMv(A)){mv.push({n,A,b,tu:inTup(b,n)});need=Math.max(need,A+n.d+delta)}})});
+  if(!mv.length){ovToast('Nothing selected to move');return false}
   while(off[off.length-1]<need-EPS){STV().forEach(t=>t.b.push({notes:[],tups:[]}));off=offs()}   // more bars at the end if the music runs past it
   const barAt=A=>{let b=0;while(b<bars.length-1&&A>=off[b+1]-EPS)b++;return b};
   for(const t of mt){const A2=t.A+delta,b=barAt(A2);if(A2+t.u.span>off[b+1]+EPS){ovToast('A tuplet would cross a barline — choose another length');return false}}
@@ -1698,8 +1699,8 @@ function shiftMusic(b0,T0,delta){bars[cur]={notes,tups};
   const top=stf===VIS()[0],cs=[];if(top)for(let b=0;b<bars.length;b++){const L=(sig[b]&&sig[b].cs)||[];for(const c of L)cs.push({c,A:off[b]+c.T})}
   // take out what moves, and (moving earlier) what's in the way
   const cut=[];
-  bars.forEach((br,b)=>{br.notes=br.notes.filter(n=>{const A=off[b]+n.T;if(A>=S-EPS)return false;if(delta<0&&A>=S2-EPS)return false;if(delta<0&&A+n.d>S2+EPS&&!inTup(b,n)){cut.push({n,A});return false}return true});
-    br.tups=(br.tups||[]).filter(u=>{const A=off[b]+u.T;return!(A>=S-EPS||(delta<0&&A>=S2-EPS))})});
+  bars.forEach((br,b)=>{br.notes=br.notes.filter(n=>{const A=off[b]+n.T;if(inMv(A))return false;if(inDst(A))return false;if(A<S2-EPS&&A+n.d>S2+EPS&&!inTup(b,n)){cut.push({n,A});return false}return true});   // the selection lifts out; what's where it lands goes
+    br.tups=(br.tups||[]).filter(u=>{const A=off[b]+u.T;return!(inMv(A)||inDst(A))})});
   const where=new Map(),placed=new Set(),inTup2=(br,n)=>(br.tups||[]).some(u=>n.T>=u.T-EPS&&n.T<u.T+u.span-EPS);
   const chunks=x=>{const r=[];let k=0;while(x>EPS&&k++<40){const v=VALS2.find(o=>o.v<=x+EPS);if(!v)break;r.push(v.v);x-=v.v}return r};
   const place=(n,A,len,lastTie)=>{let first=true;while(len>EPS){const b=barAt(A),room=off[b+1]-A,part=Math.min(len,room);let T=A-off[b];const cs2=chunks(part);if(!cs2.length)break;
@@ -1714,16 +1715,16 @@ function shiftMusic(b0,T0,delta){bars[cur]={notes,tups};
      x.d=v;if(y.tie)x.tie=true;else delete x.tie;br.notes.splice(i+1,1);i--}})}
   // slurs / hairpins: their end moves too if it was in the moved part
   bars.forEach((br,b)=>br.notes.forEach(n=>{if(!where.has(n))where.set(n,b)}));
-  for(const e of spE){const sb=where.get(e.n);if(sb===undefined){continue}const E2=e.E>=S-EPS?e.E+delta:e.E,eb=barAt(Math.max(0,E2-EPS));e.x.db=Math.max(0,eb-sb);e.x.T=E2-off[eb]}
+  for(const e of spE){const sb=where.get(e.n);if(sb===undefined){continue}const X=e.E>=S-EPS&&e.E<=E+EPS?e.E+delta:e.E,eb=barAt(Math.max(0,X-EPS));e.x.db=Math.max(0,eb-sb);e.x.T=X-off[eb]}
   if(top){for(let b=0;b<bars.length;b++)if(sig[b]&&sig[b].cs){delete sig[b].cs}
-    for(const {c,A} of cs){let A2=A;if(A>=S-EPS)A2=A+delta;else if(delta<0&&A>=S2-EPS)continue;if(A2<-EPS||A2>=off[off.length-1]-EPS)continue;const b=barAt(A2);c.T=A2-off[b];csList(b).push(c)}
+    for(const {c,A} of cs){let A2=A;if(inMv(A))A2=A+delta;else if(inDst(A))continue;if(A2<-EPS||A2>=off[off.length-1]-EPS)continue;const b=barAt(A2);c.T=A2-off[b];csList(b).push(c)}
     for(let b=0;b<bars.length;b++)if(sig[b]&&sig[b].cs)sig[b].cs.sort((x,y)=>x.T-y.T)}
   bars.forEach(br=>{br.notes.sort((a,b)=>a.T-b.T);br.tups.sort((a,b)=>a.T-b.T)});
   sel=null;rng=null;ovSel=null;({notes,tups}=bars[cur]);render();return true}
-function openShift(b0,T0,j){if(j!==undefined&&j!==stf)setStaff(j);
+function openShift(b0,T0,b1,T1,j){if(j!==undefined&&j!==stf)setStaff(j);
   const U=[['16th',.25],['8th',.5],['Quarter',1],['Half',2],['Whole',4]];let u=.5,n=1;
   const box=document.createElement('div');box.className='lask';
-  box.innerHTML=`<div><p><b>Shift the music from here</b><br><span style="font-size:13px;color:#8e8e93">Everything from the selected note to the end moves. Moving earlier deletes what’s in the way.</span></p>
+  box.innerHTML=`<div><p><b>Shift the selected music</b><br><span style="font-size:13px;color:#8e8e93">Only the blue selection moves. Whatever is where it lands is replaced; where it was becomes rests.</span></p>
    <div class="shu">${U.map(([l,v])=>`<button data-u="${v}"${v===u?' class="on"':''}>${l}</button>`).join('')}</div>
    <div class="shn"><button data-n="-1">−</button><input class="lsin" value="1" inputmode="numeric" aria-label="How many"><button data-n="1">+</button></div>
    <div class="shg"><button data-a="e" class="go">◀ Earlier</button><button data-a="l" class="go">Later ▶</button></div><button data-a="c">Cancel</button></div>`;
@@ -1732,7 +1733,7 @@ function openShift(b0,T0,j){if(j!==undefined&&j!==stf)setStaff(j);
     if(t.dataset.u){u=+t.dataset.u;box.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b===t));return}
     if(t.dataset.n){n=Math.max(1,Math.min(64,(parseInt(inp.value)||1)+(+t.dataset.n)));inp.value=n;return}
     const a=t.dataset.a;if(!a)return;n=Math.max(1,Math.min(64,parseInt(inp.value)||1));if(a==='c'){box.remove();return}
-    const d=(a==='e'?-1:1)*u*n;if(shiftMusic(b0,T0,d)){box.remove();const nm=U.find(x=>x[1]===u)[0].toLowerCase();ovToast('Moved '+(a==='e'?'earlier':'later')+' by '+n+' '+nm+(n>1?(nm==='16th'||nm==='8th'?'s':'s'):''))}})}
+    const d=(a==='e'?-1:1)*u*n;if(shiftMusic(b0,T0,b1,T1,d)){box.remove();const nm=U.find(x=>x[1]===u)[0].toLowerCase();ovToast('Moved '+(a==='e'?'earlier':'later')+' by '+n+' '+nm+(n>1?(nm==='16th'||nm==='8th'?'s':'s'):''))}})}
 function selStep(dir){bars[cur]={notes,tups};
   const list=()=>{const seen=new Set();return items.filter(it=>!it.cont&&!seen.has(Math.round(it.T*1e6))&&seen.add(Math.round(it.T*1e6))).sort((a,b)=>a.T-b.T)};
   const pick=it=>{rng=null;if(it.n)sel=it.n;else{sel={T:it.T,d:it.tup?it.tup.unit:it.len,rest:true};notes.push(sel)}selHd={n:sel,h:0};if(sel.rest)keys.cs=sel;render();if(!sel.rest)playN(sel)};   /* (stepping onto a rest keeps the length you're writing with) */
@@ -2316,7 +2317,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797158830';
+const APPV='1797162686';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
