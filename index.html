@@ -137,6 +137,8 @@ body.ovmode #sc{visibility:hidden}
 .lib .llist{display:flex;flex-direction:column;gap:8px}.lib .lit{display:flex;align-items:center;gap:8px;background:rgba(120,120,128,.08);border-radius:14px;padding:12px}.lib .lit.cur{background:rgba(0,122,255,.1)}
 .lib .lnm{flex:1;min-width:0;display:flex;flex-direction:column}.lib .lnm b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lib .lnm span{font-size:13px;color:#8e8e93}
 .lib .lit button{min-width:0;height:36px;font-size:14px;padding:0 12px;border-radius:10px;background:rgba(120,120,128,.16);color:#1c1c1e}.lib .lit button.del{color:#d70015}.lib .lempty{text-align:center;color:#8e8e93}
+.lask .shu{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:4px 0}.lask .shu button{flex:1 1 auto;min-width:0;height:34px;padding:0 6px;border-radius:9px;background:#eef0f3;font:600 13px -apple-system,system-ui,sans-serif;color:#1c1c1e;border:0}.lask .shu button.on{background:#2b6cd6;color:#fff}
+.lask .shn{display:flex;gap:6px;align-items:center;justify-content:center;margin:4px 0}.lask .shn button{width:44px;height:40px;border-radius:10px;border:0;background:#eef0f3;font:600 20px -apple-system,system-ui,sans-serif}.lask .shn input{width:64px;text-align:center;margin:0}.lask .shg{display:flex;gap:6px}.lask .shg button{flex:1}
 .lask .lsin{height:42px;border:1.5px solid #c7c7cc;border-radius:10px;padding:0 12px;font:16px -apple-system,system-ui,sans-serif;margin-bottom:4px;outline:none}.lask .lsin:focus{border-color:#2b6cd6}
 .lask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-family:-apple-system,system-ui,sans-serif}.lask>div{background:#fff;border-radius:16px;padding:18px;width:280px;display:flex;flex-direction:column;gap:8px;text-align:center}.lask p{margin:0 0 6px;font-size:16px}.lask button{height:44px;border:0;border-radius:12px;font:600 16px -apple-system,system-ui,sans-serif;background:rgba(120,120,128,.14);color:#1c1c1e}.lask button.go{background:#007aff;color:#fff}
 .updbtn.upd2{top:58px;left:14px}#bNew{left:122px}
@@ -163,7 +165,7 @@ body.padHidden #iHint.ihint{height:0;opacity:0;padding-top:0;padding-bottom:0;ma
 .phint{position:fixed;transform:translateX(-50%);z-index:30;background:rgba(28,28,30,.82);color:#fff;font:500 13px -apple-system,system-ui,sans-serif;padding:6px 11px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}.phint.on{opacity:1}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
 .ovmv{position:fixed;z-index:9;display:none;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translateX(-50%)}.ovmv.on{display:flex}body.padHidden .ovmv{display:none!important}.ovmv button{background:none;border:0;color:#fff;font:500 15px -apple-system,system-ui,sans-serif;padding:10px 14px;touch-action:manipulation;white-space:nowrap;display:flex;align-items:center;gap:6px}.ovmv button+button{border-left:1px solid rgba(255,255,255,.18)}.ovmv button:active{background:rgba(255,255,255,.12)}.ovmv button svg{width:14px;height:14px}
-.editbar{position:fixed;z-index:9;display:flex;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
+.editbar{position:fixed;z-index:9;display:flex;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
 .editbar.on{opacity:1;pointer-events:auto}
 .editbar button{background:none;border:0;color:#fff;font:500 15px -apple-system,system-ui,sans-serif;padding:10px 14px;touch-action:manipulation;white-space:nowrap}
 .editbar button+button{border-left:1px solid rgba(255,255,255,.18)}
@@ -206,7 +208,7 @@ body.padHidden #iHint.ihint{height:0;opacity:0;padding-top:0;padding-bottom:0;ma
 </head>
 <body>
 <div class="score" id="scoreArea"><div class="itabs" id="itabs"></div><div class="ov" id="ov"></div><button class="keybtn" id="keyBtn" aria-label="Key signature"></button><button class="updbtn" id="bLib" aria-label="Library"><svg viewBox="0 0 16 16" width="14" height="14" style="vertical-align:-2px;margin-right:5px"><path d="M2 1.5h9.5L14.5 4.5V13a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 13V3A1.5 1.5 0 0 1 3 1.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><rect x="4.5" y="1.5" width="6" height="4" rx=".5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="4" y="9" width="8" height="5.5" rx=".8" fill="currentColor" opacity=".35"/></svg>Library</button><button class="updbtn upd2" id="bUpd" data-tip="Check for app update (beta)">Update app</button><button class="updbtn upd2" id="bNew" data-tip="Start a new score">New</button><button class="updbtn srchbtn" id="bSrch" aria-label="Search" data-tip="Search for any button or feature"><svg viewBox="0 0 20 20" width="14" height="14" style="vertical-align:-2px;margin-right:5px"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Search</button><button class="micbtn" id="bMic" aria-label="Sing" data-tip="Record (sing or play)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="singlive" id="singLive"></div><button class="playbtn" id="bPlay" aria-label="Play" data-tip="Play · keep holding for tempo"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button><svg id="sc" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"></svg></div>
-<div class="editbar" id="editBar"><button data-e="cut">Cut</button><button data-e="copy">Copy</button><button data-e="paste">Paste</button><button data-e="clear">Delete</button><button data-e="rmbar">Remove bar</button></div><div class="nextwrap"><div class="tw" id="tw"><button class="k twk" data-l="C" aria-label="Type C">C</button><button class="k twk" data-l="D" aria-label="Type D">D</button><button class="k twk" data-l="E" aria-label="Type E">E</button><button class="k twk" data-l="F" aria-label="Type F">F</button><button class="k twk" data-l="G" aria-label="Type G">G</button><button class="k twk" data-l="A" aria-label="Type A">A</button><button class="k twk" data-l="B" aria-label="Type B">B</button></div><div class="nextchip" id="nextChip" aria-label="Next tap writes" data-tip="Next tap writes this"></div><div class="ud"><button class="k" id="kLeft" aria-label="Previous note"><svg viewBox="0 0 16 16"><path d="M5 8l6-4.5v9z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button><button class="k" id="kRight" aria-label="Next note"><svg viewBox="0 0 16 16"><path d="M11 8l-6-4.5v9z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button><button class="k" id="kUp" aria-label="Up a step" disabled><svg viewBox="0 0 16 16"><path d="M8 4.5l4.5 6h-9z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button><button class="k" id="kDown" aria-label="Down a step" disabled><svg viewBox="0 0 16 16"><path d="M8 11.5l4.5-6h-9z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button></div><div class="ur"><button id="bUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="bRedo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div>
+<div class="editbar" id="editBar"><button data-e="cut">Cut</button><button data-e="copy">Copy</button><button data-e="paste">Paste</button><button data-e="clear">Delete</button><button data-e="rmbar">Remove bar</button><button data-e="shift">Shift…</button></div><div class="nextwrap"><div class="tw" id="tw"><button class="k twk" data-l="C" aria-label="Type C">C</button><button class="k twk" data-l="D" aria-label="Type D">D</button><button class="k twk" data-l="E" aria-label="Type E">E</button><button class="k twk" data-l="F" aria-label="Type F">F</button><button class="k twk" data-l="G" aria-label="Type G">G</button><button class="k twk" data-l="A" aria-label="Type A">A</button><button class="k twk" data-l="B" aria-label="Type B">B</button></div><div class="nextchip" id="nextChip" aria-label="Next tap writes" data-tip="Next tap writes this"></div><div class="ud"><button class="k" id="kLeft" aria-label="Previous note"><svg viewBox="0 0 16 16"><path d="M5 8l6-4.5v9z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button><button class="k" id="kRight" aria-label="Next note"><svg viewBox="0 0 16 16"><path d="M11 8l-6-4.5v9z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button><button class="k" id="kUp" aria-label="Up a step" disabled><svg viewBox="0 0 16 16"><path d="M8 4.5l4.5 6h-9z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button><button class="k" id="kDown" aria-label="Down a step" disabled><svg viewBox="0 0 16 16"><path d="M8 11.5l4.5-6h-9z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button></div><div class="ur"><button id="bUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="bRedo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div>
 <div class="pad" id="pad"><button class="pgrab" id="pGrab" aria-label="Hide the keypad" data-tip="Swipe down (or tap) to hide"></button>
   <button class="k" id="kShort" aria-label="Shorter" disabled><svg viewBox="0 0 30 40"></svg></button>
   <button class="k" id="kLong" aria-label="Longer" disabled><svg viewBox="0 0 30 40"></svg></button>
@@ -844,13 +846,13 @@ function removeBars(a,z){bars[cur]={notes,tups};const n=z-a+1,all=n>=bars.length
 function placeEdit(){
   if(OV_BARE)return;const sh=(n,v)=>{editBar.querySelector(`[data-e="${n}"]`).style.display=v?'':'none'};
   const canPaste=!!clip&&(rng||(spMode&&sel&&!tupOf(sel)));if(ovOn)return;   // Paste shows on a blue selection, or right after Copy/Cut on the spot you tap
-  if(csSel&&csSel.menu&&!rng){const h=csHit.find(c=>Math.abs(c.T-csSel.T)<EPS);if(!h){editBar.classList.remove('on');return}['cut','copy','clear'].forEach(n=>sh(n,true));sh('paste',!!csClip);sh('rmbar',false);   // a held chord symbol: Cut · Copy · Paste · Delete
+  if(csSel&&csSel.menu&&!rng){const h=csHit.find(c=>Math.abs(c.T-csSel.T)<EPS);if(!h){editBar.classList.remove('on');return}['cut','copy','clear'].forEach(n=>sh(n,true));sh('paste',!!csClip);sh('rmbar',false);sh('shift',false);   // a held chord symbol: Cut · Copy · Paste · Delete
     const m=sc.getScreenCTM();if(!m)return;const cx=m.a*(h.x1+h.x2)/2+m.e,sy=m.d*(h.y-14)+m.f,w=editBar.offsetWidth||200;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,cx))+'px';editBar.style.top=Math.max(60,sy)+'px';editBar.classList.add('on');return}
-  if(selVolta&&!rng&&vHit){['cut','copy','paste','rmbar'].forEach(n=>sh(n,false));sh('clear',true);const m=sc.getScreenCTM();if(!m)return;const cx=m.a*(vHit.x1+vHit.x2)/2+m.e,sy=m.d*vHit.y+m.f-12,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,cx))+'px';editBar.style.top=Math.max(60,sy)+'px';editBar.classList.add('on');return}
-  if(selSpan&&!rng){const g=spHit.find(g=>g.S.n===selSpan.n&&g.S.t===selSpan.t);if(!g){editBar.classList.remove('on');return}['cut','copy','paste','rmbar'].forEach(n=>sh(n,false));sh('clear',true);
+  if(selVolta&&!rng&&vHit){['cut','copy','paste','rmbar','shift'].forEach(n=>sh(n,false));sh('clear',true);const m=sc.getScreenCTM();if(!m)return;const cx=m.a*(vHit.x1+vHit.x2)/2+m.e,sy=m.d*vHit.y+m.f-12,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,cx))+'px';editBar.style.top=Math.max(60,sy)+'px';editBar.classList.add('on');return}
+  if(selSpan&&!rng){const g=spHit.find(g=>g.S.n===selSpan.n&&g.S.t===selSpan.t);if(!g){editBar.classList.remove('on');return}['cut','copy','paste','rmbar','shift'].forEach(n=>sh(n,false));sh('clear',true);
     const m=sc.getScreenCTM();if(!m)return;const cx=m.a*(g.x1+g.x2)/2+m.e,sy=m.d*Math.min(g.y,y(0))+m.f-26,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,cx))+'px';editBar.style.top=Math.max(60,sy)+'px';editBar.classList.add('on');return}
   if(ovOn||(!rng&&!canPaste)){editBar.classList.remove('on');return}
-  sh('cut',!!rng);sh('copy',!!rng);sh('paste',canPaste);sh('clear',!!rng);sh('rmbar',!!rng&&bars.length>1);editBar.querySelector('[data-e="rmbar"]').textContent='Remove bar';
+  sh('cut',!!rng);sh('copy',!!rng);sh('paste',canPaste);sh('clear',!!rng);sh('rmbar',!!rng&&bars.length>1);sh('shift',!!rng);editBar.querySelector('[data-e="rmbar"]').textContent='Remove bar';
   let x0,x1;if(rng){const g=items.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);if(!g.length){editBar.classList.remove('on');return}x0=g[0].x0;x1=g[g.length-1].x1}
   else{const it=items.find(it=>it.n===sel)||items.find(it=>Math.abs(it.T-sel.T)<EPS);if(!it){editBar.classList.remove('on');return}x0=it.x-8;x1=it.x+8}
   const m=sc.getScreenCTM();if(!m)return;const top=Math.min(...items.filter(it=>!rng||(it.T>=rng.T0-EPS&&it.T<rng.T1-EPS)).map(it=>it.rest?0:y(it.p)-36),y(0)-24);
@@ -885,6 +887,7 @@ function pasteAt(P){bars[cur]={notes,tups};let first=null;clip.segs.forEach((sg,
   const c=actx(),t0=c.currentTime+.03;first.nn.forEach(m=>{if(!m.rest&&m.T<P+2)voiceAt(midiOf(m.p,altOf(m)),t0+(m.T-P)*.25,.2,c.destination)})}   // a little taste of what landed
 editBar.addEventListener('pointerdown',e=>e.stopPropagation());
 editBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.e;
+  if(k==='shift'){editBar.classList.remove('on');if(ovOn&&ovSel){const {a,j}=ovSel;openShift(a.b,a.T,j)}else if(rng)openShift(cur,rng.T0,stf);return}
   if(!ovOn&&csSel&&csSel.menu){const L=(sig[csSel.b]&&sig[csSel.b].cs)||[],i=L.findIndex(c=>Math.abs(c.T-csSel.T)<EPS),c=L[i];
     if(c&&(k==='copy'||k==='cut'))csClip={...c};
     if(c&&(k==='cut'||k==='clear')){L.splice(i,1);if(!L.length)delete sig[csSel.b].cs}
@@ -1674,6 +1677,62 @@ function twType(L){bars[cur]={notes,tups};const h0=hist.length;let T,ref=null;
   tapOn({T,len:BL()-T,rest:true,tup:at&&at.tup},p,false,p);twLast=sel;if(L!=='r'){arm.rest=false;keys()}
   if(hist.length>h0+1)hist.length=h0+1}
 document.getElementById('tw').addEventListener('click',e=>{const b=e.target.closest('.twk');if(!b)return;b.classList.add('hit');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('hit'),150);twType(b.dataset.l)});
+
+// ===== shift the music: everything on this staff from the chosen note to the end moves earlier or later by a length, across
+// barlines (notes that now cross one are split and tied, like Sibelius/Dorico re-barring). Moving earlier deletes what was in the way.
+function shiftMusic(b0,T0,delta){bars[cur]={notes,tups};
+  const offs=()=>{const o=[0];for(let b=0;b<bars.length;b++)o.push(o[b]+barLen(b));return o};let off=offs();
+  const S=off[b0]+T0,S2=S+delta;if(S2<-EPS){ovToast('Can’t move it back that far');return false}
+  const inTup=(b,n)=>(bars[b].tups||[]).find(u=>n.T>=u.T-EPS&&n.T<u.T+u.span-EPS);
+  if((bars[b0].tups||[]).some(u=>T0>u.T+EPS&&T0<u.T+u.span-EPS)){ovToast('Start at the first note of the tuplet');return false}
+  // what moves, and how far the music will reach
+  const mv=[],mt=[];let need=0;
+  bars.forEach((br,b)=>{(br.tups||[]).forEach(u=>{const A=off[b]+u.T;if(A>=S-EPS){mt.push({u,A,b});need=Math.max(need,A+u.span+delta)}});
+    br.notes.forEach(n=>{const A=off[b]+n.T;if(A>=S-EPS){mv.push({n,A,b,tu:inTup(b,n)});need=Math.max(need,A+n.d+delta)}})});
+  while(off[off.length-1]<need-EPS){STV().forEach(t=>t.b.push({notes:[],tups:[]}));off=offs()}   // more bars at the end if the music runs past it
+  const barAt=A=>{let b=0;while(b<bars.length-1&&A>=off[b+1]-EPS)b++;return b};
+  for(const t of mt){const A2=t.A+delta,b=barAt(A2);if(A2+t.u.span>off[b+1]+EPS){ovToast('A tuplet would cross a barline — choose another length');return false}}
+  // where each slur / hairpin ends (in time), so it can follow
+  const spE=[];bars.forEach((br,b)=>br.notes.forEach(n=>(n.sp||[]).forEach(x=>{const eb=b+x.db;if(eb<off.length-1)spE.push({n,x,E:off[eb]+x.T})})));
+  // chord symbols go with the top staff
+  const top=stf===VIS()[0],cs=[];if(top)for(let b=0;b<bars.length;b++){const L=(sig[b]&&sig[b].cs)||[];for(const c of L)cs.push({c,A:off[b]+c.T})}
+  // take out what moves, and (moving earlier) what's in the way
+  const cut=[];
+  bars.forEach((br,b)=>{br.notes=br.notes.filter(n=>{const A=off[b]+n.T;if(A>=S-EPS)return false;if(delta<0&&A>=S2-EPS)return false;if(delta<0&&A+n.d>S2+EPS&&!inTup(b,n)){cut.push({n,A});return false}return true});
+    br.tups=(br.tups||[]).filter(u=>{const A=off[b]+u.T;return!(A>=S-EPS||(delta<0&&A>=S2-EPS))})});
+  const where=new Map(),placed=new Set(),inTup2=(br,n)=>(br.tups||[]).some(u=>n.T>=u.T-EPS&&n.T<u.T+u.span-EPS);
+  const chunks=x=>{const r=[];let k=0;while(x>EPS&&k++<40){const v=VALS2.find(o=>o.v<=x+EPS);if(!v)break;r.push(v.v);x-=v.v}return r};
+  const place=(n,A,len,lastTie)=>{let first=true;while(len>EPS){const b=barAt(A),room=off[b+1]-A,part=Math.min(len,room);let T=A-off[b];const cs2=chunks(part);if(!cs2.length)break;
+      for(const c of cs2){const m=first?n:JSON.parse(JSON.stringify(n));if(!first){delete m.sp;delete m.art;delete m.orn}m.T=T;m.d=c;len-=c;A+=c;T+=c;if(len>EPS)m.tie=true;else if(lastTie)m.tie=true;else delete m.tie;bars[b].notes.push(m);placed.add(m);if(first)where.set(n,b);first=false}}};
+  for(const c of cut)place(c.n,c.A,S2-c.A,false);   // a note that ran into the space now ends where the music starts
+  for(const t of mt){const A2=t.A+delta,b=barAt(A2);t.u.T=A2-off[b];bars[b].tups.push(t.u)}
+  for(const m of mv){const A2=m.A+delta;if(m.tu){const b=barAt(A2);m.n.T=A2-off[b];bars[b].notes.push(m.n);where.set(m.n,b);continue}if(m.n.rest)continue;place(m.n,A2,m.n.d,!!m.n.tie)}
+  // two tied pieces of the same note inside one bar join back into one note when that's a normal length (so moving back and forth is clean)
+  {const same=(x,y)=>JSON.stringify(heads(x).map(h=>[h.p,h.alt]))===JSON.stringify(heads(y).map(h=>[h.p,h.alt]));
+   bars.forEach(br=>{br.notes.sort((a,b)=>a.T-b.T);for(let i=0;i<br.notes.length-1;i++){const x=br.notes[i],y=br.notes[i+1];
+     if(x.rest||y.rest||!x.tie||!placed.has(y)||!placed.has(x)||Math.abs(x.T+x.d-y.T)>EPS||!same(x,y)||inTup2(br,x)||inTup2(br,y))continue;const v=x.d+y.d;if(!VALS2.some(o=>Math.abs(o.v-v)<EPS))continue;
+     x.d=v;if(y.tie)x.tie=true;else delete x.tie;br.notes.splice(i+1,1);i--}})}
+  // slurs / hairpins: their end moves too if it was in the moved part
+  bars.forEach((br,b)=>br.notes.forEach(n=>{if(!where.has(n))where.set(n,b)}));
+  for(const e of spE){const sb=where.get(e.n);if(sb===undefined){continue}const E2=e.E>=S-EPS?e.E+delta:e.E,eb=barAt(Math.max(0,E2-EPS));e.x.db=Math.max(0,eb-sb);e.x.T=E2-off[eb]}
+  if(top){for(let b=0;b<bars.length;b++)if(sig[b]&&sig[b].cs){delete sig[b].cs}
+    for(const {c,A} of cs){let A2=A;if(A>=S-EPS)A2=A+delta;else if(delta<0&&A>=S2-EPS)continue;if(A2<-EPS||A2>=off[off.length-1]-EPS)continue;const b=barAt(A2);c.T=A2-off[b];csList(b).push(c)}
+    for(let b=0;b<bars.length;b++)if(sig[b]&&sig[b].cs)sig[b].cs.sort((x,y)=>x.T-y.T)}
+  bars.forEach(br=>{br.notes.sort((a,b)=>a.T-b.T);br.tups.sort((a,b)=>a.T-b.T)});
+  sel=null;rng=null;ovSel=null;({notes,tups}=bars[cur]);render();return true}
+function openShift(b0,T0,j){if(j!==undefined&&j!==stf)setStaff(j);
+  const U=[['16th',.25],['8th',.5],['Quarter',1],['Half',2],['Whole',4]];let u=.5,n=1;
+  const box=document.createElement('div');box.className='lask';
+  box.innerHTML=`<div><p><b>Shift the music from here</b><br><span style="font-size:13px;color:#8e8e93">Everything from the selected note to the end moves. Moving earlier deletes what’s in the way.</span></p>
+   <div class="shu">${U.map(([l,v])=>`<button data-u="${v}"${v===u?' class="on"':''}>${l}</button>`).join('')}</div>
+   <div class="shn"><button data-n="-1">−</button><input class="lsin" value="1" inputmode="numeric" aria-label="How many"><button data-n="1">+</button></div>
+   <div class="shg"><button data-a="e" class="go">◀ Earlier</button><button data-a="l" class="go">Later ▶</button></div><button data-a="c">Cancel</button></div>`;
+  document.body.appendChild(box);const inp=box.querySelector('input');
+  box.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.u){u=+t.dataset.u;box.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b===t));return}
+    if(t.dataset.n){n=Math.max(1,Math.min(64,(parseInt(inp.value)||1)+(+t.dataset.n)));inp.value=n;return}
+    const a=t.dataset.a;if(!a)return;n=Math.max(1,Math.min(64,parseInt(inp.value)||1));if(a==='c'){box.remove();return}
+    const d=(a==='e'?-1:1)*u*n;if(shiftMusic(b0,T0,d)){box.remove();const nm=U.find(x=>x[1]===u)[0].toLowerCase();ovToast('Moved '+(a==='e'?'earlier':'later')+' by '+n+' '+nm+(n>1?(nm==='16th'||nm==='8th'?'s':'s'):''))}})}
 function selStep(dir){bars[cur]={notes,tups};
   const list=()=>{const seen=new Set();return items.filter(it=>!it.cont&&!seen.has(Math.round(it.T*1e6))&&seen.add(Math.round(it.T*1e6))).sort((a,b)=>a.T-b.T)};
   const pick=it=>{rng=null;if(it.n)sel=it.n;else{sel={T:it.T,d:it.tup?it.tup.unit:it.len,rest:true};notes.push(sel)}selHd={n:sel,h:0};if(sel.rest)keys.cs=sel;render();if(!sel.rest)playN(sel)};   /* (stepping onto a rest keeps the length you're writing with) */
@@ -2139,7 +2198,7 @@ function drawOvSel(){const svg=document.getElementById('ovsvg');if(!svg)return;k
     o+=`<rect x="${x0}" y="${g.sy+staffY(j)-TT-16}" width="${Math.max(4,x1-x0)}" height="${4*SP+32}" rx="4" fill="#2b6cd6" opacity=".2"/>`}
   const gg=document.createElementNS('http://www.w3.org/2000/svg','g');gg.id='ovsel';gg.setAttribute('pointer-events','none');gg.innerHTML=o;svg.insertBefore(gg,svg.querySelector('rect[data-b]'))}
 function placeOvEdit(){if(!ovOn||!ovSel){editBar.classList.remove('on');return}const r=document.getElementById('ovsel');if(!r||!r.firstChild){editBar.classList.remove('on');return}
-  ['cut','copy','clear','rmbar'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='');if(bars.length<2)editBar.querySelector('[data-e="rmbar"]').style.display='none';editBar.querySelector('[data-e="rmbar"]').textContent=ovSel.z.b>ovSel.a.b?'Remove bars':'Remove bar';editBar.querySelector('[data-e="paste"]').style.display=clip?'':'none';
+  ['cut','copy','clear','rmbar','shift'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='');if(bars.length<2)editBar.querySelector('[data-e="rmbar"]').style.display='none';editBar.querySelector('[data-e="rmbar"]').textContent=ovSel.z.b>ovSel.a.b?'Remove bars':'Remove bar';editBar.querySelector('[data-e="paste"]').style.display=clip?'':'none';
   const bb=r.firstChild.getBoundingClientRect(),w=editBar.offsetWidth||180;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,bb.left+bb.width/2))+'px';editBar.style.top=Math.max(60,bb.top-8)+'px';editBar.classList.add('on')}
 
 // full score: whole bars selected → little ▲ ▼ arrows beside them move those bars up to the line above / down to the line below
@@ -2257,7 +2316,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797131360';
+const APPV='1797158830';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
