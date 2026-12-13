@@ -1654,7 +1654,7 @@ function twType(L){bars[cur]={notes,tups};const h0=hist.length;let T,ref=null;
 document.getElementById('tw').addEventListener('click',e=>{const b=e.target.closest('.twk');if(!b)return;b.classList.add('hit');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('hit'),150);twType(b.dataset.l)});
 function selStep(dir){bars[cur]={notes,tups};
   const list=()=>{const seen=new Set();return items.filter(it=>!it.cont&&!seen.has(Math.round(it.T*1e6))&&seen.add(Math.round(it.T*1e6))).sort((a,b)=>a.T-b.T)};
-  const pick=it=>{rng=null;if(it.n)sel=it.n;else{sel={T:it.T,d:it.tup?it.tup.unit:it.len,rest:true};notes.push(sel)}selHd={n:sel,h:0};render();if(!sel.rest)playN(sel)};
+  const pick=it=>{rng=null;if(it.n)sel=it.n;else{sel={T:it.T,d:it.tup?it.tup.unit:it.len,rest:true};notes.push(sel)}selHd={n:sel,h:0};if(sel.rest)keys.cs=sel;render();if(!sel.rest)playN(sel)};   /* (stepping onto a rest keeps the length you're writing with) */
   let L0=list(),i=sel?L0.findIndex(it=>it.n===sel||Math.abs(it.T-sel.T)<EPS):-1;
   if(i<0){if(L0.length)pick(dir>0?L0[0]:L0[L0.length-1]);return}
   const j=i+dir;if(j>=0&&j<L0.length){pick(L0[j]);return}
@@ -2235,7 +2235,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797123761';
+const APPV='1797123975';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
