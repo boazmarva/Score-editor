@@ -12,11 +12,11 @@ html,body{margin:0;height:100%;background:#fff;overflow:hidden;overscroll-behavi
 body{display:flex;flex-direction:column;background:#fff;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #sc{width:100%;display:block;touch-action:none;-webkit-touch-callout:none;will-change:transform}
 .score{overflow:hidden}
-body.grand #sc{max-height:calc(100% - 62px);margin-top:62px}   /* piano: both staves fit between the buttons and the keypad */
-body.tabs #sc{max-height:calc(100% - 100px);margin-top:100px}
-.itabs{position:absolute;top:64px;left:0;right:0;display:none;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none;z-index:4;justify-content:center}
+body.grand #sc{max-height:calc(100% - 192px);margin-top:62px;margin-bottom:130px}   /* piano: both staves fit between the buttons and the keypad */
+body.tabs #sc{max-height:calc(100% - 250px);margin-top:120px;margin-bottom:130px}   /* all the staves fit between the tabs and the letter keys / arrows */
+.itabs{position:absolute;top:104px;left:0;right:0;display:none;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none;z-index:4;justify-content:center}
 .itabs::-webkit-scrollbar{display:none}
-body.tabs .itabs{display:flex}body.tabs .ov{top:138px}
+body.tabs .itabs{display:flex}body.tabs .ov{top:142px}body.ovmode .ov{bottom:130px}   /* the full score stops above the letter keys and arrows */
 .itabs button{flex:none;border:0;border-radius:999px;padding:6px 13px;font:600 13px -apple-system,system-ui,sans-serif;color:#3a3a3c;background:rgba(120,120,128,.12);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .itabs button.on{background:#1c1c1e;color:#fff}
 .tabpop{position:fixed;z-index:40;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.22);overflow:hidden;display:none}
@@ -2242,7 +2242,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797124423';
+const APPV='1797124904';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
