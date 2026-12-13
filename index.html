@@ -141,7 +141,7 @@ body.ovmode #sc{visibility:hidden}
 .srch .sres button span{font:400 13px -apple-system,system-ui,sans-serif;color:#8e8e93}.srch .sres button:active{background:rgba(0,122,255,.1)}.srch .snone{color:#8e8e93;padding:12px 6px;font:15px -apple-system,system-ui,sans-serif}
 .glow{animation:glow 1s ease-in-out 3;box-shadow:0 0 0 3px #007aff!important}@keyframes glow{0%,100%{box-shadow:0 0 0 3px #007aff}50%{box-shadow:0 0 0 7px rgba(0,122,255,.35)}}
 .qchg b{pointer-events:auto;touch-action:manipulation;padding:0 10px;cursor:pointer}
-.qchg .qlab{position:absolute;top:0;font:500 12px/46px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.6);pointer-events:none}   /* says what the blue circle is */
+.qchg .qlab{position:absolute;top:7px;display:flex;flex-direction:column;pointer-events:none}.qchg .qlab em{font:500 11px/15px -apple-system,system-ui,sans-serif;font-style:normal;color:rgba(60,60,67,.5)}.qchg .qlab strong{font:600 12px/17px -apple-system,system-ui,sans-serif;color:#2b6cd6}   /* says what the blue circle is */
 .qchg #nextChip{position:absolute;top:0;width:46px;height:46px;transform:translateX(-50%);pointer-events:auto;touch-action:none}.qchg #nextChip svg{width:29px;height:38px}.qchg b{line-height:46px!important}
 .nextwrap{min-height:54px}
 .qchg{position:fixed;z-index:4;display:block;opacity:0;transition:opacity .2s ease;height:46px;font:500 11px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.55);pointer-events:none;transform:translateY(-100%);white-space:nowrap}.qchg b,.qchg i{position:absolute;top:0;transform:translateX(-50%)}.qchg b{font:500 30px -apple-system,system-ui,sans-serif;line-height:24px}.qchg i{font:500 11px -apple-system,system-ui,sans-serif;line-height:24px}.qchg b{transition:color .15s}.qchg b.hit{color:#007aff;transition:none}
@@ -1441,12 +1441,14 @@ document.addEventListener('pointerdown',e=>{if(pmenu.classList.contains('open')&
 document.getElementById('bUndo').addEventListener('click',undo);document.getElementById('bRedo').addEventListener('click',redo);
 document.getElementById('keyBtn').addEventListener('click',e=>{e.stopPropagation();openKeys()});
 document.getElementById('bLib').addEventListener('click',()=>libOpen());
-{const q=document.createElement('div');q.className='qchg';q.innerHTML='<b>‹</b><b>›</b><span class="qlab">Next tap selection</span>';q.insertBefore(document.getElementById('nextChip'),q.children[1]);document.body.appendChild(q);
+{const q=document.createElement('div');q.className='qchg';q.innerHTML='<b>‹</b><b>›</b><span class="qlab"><em></em><strong></strong></span>';q.insertBefore(document.getElementById('nextChip'),q.children[1]);document.body.appendChild(q);
  q.children[0].addEventListener('click',()=>kShort.click());q.children[2].addEventListener('click',()=>kLong.click());   /* ‹ › do what the keys under them do */   /* the blue circle lives between the arrows */   // over the shorter / longer keys
  const abs=el=>{let x=0,y=0;for(let e=el;e;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}return{x,y,w:el.offsetWidth,h:el.offsetHeight}};   // layout positions: they ignore the keypad's sliding, so the label never moves while pages switch
+ const lab=()=>{const on=!document.getElementById('nextChip').classList.contains('empty'),L=q.children[3];L.firstChild.textContent=on?'Taps write this':'Taps select';L.lastChild.textContent=on?'Tap circle to select instead':'Tap circle to write again'};   // says what a tap on the staff does, and how to switch
+ new MutationObserver(lab).observe(document.getElementById('nextChip'),{attributes:true,attributeFilter:['class']});
  const place=()=>{const pad=document.getElementById('pad'),a=abs(kShort),b=abs(kLong),pr=abs(pad);
    const vis=!(pad.classList.contains('p2')||!a.w||document.body.classList.contains('padHidden'));q.style.opacity=vis?'1':'0';document.getElementById('nextChip').style.pointerEvents=vis?'auto':'none';q.children[0].style.pointerEvents=q.children[2].style.pointerEvents=vis?'auto':'none';if(!vis)return;q.style.left=a.x+'px';   /* fades in and out; keeps its place while hidden */q.style.width=(b.x+b.w-a.x)+'px';q.style.top=(pr.y-3)+'px';
-   const [l,t,r]=q.children;l.style.left=(a.w/2)+'px';r.style.left=(b.x+b.w/2-a.x)+'px';q.children[3].style.left=(b.x+b.w/2-a.x+20)+'px';t.style.left=((a.w/2+b.x+b.w/2-a.x)/2)+'px'};
+   const [l,t,r]=q.children;l.style.left=(a.w/2)+'px';r.style.left=(b.x+b.w/2-a.x)+'px';q.children[3].style.left=(b.x+b.w/2-a.x+15)+'px';lab();t.style.left=((a.w/2+b.x+b.w/2-a.x)/2)+'px'};
  [[kShort,0],[kLong,2]].forEach(([k,i])=>{const fl=()=>{const a=q.children[i];a.classList.add('hit');clearTimeout(a._t);a._t=setTimeout(()=>a.classList.remove('hit'),150)};k.addEventListener('pointerdown',fl);q.children[i].addEventListener('pointerdown',fl)});   /* flashes the moment the finger touches (key or arrow) */   // the arrow over the pressed key flashes blue
  place();addEventListener('resize',place);new MutationObserver(place).observe(document.getElementById('pad'),{attributes:true,attributeFilter:['class','style']});setInterval(place,1000)}
 // ===== Search: type what you're looking for (like Sibelius's Command Search). Tap a result: it's done or opened, and its button glows so you learn where it lives =====
@@ -2232,7 +2234,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797121313';
+const APPV='1797121507';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
