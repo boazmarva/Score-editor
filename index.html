@@ -1643,7 +1643,7 @@ let twLast=null;
 function twType(L){bars[cur]={notes,tups};const h0=hist.length;let T,ref=null;
   if(ovOn&&ovSel){const {j,a}=ovSel;ovSel=null;if(a.b!==cur){cur=a.b;({notes,tups}=bars[cur])}if(j!==stf)setStaff(j);sel=null;rng=null;OVBUILD=true;render();OVBUILD=false;T=a.T}   // full score: from the start of the blue selection
   else if(rng){T=rng.T0;rng=null}else if(sel&&sel.rest&&sel!==twLast)T=sel.T;else if(sel){T=sel.T+sel.d;if(!sel.rest)ref=curHead().p}else T=0;
-  if(T>=BL()-EPS){sel=null;goBar(1);T=0}
+  const keep={len:lastLen,tup:arm.tup};if(T>=BL()-EPS){sel=null;goBar(1);T=0;sel=null;rng=null;keys.cs=null}lastLen=keep.len;   // on into the next bar with the same length (not the bar's whole rest)
   if(ref===null){const prev=notes.filter(n=>!n.rest&&n.T<T-EPS).sort((a,b)=>b.T-a.T)[0];if(prev)ref=heads(prev)[0].p;else if(cur>0){const pb=(bars[cur-1].notes||[]).filter(n=>!n.rest).sort((a,b)=>b.T-a.T)[0];if(pb)ref=heads(pb)[0].p}}
   if(ref===null)ref=4;
   let p=4;if(L!=='r'){let bd=99;for(let q=ref-6;q<=ref+6;q++){if('CDEFGAB'[(((38-(q+CLEF))%7)+7)%7]===L&&Math.abs(q-ref)<bd){bd=Math.abs(q-ref);p=q}}p=clampP(p)}   // the octave nearest the note before
@@ -2234,7 +2234,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797121507';
+const APPV='1797121726';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
