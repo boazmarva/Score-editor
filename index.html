@@ -689,7 +689,8 @@ function pianoAt(m,t0,len,dest,vel){const c=actx(),keys=Object.keys(SAMPLES).map
 // when the staves are fitted by height (several instruments), the bar is narrower than the screen: the neighbouring bars, drawn
 // just outside it for the swipe, must not show at the sides
 function scClip(){const vb=sc.viewBox&&sc.viewBox.baseVal;if(!vb||!vb.width)return;const r=sc.getBoundingClientRect();if(!r.width||!r.height)return;
-  const k=Math.min(r.width/vb.width,r.height/vb.height),side=Math.floor((r.width-vb.width*k)/2);const v=side>1?`inset(0 ${side}px)`:'';if(sc.style.clipPath!==v)sc.style.clipPath=v}
+  const k=Math.min(r.width/vb.width,r.height/vb.height),side=Math.floor((r.width-vb.width*k)/2);if(side<=1){if(sc.style.clipPath)sc.style.clipPath='';return}
+  const re=sc._R?Math.max(side,Math.floor(r.width-side-(sc._R+4-vb.x)*k)):side,v=`inset(0 ${re}px 0 ${side}px)`;if(sc.style.clipPath!==v)sc.style.clipPath=v}   /* (on the right: right after this bar's barline) */
 try{new ResizeObserver(()=>scClip()).observe(sc)}catch(_){}
 function render(){
   document.body.classList.toggle('grand',NST()>1);if(!OV_BARE)drawTabs();syncStaves();CLEF=clefOf(stf);TOP=staffY(stf);ctx(cur);track();document.getElementById('bUndo').disabled=!hist.length;document.getElementById('bRedo').disabled=!fut.length;
@@ -707,7 +708,7 @@ function render(){
      top=Math.min(TT-46,TT+Math.min(0,...ps(j0))*SP/2-34);bot=Math.max(staffY(j1)+4*SP+40,staffY(j1)+Math.max(8,...ps(j1))*SP/2+34);
      // focus: with many staves the one you're writing in stays full size in the middle, the others peek in above and below
      if(!OV_BARE&&VIEW===null&&bot-top>300){FOCUS=true;const c=staffY(stf)+2*SP;top=c-125;bot=c+125}}
-   sc.setAttribute('viewBox',`0 ${top} ${Math.max(R,VBW0-10)+10} ${bot-top}`);requestAnimationFrame(scClip)}tupHit=[];
+   sc.setAttribute('viewBox',`0 ${top} ${Math.max(R,VBW0-10)+10} ${bot-top}`);sc._R=R;requestAnimationFrame(scClip)}tupHit=[];
   let o='';shownOthers().forEach(j=>withStaff(j,()=>{const g=drawStaff(lay.O.find(x=>x.j===j).its,false,so,sRep,ovK,ovT);o+=FOCUS?`<g opacity=".4">${g}</g>`:g}));
   o+=drawStaff(items,true,so,sRep,ovK,ovT);
   if(!OV_BARE&&sel&&!sel.rest&&!rng&&sel.p!==undefined){const it=items.find(it=>it.n===sel&&!it.cont);   // a selected note shows its pitch in a small blue label above it (as the note preview did)
@@ -2253,7 +2254,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797126572';
+const APPV='1797128969';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
