@@ -338,7 +338,7 @@ const INSTR={   // in score order (as in Sibelius): woodwinds, brass, percussion
   trombone:{s:'Tbn.',n:'Trombone',sub:'Bass clef',g:'Brass',clef:12,d:0,c:0,lo:40,hi:77,bank:'trombone',sus:1},
   tuba:{s:'Tba.',n:'Tuba',sub:'Bass clef',g:'Brass',clef:12,d:0,c:0,lo:26,hi:65,bank:'tuba',sus:1},
   timpani:{s:'Timp.',n:'Timpani',sub:'Bass clef',g:'Percussion',clef:12,d:0,c:0,lo:38,hi:60,bank:'timpani'},
-  drums:{s:'D. S.',n:'Drum Set',sub:'Each line or space is a drum or cymbal',g:'Percussion',clef:0,d:0,c:0,perc:1,lo:35,hi:51,bank:'drum_kit'},
+  drums:{s:'D. S.',n:'Drum Set',sub:'Each line or space is a drum or cymbal',g:'Percussion',clef:0,d:0,c:0,perc:1,lo:35,hi:55,bank:'drum_kit'},
   guitar:{s:'Gtr.',n:'Classical Guitar',sub:'Sounds an octave lower',g:'Guitars',clef:0,c8:1,d:7,c:12,oct:[7,12],lo:40,hi:83,bank:'acoustic_guitar_nylon'},
   eguitar:{s:'E. Gtr.',n:'Electric Guitar',sub:'Sounds an octave lower',g:'Guitars',clef:0,c8:1,d:7,c:12,oct:[7,12],lo:40,hi:86,bank:'electric_guitar_clean'},
   ebass:{s:'E. Bass',n:'Electric Bass',sub:'Bass clef · sounds an octave lower',g:'Guitars',clef:12,d:7,c:12,oct:[7,12],lo:28,hi:67,bank:'electric_bass_finger'},
@@ -2473,7 +2473,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797429530';
+const APPV='1797429787';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
