@@ -330,7 +330,7 @@ const INSTR={
   asax:{s:'A. Sx.',n:'Alto Sax',sub:'In E♭ · sounds a major 6th lower',g:'Woodwinds',clef:0,d:5,c:9,lo:49,hi:80,bank:'alto_sax',sus:1},
   tsax:{s:'T. Sx.',n:'Tenor Sax',sub:'In B♭ · sounds a 9th lower',g:'Woodwinds',clef:0,d:8,c:14,oct:[7,12],lo:44,hi:76,bank:'tenor_sax',sus:1},
   trumpet:{s:'Tpt.',n:'Trumpet in B♭',sub:'Sounds a tone lower',g:'Brass',clef:0,d:1,c:2,lo:52,hi:82,bank:'trumpet',sus:1},
-  horn:{s:'Hn.',n:'Horn in F',sub:'Sounds a 5th lower',g:'Brass',clef:0,d:4,c:7,lo:35,hi:77,bank:'french_horn',sus:1},
+  horn:{s:'Hn.',n:'French Horn',sub:'Sounds a 5th lower',g:'Brass',clef:0,d:4,c:7,lo:35,hi:77,bank:'french_horn',sus:1},
   trombone:{s:'Tbn.',n:'Trombone',sub:'Bass clef',g:'Brass',clef:12,d:0,c:0,lo:40,hi:77,bank:'trombone',sus:1},
   violin:{s:'Vln.',n:'Violin',g:'Strings',clef:0,d:0,c:0,lo:55,hi:100,bank:'violin',sus:1},
   viola:{s:'Vla.',n:'Viola',sub:'Alto clef',g:'Strings',clef:6,d:0,c:0,lo:48,hi:88,bank:'viola',sus:1},
@@ -2410,7 +2410,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797385027';
+const APPV='1797390359';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
