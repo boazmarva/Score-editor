@@ -526,9 +526,9 @@ function noteSvg(it,c,bm,selP){
 // undo / redo: every change to the music (any bar, and the key) is remembered; undo also takes you to the bar it happened in
 let hist=[],fut=[],snap=null;
 const model=()=>{bars[cur]={notes,tups};return JSON.stringify({parts,act:stf,concert:CONCERT,sig,blines,title,breaks,pickup,tempo:TEMPO,swing:SWING})};
-const selState=()=>({b:cur,j:stf,i:sel?notes.indexOf(sel):-1,h:selHd&&selHd.n===sel?selHd.h:0,r:rng?{T0:rng.T0,T1:rng.T1}:null,ov:ovOn&&ovSel?JSON.parse(JSON.stringify(ovSel)):null});
+const selState=()=>({b:cur,j:stf,i:sel?notes.indexOf(sel):-1,h:selHd&&selHd.n===sel?selHd.h:0,r:rng?{T0:rng.T0,T1:rng.T1,st:rng.st?rng.st.slice():undefined,x:rng.x?{...rng.x}:undefined}:null,ov:ovOn&&ovSel?JSON.parse(JSON.stringify(ovSel)):null});
 function putSel(s){if(!s)return;if(s.j===stf&&s.b!==cur&&bars[s.b]){bars[cur]={notes,tups};cur=s.b;({notes,tups}=bars[cur])}
-  if(s.j===stf&&s.b===cur){if(s.i>=0&&notes[s.i]){sel=notes[s.i];selHd={n:sel,h:s.h||0}}if(s.r)rng={T0:s.r.T0,T1:s.r.T1}}if(s.ov&&ovOn)ovSel=JSON.parse(JSON.stringify(s.ov))}
+  if(s.j===stf&&s.b===cur){if(s.i>=0&&notes[s.i]){sel=notes[s.i];selHd={n:sel,h:s.h||0}}if(s.r){rng={T0:s.r.T0,T1:s.r.T1};if(s.r.st)rng.st=s.r.st.slice();if(s.r.x)rng.x={...s.r.x}}}if(s.ov&&ovOn)ovSel=JSON.parse(JSON.stringify(s.ov))}
 function markShift(sn0,s0){if(snap===sn0)return;sn0.s=s0;snap.sh=true;snap.s=selState()}   // a Shift move: undo/redo put the selection back where it was
 function track(){const m=model();if(!snap){snap={m,cur};return}if(m!==snap.m){hist.push(snap);if(hist.length>300)hist.shift();fut=[];snap={m,cur}}else snap.cur=cur}
 function applySnap(e){const o=JSON.parse(e.m);parts=o.parts;CONCERT=!!o.concert;stf=Math.min(o.act||0,NST()-1);bars=STV()[stf].b;loadBank();sig=o.sig||{};blines=o.blines||{};title=o.title||'';breaks=o.breaks||null;pickup=o.pickup||0;TEMPO=o.tempo||100;SWING=!!o.swing;cur=Math.min(e.cur,bars.length-1);({notes,tups}=bars[cur]);sel=null;rng=null;snap=e}
@@ -723,7 +723,8 @@ function render(){
      // focus: with many staves the one you're writing in stays full size in the middle, the others peek in above and below
      if(!OV_BARE&&VIEW===null&&bot-top>300){FOCUS=true;const c=staffY(stf)+2*SP;top=c-125;bot=c+125}}
    sc.setAttribute('viewBox',`0 ${top} ${Math.max(R,VBW0-10)+10} ${bot-top}`);sc._R=R;requestAnimationFrame(scClip)}tupHit=[];
-  let o='';shownOthers().forEach(j=>withStaff(j,()=>{const g=drawStaff(lay.O.find(x=>x.j===j).its,false,so,sRep,ovK,ovT);o+=FOCUS?`<g opacity=".4">${g}</g>`:g}));
+  let o='';{const st=rngSt();if(st){const g=items.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);if(g.length){const a=g[0].x0-2,b=g[g.length-1].x1,t=staffY(st[0])-24,u=staffY(st[st.length-1])+4*SP+12;o+=`<rect x="${a}" y="${t}" width="${b-a}" height="${u-t}" rx="4" fill="${shiftOn?'#ffe14d':'#2b6cd6'}" opacity="${shiftOn?.75:.18}"/>`}}}   // several instruments: one box through them all
+  shownOthers().forEach(j=>withStaff(j,()=>{const g=drawStaff(lay.O.find(x=>x.j===j).its,false,so,sRep,ovK,ovT);o+=FOCUS?`<g opacity=".4">${g}</g>`:g}));
   o+=drawStaff(items,true,so,sRep,ovK,ovT);
   if(!OV_BARE&&sel&&!sel.rest&&!rng&&sel.p!==undefined){const it=items.find(it=>it.n===sel&&!it.cont);   // a selected note shows its pitch in a small blue label above it (as the note preview did)
     if(it){const hd=curHead(),p=hd.p,a=hd.alt??keyAlt(p),dia=38-(p+CLEF),l=((dia%7)+7)%7,nm='CDEFGAB'[l]+(a>0?'♯'.repeat(a):a<0?'♭'.repeat(-a):'')+Math.floor(dia/7);
@@ -740,7 +741,7 @@ function render(){
 let vdLive=null,ovSpH={},ovHpH={},ovIt={},ovV={},selWas=null,hpHit=[],spHit=[],selSpan=null,vHit=null,selVolta=null;   // vHit: the ending bracket in this bar; selVolta: a tapped ending {b}   // selSpan: a tapped slur/hairpin {n,t} — blue, with Delete
 function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=[];spHit=[];vHit=null}
   if(OV_BARE&&cur+1<bars.length&&clefAt(stf,cur+1)!==CLEF)o0=clefChgSvg(clefAt(stf,cur+1),R-blPad()-21,y);else o0='';
-  let o='';if(active&&rng){const g=its.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);  // blue box behind the selected range
+  let o='';if(active&&rng&&!rngSt()){const g=its.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);  // blue box behind the selected range
     if(g.length){const a=g[0].x0-2,b=g[g.length-1].x1;o+=`<rect x="${a}" y="${y(0)-24}" width="${b-a}" height="${4*SP+36}" rx="4" fill="${shiftOn?'#ffe14d':'#2b6cd6'}" opacity="${shiftOn?.75:.18}"/>`}}
   if(active&&shiftOn&&sel&&!rng&&!(OV_BARE&&ovSel)){const it=its.find(it=>it.n===sel);if(it&&it.x0!==undefined){const a=it.x0-2,b=Math.max(it.x1,it.x0+18);o+=`<rect x="${a}" y="${y(0)-24}" width="${b-a}" height="${4*SP+36}" rx="4" fill="#ffe14d" opacity=".75"/>`}}   // Shift on: a highlighter band behind the selected note
   for(let l=0;l<5;l++)o+=`<line x1="${L}" x2="${R}" y1="${y(2*l)}" y2="${y(2*l)}" stroke="#000" stroke-width="1"/>`;
@@ -865,7 +866,7 @@ function placeEdit(){
   sh('cut',!!rng);sh('copy',!!rng);sh('paste',canPaste);sh('clear',!!rng);sh('rmbar',!!rng&&bars.length>1);sh('shift',!!rng);editBar.querySelector('[data-e="rmbar"]').textContent='Remove bar';
   let x0,x1;if(rng){const g=items.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);if(!g.length){editBar.classList.remove('on');return}x0=g[0].x0;x1=g[g.length-1].x1}
   else{const it=items.find(it=>it.n===sel)||items.find(it=>Math.abs(it.T-sel.T)<EPS);if(!it){editBar.classList.remove('on');return}x0=it.x-8;x1=it.x+8}
-  const m=sc.getScreenCTM();if(!m)return;const top=Math.min(...items.filter(it=>!rng||(it.T>=rng.T0-EPS&&it.T<rng.T1-EPS)).map(it=>it.rest?0:y(it.p)-36),y(0)-24);
+  const m=sc.getScreenCTM();if(!m)return;const top=rngSt()?staffY(rngSt()[0])-30:Math.min(...items.filter(it=>!rng||(it.T>=rng.T0-EPS&&it.T<rng.T1-EPS)).map(it=>it.rest?0:y(it.p)-36),y(0)-24);
   let cx=m.a*(x0+x1)/2+m.e;const sy=m.d*top+m.f-8;const w=editBar.offsetWidth||180;cx=Math.max(w/2+8,Math.min(innerWidth-w/2-8,cx));
   editBar.style.left=cx+'px';editBar.style.top=Math.max(60,sy)+'px';editBar.classList.add('on');
 }
@@ -890,14 +891,16 @@ function put(seg,j,bi,P){while(bi>=bars.length)STV().forEach(t=>t.b.push({notes:
     const hs=m.hs.map(q=>fromConcHead(q,j,bi));o.p=hs[0].p;if(hs[0].alt!==undefined)o.alt=hs[0].alt;if(hs.length>1)o.ch=hs.slice(1);if(m.tie)o.tie=true;if(m.art)o.art={...m.art};return o});
   if(seg.cs&&j===VIS()[0]){csClear(bi,P,Z);const add=seg.cs.filter(c=>P+c.T<Z-EPS).map(c=>({...c,T:P+c.T}));if(add.length){const L=csList(bi);L.push(...add);L.sort((a,b)=>a.T-b.T)}}
   br.tups.push(...nt);br.notes.push(...nn);br.notes.sort((a,b)=>a.T-b.T);if(j===stf&&bi===cur)({notes,tups}=br);return{Z,nn}}
-function copyRange(){clip={segs:[grab(stf,cur,rng.T0,rng.T1)]}}
+function copyRange(){const st=rngSt();clip={segs:[grab(st?st[0]:stf,cur,rng.T0,rng.T1)]};if(st)clip.more=st.slice(1).map(j=>[grab(j,cur,rng.T0,rng.T1)])}   // several instruments: the top one, and the ones under it
+function clearRangeSt(A,Z){const st=rngSt();if(!st){clearRange(A,Z);return}st.forEach(j=>{if(j===stf)clearRange(A,Z);else{clearIn(barOf(j,cur),A,Z);if(j===VIS()[0])csClear(cur,A,Z)}})}
 function clearRange(A,Z){notes=notes.filter(m=>m.T+m.d<=A+EPS||m.T>=Z-EPS);tups=tups.filter(u=>u.T+u.span<=A+EPS||u.T>=Z-EPS);if(stf===VIS()[0])csClear(cur,A,Z)}
 function pasteAt(P){bars[cur]={notes,tups};let first=null;clip.segs.forEach((sg,k)=>{const r=put(sg,stf,cur+k,k?0:P);if(!k)first=r});
-  ({notes,tups}=bars[cur]);sel=null;rng=first.Z>P+EPS?{T0:P,T1:first.Z}:null;render();
+  const V=VIS(),i0=V.indexOf(stf),st=[stf];(clip.more||[]).forEach((segs,m)=>{const j=V[i0+m+1];if(j===undefined)return;st.push(j);segs.forEach((sg,k)=>put(sg,j,cur+k,k?0:P))});   // copied from several instruments: into this one and the ones under it
+  ({notes,tups}=bars[cur]);sel=null;rng=first.Z>P+EPS?{T0:P,T1:first.Z}:null;if(rng&&st.length>1)rng.st=st;render();
   const c=actx(),t0=c.currentTime+.03;first.nn.forEach(m=>{if(!m.rest&&m.T<P+2)voiceAt(midiOf(m.p,altOf(m)),t0+(m.T-P)*.25,.2,c.destination)})}   // a little taste of what landed
 editBar.addEventListener('pointerdown',e=>e.stopPropagation());
 editBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.e;
-  if(k==='shift'){editBar.classList.remove('on');if(ovOn&&ovSel){const {a,z,j}=ovSel;openShift(a.b,a.T,z.b,z.T,j)}else if(rng)openShift(cur,rng.T0,cur,rng.T1,stf);return}
+  if(k==='shift'){editBar.classList.remove('on');if(ovOn&&ovSel){const {a,z,j}=ovSel;openShift(a.b,a.T,z.b,z.T,j)}else if(rng)openShift(cur,rng.T0,rng.x?rng.x.b:cur,rng.x?rng.x.T:rng.T1,stf,rngSt());return}
   if(!ovOn&&csSel&&csSel.menu){const L=(sig[csSel.b]&&sig[csSel.b].cs)||[],i=L.findIndex(c=>Math.abs(c.T-csSel.T)<EPS),c=L[i];
     if(c&&(k==='copy'||k==='cut'))csClip={...c};
     if(c&&(k==='cut'||k==='clear')){L.splice(i,1);if(!L.length)delete sig[csSel.b].cs}
@@ -908,10 +911,10 @@ editBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)re
   if(ovOn){ovEdit(k);return}
   if(k==='rmbar'&&rng){removeBars(cur,cur);render();ovToast('Bar removed');return}
   if(k==='copy'&&rng){copyRange();spMode=true;rng=null;sel=null;render();ovToast('Tap where it should go, then Paste')}
-  else if(k==='cut'&&rng){copyRange();clearRange(rng.T0,rng.T1);rng=null;sel=null;spMode=true;render();ovToast('Tap where it should go, then Paste')}
+  else if(k==='cut'&&rng){copyRange();clearRangeSt(rng.T0,rng.T1);rng=null;sel=null;spMode=true;render();ovToast('Tap where it should go, then Paste')}
   else if(k==='clear'&&selVolta&&!rng){voltaGroup(selVolta.b).forEach(b=>{delete sig[b].v});selVolta=null;render()}
   else if(k==='clear'&&selSpan&&!rng){const sp=selSpan.n.sp||[],i=sp.findIndex(x=>x.t===selSpan.t);if(i>=0)sp.splice(i,1);if(!sp.length)delete selSpan.n.sp;selSpan=null;render()}
-  else if(k==='clear'&&rng){clearRange(rng.T0,rng.T1);rng=null;sel=null;spMode=false;render()}   // Delete: the selection becomes rests
+  else if(k==='clear'&&rng){clearRangeSt(rng.T0,rng.T1);rng=null;sel=null;spMode=false;render()}   // Delete: the selection becomes rests
   else if(k==='paste'&&clip){spMode=false;pasteAt(rng?rng.T0:sel.T)}});
 function keys(){
   const t=sel&&tupOf(sel),m=t?t.wf:1,d=sel?sel.d:lastLen,sh=d/2,lg=d*2,end=t?t.T+t.span:BL(); // icons show written values
@@ -1739,12 +1742,13 @@ function shiftMusic(b0,T0,b1,T1,delta,keep){bars[cur]={notes,tups};const sn0=sna
   ({notes,tups}=bars[cur]);render();markShift(sn0,s0);if(keep==='ov'&&ovOn)requestAnimationFrame(()=>{try{drawOvSel();placeOvEdit()}catch(_){}});return true}
 // The Shift switch's ◀ ▶: the selection trades places with what's next to it (like moving a note through the others) —
 // nothing is lost. Moving right by a step, the music in that step (whole notes) slides back into the space the selection left.
-function swapShift(b0,T0,b1,T1,dir,step,keep){bars[cur]={notes,tups};const sn0=snap,s0=selState();
+function swapShift(b0,T0,b1,T1,dir,step,keep,force){bars[cur]={notes,tups};const sn0=snap,s0=selState();
   const offs=()=>{const o=[0];for(let b=0;b<bars.length;b++)o.push(o[b]+barLen(b));return o};let off=offs();
   const S=off[b0]+T0,E=off[b1]+T1,L=E-S;if(L<=EPS)return false;
   const all=[];bars.forEach((br,b)=>br.notes.forEach(n=>all.push({n,A:off[b]+n.T,b})));
   let lo,hi,dS;
-  if(dir>0){hi=E+step;all.forEach(x=>{if(!x.n.rest&&x.A>=E-EPS&&x.A<E+step-EPS)hi=Math.max(hi,x.A+x.n.d)});lo=S;dS=hi-E}
+  if(force){lo=force.lo;hi=force.hi;dS=dir>0?hi-E:lo-S}   // (several instruments: the same window for each)
+  else if(dir>0){hi=E+step;all.forEach(x=>{if(!x.n.rest&&x.A>=E-EPS&&x.A<E+step-EPS)hi=Math.max(hi,x.A+x.n.d)});lo=S;dS=hi-E}
   else{lo=S-step;if(lo<-EPS){ovToast('Already at the start');return false}all.forEach(x=>{if(!x.n.rest&&x.A<S-EPS&&x.A+x.n.d>lo+EPS)lo=Math.min(lo,x.A)});hi=E;dS=lo-S}   // whole notes only: a note in the way is passed in one go
   const f=A=>A>=S-EPS&&A<E-EPS?A+dS:dir>0?A-L:A+L;   // where each moment of the region goes
   while(off[off.length-1]<hi-EPS){STV().forEach(t=>t.b.push({notes:[],tups:[]}));off=offs()}
@@ -1767,9 +1771,9 @@ function swapShift(b0,T0,b1,T1,dir,step,keep){bars[cur]={notes,tups};const sn0=s
   bars.forEach(br=>br.notes.sort((a,b)=>a.T-b.T));
   sel=null;rng=null;ovSel=null;const S2=S+dS,E2=E+dS,nb=barAt(S2),T=S2-off[nb],eb=barAt(Math.max(S2,E2-1e-6)),Te=E2-off[eb];
   if(keep==='ov')ovSel={a:{b:nb,T},z:{b:eb,T:Te},j:stf};
-  else{if(nb!==cur)cur=nb;({notes,tups}=bars[cur]);if(keep==='rng'&&eb===nb)rng={T0:T,T1:Te};else{sel=bars[cur].notes.find(n=>!n.rest&&Math.abs(n.T-T)<EPS)||null;if(sel)selHd={n:sel,h:0}}}
+  else{if(nb!==cur)cur=nb;({notes,tups}=bars[cur]);if(keep==='rng'){rng={T0:T,T1:eb===nb?Te:barLen(nb)};if(eb!==nb)rng.x={b:eb,T:Te}}else{sel=bars[cur].notes.find(n=>!n.rest&&Math.abs(n.T-T)<EPS)||null;if(sel)selHd={n:sel,h:0}}}
   ({notes,tups}=bars[cur]);render();markShift(sn0,s0);if(keep==='ov'&&ovOn)requestAnimationFrame(()=>{try{drawOvSel();placeOvEdit()}catch(_){}});return true}
-function openShift(b0,T0,b1,T1,j){if(j!==undefined&&j!==stf)setStaff(j);
+function openShift(b0,T0,b1,T1,j,st){if(j!==undefined&&j!==stf)setStaff(j);
   const U=[['16th',.25],['8th',.5],['Quarter',1],['Half',2],['Whole',4]];let u=.5,n=1;
   const box=document.createElement('div');box.className='lask';
   box.innerHTML=`<div><p><b>Shift the selected music</b><br><span style="font-size:13px;color:#8e8e93">Only the blue selection moves. Whatever is where it lands is replaced; where it was becomes rests.</span></p>
@@ -1781,7 +1785,21 @@ function openShift(b0,T0,b1,T1,j){if(j!==undefined&&j!==stf)setStaff(j);
     if(t.dataset.u){u=+t.dataset.u;box.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b===t));return}
     if(t.dataset.n){n=Math.max(1,Math.min(64,(parseInt(inp.value)||1)+(+t.dataset.n)));inp.value=n;return}
     const a=t.dataset.a;if(!a)return;n=Math.max(1,Math.min(64,parseInt(inp.value)||1));if(a==='c'){box.remove();return}
-    const d=(a==='e'?-1:1)*u*n;if(shiftMusic(b0,T0,b1,T1,d)){box.remove();const nm=U.find(x=>x[1]===u)[0].toLowerCase();ovToast('Moved '+(a==='e'?'earlier':'later')+' by '+n+' '+nm+(n>1?(nm==='16th'||nm==='8th'?'s':'s'):''))}})}
+    const d=(a==='e'?-1:1)*u*n;if(st&&st.length>1?eachStaff(st,()=>shiftMusic(b0,T0,b1,T1,d)):shiftMusic(b0,T0,b1,T1,d)){box.remove();const nm=U.find(x=>x[1]===u)[0].toLowerCase();ovToast('Moved '+(a==='e'?'earlier':'later')+' by '+n+' '+nm+(n>1?(nm==='16th'||nm==='8th'?'s':'s'):''))}})}
+// run a Shift in each of several instruments as one undo step (undo brings the selection back)
+function eachStaff(st,f){const j0=stf,s0=selState(),h0=hist.length;let ok=true;for(const j of st){setStaff(j);if(!f(j)){ok=false;break}}if(stf!==j0)setStaff(j0);render();if(hist.length>h0+1)hist.length=h0+1;if(hist.length>h0){hist[h0].s=s0;snap.sh=true;snap.s=selState()}return ok}
+function shiftSt(dir){const st=rngSt(),c0=cur,{T0}=rng,b1=rng.x?rng.x.b:cur,T1=rng.x?rng.x.T:rng.T1,step=shiftStep;bars[cur]={notes,tups};
+  const offs=()=>{const o=[0];for(let b=0;b<bars.length;b++)o.push(o[b]+barLen(b));return o},off=offs(),S=off[c0]+T0,E=off[b1]+T1;
+  const all=[];st.forEach(j=>STV()[j].b.forEach((br,b)=>br.notes.forEach(n=>{if(!n.rest)all.push({A:off[b]+n.T,d:n.d})})));
+  let lo,hi;if(dir>0){lo=S;hi=E+step;all.forEach(x=>{if(x.A>=E-EPS&&x.A<E+step-EPS)hi=Math.max(hi,x.A+x.d)})}   // the same rule as one instrument, over all of them
+  else{hi=E;lo=S-step;if(lo<-EPS){ovToast('Already at the start');return}all.forEach(x=>{if(x.A<S-EPS&&x.A+x.d>lo+EPS)lo=Math.min(lo,x.A)})}
+  if(st.some(j=>STV()[j].b.some((br,b)=>(br.tups||[]).some(u=>{const A=off[b]+u.T;return A<hi-EPS&&A+u.span>lo+EPS})))){ovToast('Can’t shift through a tuplet yet');return}
+  const dS=dir>0?hi-E:lo-S;
+  eachStaff(st,()=>swapShift(c0,T0,b1,T1,dir,step,null,{lo,hi}));
+  const o2=offs(),S2=S+dS,E2=E+dS,bAt=A=>{let b=0;while(b<bars.length-1&&A>=o2[b+1]-EPS)b++;return b},nb=bAt(S2),eb=bAt(Math.max(S2,E2-1e-6));   // still selected where it went
+  bars[cur]={notes,tups};cur=nb;({notes,tups}=bars[cur]);sel=null;rng=null;
+  rng={T0:S2-o2[nb],T1:eb===nb?E2-o2[nb]:barLen(nb),st};if(eb!==nb)rng.x={b:eb,T:E2-o2[eb]};
+  const h0=hist.length;render();if(hist.length>h0)hist.length=h0;snap.s=selState()}
 function selStep(dir){bars[cur]={notes,tups};
   const list=()=>{const seen=new Set();return items.filter(it=>!it.cont&&!seen.has(Math.round(it.T*1e6))&&seen.add(Math.round(it.T*1e6))).sort((a,b)=>a.T-b.T)};
   const pick=it=>{rng=null;if(it.n)sel=it.n;else{sel={T:it.T,d:it.tup?it.tup.unit:it.len,rest:true};notes.push(sel)}selHd={n:sel,h:0};if(sel.rest)keys.cs=sel;render();if(!sel.rest)playN(sel)};   /* (stepping onto a rest keeps the length you're writing with) */
@@ -1807,7 +1825,8 @@ function selStep(dir){bars[cur]={notes,tups};
 
  const go=dir=>{const d=dir*shiftStep;
    if(ovOn&&ovSel){const {a,z,j}=ovSel;if(j!==stf)setStaff(j);swapShift(a.b,a.T,z.b,z.T,dir,shiftStep,'ov');return}
-   if(rng){swapShift(cur,rng.T0,cur,rng.T1,dir,shiftStep,'rng');return}
+   if(rngSt()){shiftSt(dir);return}
+   if(rng){swapShift(cur,rng.T0,rng.x?rng.x.b:cur,rng.x?rng.x.T:rng.T1,dir,shiftStep,'rng');return}
    if(sel){if(tupOf(sel)){ovToast('Select the whole tuplet to shift it');return}bars[cur]={notes,tups};let eb=cur,en=sel,k=0;for(let t;(t=tiedTo(eb,en))&&k<64;k++){eb=t[0];en=t[1]}   // a tied note moves with all its tied parts
      swapShift(cur,sel.T,eb,en.T+en.d,dir,shiftStep,'sel');return}
    bars[cur]={notes,tups};const lb=bars.length-1,c0=cur;   // nothing selected: the whole piece moves (this instrument)
@@ -1954,7 +1973,7 @@ kDot.addEventListener('click',()=>{if(!rng)armed=true;const f=d=>dotted(d)?d/1.5
 kLong.addEventListener('click',()=>{if(!rng)armed=true;if(!sel&&!rng){if(lastLen*2<=Math.min(4,BL())+EPS)lastLen*=2;keys();return}if(sel&&sel.T+sel.d*2<=BL()+EPS)resize(sel,sel.d*2)});
 kRest.addEventListener('click',()=>{
   if(ovOn&&ovSel){ovEdit('clear');return}   // full score: the rest key clears the selection, like in a bar
-  if(rng){const {T0,T1}=rng;clearRange(T0,T1);rng=null;render();return} // kill the range
+  if(rng){const {T0,T1}=rng;clearRangeSt(T0,T1);rng=null;render();return} // kill the range
   armed=true;
   if(sel&&!sel.rest&&sel.ch&&sel.ch.length){const h=selHd.n===sel?selHd.h:0;   // in a chord: remove just the selected note
     if(h>0)sel.ch.splice(h-1,1);else{const f=sel.ch.shift();sel.p=f.p;if(f.alt===undefined)delete sel.alt;else sel.alt=f.alt}if(!sel.ch.length)delete sel.ch;selHd={n:sel,h:0};render();return}
@@ -1990,10 +2009,13 @@ function hitAt(e){
 // Sibelius-style range selection on a phone: press and hold anywhere (about half a second), then drag across the bar.
 // Everything you drag over turns blue; a note or triplet you touch is included whole. Holding on one rest selects just that rest.
 const span=it=>it.rest?it.len:(it.tup?it.n.d:it.v);
-function grow(T0,T1){let ch=true;while(ch){ch=false;
-  notes.forEach(m=>{if(m.T<T1-EPS&&m.T+m.d>T0+EPS&&(m.T<T0-EPS||m.T+m.d>T1+EPS)){T0=Math.min(T0,m.T);T1=Math.max(T1,m.T+m.d);ch=true}});
-  tups.forEach(u=>{if(u.T<T1-EPS&&u.T+u.span>T0+EPS&&(u.T<T0-EPS||u.T+u.span>T1+EPS)){T0=Math.min(T0,u.T);T1=Math.max(T1,u.T+u.span);ch=true}})}
+function grow(T0,T1,st){const BR=(st||[stf]).map(j=>barOf(j,cur)||{notes:[],tups:[]});let ch=true;while(ch){ch=false;   // (st: several instruments — a note in any of them is taken whole)
+  for(const br of BR){br.notes.forEach(m=>{if(m.T<T1-EPS&&m.T+m.d>T0+EPS&&(m.T<T0-EPS||m.T+m.d>T1+EPS)){T0=Math.min(T0,m.T);T1=Math.max(T1,m.T+m.d);ch=true}});
+  (br.tups||[]).forEach(u=>{if(u.T<T1-EPS&&u.T+u.span>T0+EPS&&(u.T<T0-EPS||u.T+u.span>T1+EPS)){T0=Math.min(T0,u.T);T1=Math.max(T1,u.T+u.span);ch=true}})}}
   return{T0,T1}}
+// hold, then drag up or down onto other instruments: the blue selection takes them in too (Sibelius-style); rng.st lists them, top to bottom
+const rngSt=()=>rng&&rng.st&&rng.st.length>1?rng.st.filter(j=>VIS().includes(j)):null;
+function staffNear(y){let k=stf,bd=1e9;VIS().forEach(j=>{const d=Math.abs(y-(staffY(j)+2*SP));if(d<bd){bd=d;k=j}});return k}
 sc.addEventListener('pointerdown',e=>{
   e.preventDefault();if(!e.isPrimary||pinching)return;stopPlay();try{sc.setPointerCapture(e.pointerId)}catch(_){}
   {const q=hitAt(e).q,h=hpHit.find(h=>Math.abs(q.x-h.x)<16&&Math.abs(q.y-h.y)<16);if(h){selSpan={n:h.S.n,t:h.S.t};sel=null;rng=null;press={hp:h.S};render();return}   // the end of a hairpin: drag it
@@ -2056,9 +2078,10 @@ sc.addEventListener('pointermove',e=>{
   if(press&&press.swipe){swipeMove(e.clientX-press.cx);return}
   if(!press||!press.hold)return;const {it,q}=hitAt(e),a=press.a;
   if(!press.moved&&Math.hypot(q.x-press.q.x,q.y-press.q.y)>5){press.moved=true;clearTimeout(press.timer2)}
-  if(press.bar)return;
-  const r=grow(Math.min(a.T,it.T),Math.max(a.T+span(a),it.T+span(it)));
-  if(!rng||r.T0!==rng.T0||r.T1!==rng.T1){rng=r;render()}
+  const V=VIS(),i0=V.indexOf(stf),i1=V.indexOf(staffNear(q.y)),st=V.length>1&&i0>=0&&i1>=0&&i1!==i0?V.slice(Math.min(i0,i1),Math.max(i0,i1)+1):null,sk=x=>x&&x.st?x.st.join():'';
+  if(press.bar){const r={T0:0,T1:BL()};if(st)r.st=st;if(!rng||sk(r)!==sk(rng)){rng=r;render()}return}
+  const r=grow(Math.min(a.T,it.T),Math.max(a.T+span(a),it.T+span(it)),st);if(st)r.st=st;
+  if(!rng||r.T0!==rng.T0||r.T1!==rng.T1||sk(r)!==sk(rng)){rng=r;render()}
 });
 sc.addEventListener('pointerup',e=>{
   if(press&&press.csd){const d=press.csd;press=null;clearTimeout(d.ht);if(d.held)return;if(!d.moved){const now=performance.now(),dbl=csSel&&csSel.b===cur&&Math.abs(csSel.T-d.T)<EPS&&now-(csSel.t||0)<450;if(dbl){csSel=null;openCs(cur,d.T);return}csSel={b:cur,T:d.T,t:now};sel=null;rng=null;render();return}   // tap: the chord turns blue; double tap: change it
@@ -2074,7 +2097,7 @@ sc.addEventListener('pointerup',e=>{
   if(q.y<y(0)-75||q.y>y(8)+75){sel=null;rng=null;spMode=false;render();return} // tap well above/below the staff: deselect (and forget about pasting)
   if(q.x<X0-4){clefSel=true;sel=null;rng=null;render();return}   // a tap on the clef / key / time signature: it turns blue (hold it for the menu)
   if(hold){const g=items.filter(x=>x.T>=rng.T0-EPS&&x.T<rng.T1-EPS);
-    if(g.length===1&&g[0].rest&&!(g[0].T<EPS&&g[0].T+span(g[0])>BL()-EPS)&&!(g[0].n&&g[0].n===selWas)){const x=g[0];rng=null;   // (a bar-long rest, or a rest that was already selected, keeps the blue selection)                // held on a single rest: select just that rest (its length can change)
+    if(g.length===1&&g[0].rest&&!rngSt()&&!(g[0].T<EPS&&g[0].T+span(g[0])>BL()-EPS)&&!(g[0].n&&g[0].n===selWas)){const x=g[0];rng=null;   // (a bar-long rest, or a rest that was already selected, keeps the blue selection)                // held on a single rest: select just that rest (its length can change)
       if(x.n)sel=x.n;else{sel={T:x.T,d:x.len,rest:true};notes.push(sel)}}
     render();return}
   if(csPaste&&csClip){csPaste=false;const L=csList(cur),i=L.findIndex(c=>Math.abs(c.T-it.T)<EPS);if(i>=0)L.splice(i,1);L.push({...csClip,T:it.T});L.sort((a,b)=>a.T-b.T);csSel={b:cur,T:it.T,t:0};render();return}   // after Copy/Cut of a chord: the tap puts it here
@@ -2297,7 +2320,7 @@ function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
   if(k==='clear'){for(let b=a.b;b<=z.b;b++)if((b>a.b||a.T<EPS)&&(b<z.b||z.T>barLen(b)-EPS)){delete blines[b];if(sig[b])delete sig[b].v}   // whole bars deleted: their barlines and 1st/2nd endings go too
     if(a.b===0&&a.T<EPS)delete blines[-1];
     ({notes,tups}=bars[cur]);ovPaste=false;openOverview();return}
-  if(k==='paste'&&clip){let e=null;clip.segs.forEach((sg,n)=>{const r=put(sg,j,a.b+n,n?0:a.T);e={b:a.b+n,T:r.Z}});ovSel={j,a,z:e}}
+  if(k==='paste'&&clip){let e=null;clip.segs.forEach((sg,n)=>{const r=put(sg,j,a.b+n,n?0:a.T);e={b:a.b+n,T:r.Z}});(clip.more||[]).forEach((segs,m)=>{const J=VIS()[VIS().indexOf(j)+m+1];if(J!==undefined)segs.forEach((sg,n)=>put(sg,J,a.b+n,n?0:a.T))});ovSel={j,a,z:e}}
   ({notes,tups}=bars[cur]);if(k==='copy'||k==='cut'){ovPaste=true;ovToast('Tap where it should go, then Paste')}else ovPaste=false;if(k==='copy'){ovSel=null;drawOvSel();editBar.classList.remove('on');return}
   openOverview()}
 // while dragging something in the full score, the page doesn't scroll under your finger; hold near the top or bottom to scroll to other lines
@@ -2387,7 +2410,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797176059';
+const APPV='1797385027';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
