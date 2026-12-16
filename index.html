@@ -1008,7 +1008,8 @@ function afterParts(pi){syncStaves();stf=Math.max(0,firstStaff(pi));bars=STV()[s
 function addPart(k){VIEW=null;bars[cur]={notes,tups};const pt={inst:k,st:INSTR[k].grand?[emptyBars(),emptyBars()]:[emptyBars()]};
   let at=parts.findIndex(p=>ORDER.indexOf(p.inst)>ORDER.indexOf(k));if(at<0)at=parts.length;parts.splice(at,0,pt);afterParts(at)}   // goes where it belongs in a score: woodwinds, brass, …, strings
 function changePart(pi,k){bars[cur]={notes,tups};const pt=parts[pi];if(pt.inst===k)return;retunePart(pt,pt.inst,CONCERT,k,CONCERT);pt.inst=k;
-  if(INSTR[k].grand&&pt.st.length<2)pt.st.push(emptyBars());if(!INSTR[k].grand&&pt.st.length>1)pt.st.length=1;afterParts(pi)}
+  if(INSTR[k].grand&&pt.st.length<2)pt.st.push(emptyBars());if(!INSTR[k].grand&&pt.st.length>1)pt.st.length=1;
+  const vp=VIEW!==null?parts[VIEW]:null;parts.splice(pi,1);let at=parts.findIndex(p=>ORDER.indexOf(p.inst)>ORDER.indexOf(k));if(at<0)at=parts.length;parts.splice(at,0,pt);if(vp)VIEW=parts.indexOf(vp);afterParts(at)}   // and it moves to its place in the score
 function movePart(pi){VIEW=null;bars[cur]={notes,tups};const a=actPart();[parts[pi-1],parts[pi]]=[parts[pi],parts[pi-1]];afterParts(a===pi?pi-1:a===pi-1?pi:a)}
 function delPart(pi){if(parts.length<2)return;VIEW=null;bars[cur]={notes,tups};const a=actPart();parts.splice(pi,1);afterParts(a===pi?Math.min(pi,parts.length-1):a>pi?a-1:a)}
 let instH=0;
@@ -2411,7 +2412,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797390601';
+const APPV='1797390758';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
