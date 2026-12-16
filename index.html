@@ -546,12 +546,19 @@ function noteSvg(it,c,bm,selP){
 }
 // undo / redo: every change to the music (any bar, and the key) is remembered; undo also takes you to the bar it happened in
 let hist=[],fut=[],snap=null;
-// rests are written by the rules from the empty time (like Dorico): a plain rest you tapped (to select it) is only kept while it is selected,
-// so rests side by side join up again (two 16th rests on a beat → one 8th rest) and each rest you see is its own — a tap picks just that one.
-// (A rest with a fermata or a slur/hairpin on it, or inside a tuplet, stays as written.) They aren't part of the saved music or of undo either.
-const looseRest=(n,tp)=>n.rest&&!n.art&&!(n.sp&&n.sp.length)&&!(tp||[]).some(u=>n.T>=u.T-EPS&&n.T<u.T+u.span-EPS);
-function dropRests(keep){for(let i=notes.length-1;i>=0;i--){const n=notes[i];if(n!==keep&&looseRest(n,tups))notes.splice(i,1)}}
-const model=()=>{bars[cur]={notes,tups};return JSON.stringify({parts,act:stf,concert:CONCERT,sig,blines,title,breaks,pickup,tempo:TEMPO,swing:SWING},function(k,v){return k==='notes'&&Array.isArray(v)&&v.some(n=>n&&n.rest)?v.filter(n=>!looseRest(n,this&&this.tups)):v})};
+// a rest you wrote that the rules show as two or more rests (an 8th rest starting on the 2nd 16th of a beat → two 16th rests, a half rest on beat 2 → two quarters)
+// becomes that many rests, each its own, so a tap picks just the one you touch. Nothing else about written rests changes (they stay as you wrote them).
+// (Not a bar-long rest, a rest inside a tuplet, or one with a fermata or a slur/hairpin on it.) Every bar, every staff — so undo always finds them the same way.
+function restPieces(){bars[cur]={notes,tups};const c0=cur,ts0=[TSn,TSd];
+  try{STV().forEach(t=>t.b.forEach((br,b)=>{if(!br||!br.notes.some(n=>n.rest))return;
+    cur=b;[TSn,TSd]=tsAt(b);const bl=BL(),tp=br.tups||[];
+    for(let i=br.notes.length-1;i>=0;i--){const n=br.notes[i];
+      if(!n.rest||n.art||(n.sp&&n.sp.length)||(n.T<EPS&&n.d>bl-EPS)||tp.some(u=>n.T>=u.T-EPS&&n.T<u.T+u.span-EPS))continue;
+      const pc=split(n.T,n.d,true);if(pc.length<2)continue;
+      const ps=pc.map(c=>({T:c.pos,d:c.v,rest:true}));br.notes.splice(i,1,...ps);
+      if(sel===n){sel=ps[0];selHd={n:sel,h:0}}if(keys.cs===n)keys.cs=ps[0]}}))}
+  finally{cur=c0;[TSn,TSd]=ts0;({notes,tups}=bars[cur])}}
+const model=()=>{bars[cur]={notes,tups};return JSON.stringify({parts,act:stf,concert:CONCERT,sig,blines,title,breaks,pickup,tempo:TEMPO,swing:SWING})};
 const selState=()=>({b:cur,j:stf,i:sel?notes.indexOf(sel):-1,h:selHd&&selHd.n===sel?selHd.h:0,r:rng?{T0:rng.T0,T1:rng.T1,st:rng.st?rng.st.slice():undefined,x:rng.x?{...rng.x}:undefined}:null,ov:ovOn&&ovSel?JSON.parse(JSON.stringify(ovSel)):null});
 function putSel(s){if(!s)return;if(s.j===stf&&s.b!==cur&&bars[s.b]){bars[cur]={notes,tups};cur=s.b;({notes,tups}=bars[cur])}
   if(s.j===stf&&s.b===cur){if(s.i>=0&&notes[s.i]){sel=notes[s.i];selHd={n:sel,h:s.h||0}}if(s.r){rng={T0:s.r.T0,T1:s.r.T1};if(s.r.st)rng.st=s.r.st.slice();if(s.r.x)rng.x={...s.r.x}}}if(s.ov&&ovOn)ovSel=JSON.parse(JSON.stringify(s.ov))}
@@ -733,7 +740,7 @@ function scClip(){const vb=sc.viewBox&&sc.viewBox.baseVal;if(!vb||!vb.width)retu
   if(bx<-1e8)bx=(sc._R||vb.x+vb.width)+1;const re=Math.max(side,Math.floor(r.width-side-(bx+.5-vb.x)*k)),v=`inset(0 ${re}px 0 ${side}px)`;if(sc.style.clipPath!==v)sc.style.clipPath=v}   /* nothing past it shows */
 try{new ResizeObserver(()=>scClip()).observe(sc)}catch(_){}sc.addEventListener('transitionend',()=>scClip());if(document.fonts)document.fonts.ready.then(()=>scClip());
 function render(){
-  document.body.classList.toggle('grand',NST()>1);if(!OV_BARE)drawTabs();syncStaves();CLEF=clefOf(stf);TOP=staffY(stf);ctx(cur);dropRests(sel);shownOthers().forEach(j=>withStaff(j,()=>dropRests(null)));track();document.getElementById('bUndo').disabled=!hist.length;document.getElementById('bRedo').disabled=!fut.length;
+  document.body.classList.toggle('grand',NST()>1);if(!OV_BARE)drawTabs();syncStaves();CLEF=clefOf(stf);TOP=staffY(stf);ctx(cur);restPieces();track();document.getElementById('bUndo').disabled=!hist.length;document.getElementById('bRedo').disabled=!fut.length;
   const ovK=OV_BARE&&!OV_ROW0&&keyChg(cur),ovT=OV_BARE&&!OV_ROW0&&tsChg(cur)&&cur>0;
   ENDC=OV_BARE&&cur+1<bars.length&&VIS().some(j=>clefAt(j,cur+1)!==clefAt(j,cur))?22:0;   // the next bar changes clef: the small new clef goes at the end of this one, before the barline   // a change in the middle of a line is shown at its bar
   const sRep=isStartT(blines[cur-1]),so=sRep?16:0;   // a repeat starts here
@@ -2440,7 +2447,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797396484';
+const APPV='1797401180';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
