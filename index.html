@@ -549,7 +549,7 @@ function noteSvg(it,c,bm,selP){
     for(const [a,ga,gb] of [['st',0xE4A2,0xE4A3],['te',0xE4A4,0xE4A5],['ac',0xE4A0,0xE4A1]]){if(!A[a])continue;if(a==='ac')q+=dir;if(q>=0&&q<=8&&q%2===0)q+=dir;
       o+=`<text x="${x}" y="${y(q)+(dir<0?SP*.35:-SP*.35)}" text-anchor="middle" font-family="Bravura" font-size="${4*SP}" fill="${c}">${String.fromCodePoint(dir<0?ga:gb)}</text>`;q+=dir*2}}
   if(it.n&&it.n.art&&it.n.art.tr&&!it.cont&&!it.rest)o+=`<text x="${x}" y="${Math.min(y(0),(up&&v<4?y(hi)-35:y(hi)))-9}" text-anchor="middle" font-family="Bravura" font-size="${4*SP}" fill="${c}">\u{E566}</text>`;   // trill
-  if(PERC&&it.n&&it.n.art&&it.n.art.op&&!it.cont&&!it.rest&&ps.includes(-1)){const top=up&&v<4?Math.min(y(hi),bm?bm.yAt(x+STEM_X):y(hi)-35):y(hi);o+=`<circle cx="${x}" cy="${top-10-(it.n.art.tr?16:0)}" r="3.2" fill="none" stroke="${c}" stroke-width="1.3"/>`}   // open hi-hat: a small o above it
+  if(PERC&&it.n&&it.n.art&&(it.n.art.op||it.n.art.cl)&&!it.cont&&!it.rest&&ps.includes(-1)){const top=up&&v<4?Math.min(y(hi),bm?bm.yAt(x+STEM_X):y(hi)-35):y(hi),cy=top-10-(it.n.art.tr?16:0);o+=it.n.art.op?`<circle cx="${x}" cy="${cy}" r="3.2" fill="none" stroke="${c}" stroke-width="1.3"/>`:`<path d="M${x-3.8} ${cy}h7.6M${x} ${cy-3.8}v7.6" fill="none" stroke="${c}" stroke-width="1.4"/>`}   // open hi-hat: a small o above it (it stays open until a +)
   if(v<4){const sx=up?x+STEM_X:x-STEM_X;let ey;
     if(bm)ey=bm.yAt(sx);else{ey=up?y(hi)-35:y(lo)+35;if(up&&ey>y(4))ey=y(4);if(!up&&ey<y(4))ey=y(4)}
     o+=`<line x1="${sx}" x2="${sx}" y1="${up?y(lo)-1.7:y(hi)+1.7}" y2="${ey}" stroke="${c}" stroke-width="1.2"/>`;
@@ -653,7 +653,7 @@ function startPlay2(fromBar=cur,fromBeat=0){
   const spb=60/TEMPO,from=fromBar,seq=playOrder(from),nb=seq.length,offs=[0];for(let i=0;i<nb;i++)offs.push(offs[i]+barLen(seq[i]));
   const shift=j=>j===0&&pickup?fullLen(0)-pickup:0,swB=(j,t)=>swingT(shift(j)+t)-shift(j);   // swing by where the beat falls in a full bar
   const off=fromBeat?swB(from,fromBeat):0,t0=c.currentTime+.12-off*spb;  // start part-way into the bar
-  const sched=()=>{for(let i=0;i<nb;i++){const bi=seq[i];ctx(bi);(bars[bi].notes||[]).forEach(n=>{if(!n.rest){const inTup=(bars[bi].tups||[]).some(u=>inT(n,u)),sw=inTup?(T=>T):swingT;
+  const sched=()=>{const D=!!IN().perc,HM=new Map();let hho=D?hhUpTo(from,new Map()):false;for(let i=0;i<nb;i++){const bi=seq[i];ctx(bi);if(D){HM.clear();hho=hhBar(bars[bi].notes||[],hho,HM)}(bars[bi].notes||[]).forEach(n=>{if(!n.rest){const inTup=(bars[bi].tups||[]).some(u=>inT(n,u)),sw=inTup?(T=>T):swingT;
     const sb=inTup?((j,t)=>t):swB;const tf=tiedFrom(bi,n);if(tf&&(tf[0]===bi||seq[i-1]===tf[0]))return;   // held from the note before
     let a=offs[i]+sb(bi,n.T),ei=i,eb=bi,en=n,z=offs[i]+sb(bi,n.T+n.d);
     for(let k=0;k<64;k++){const t=tiedTo(eb,en);if(!t)break;if(t[0]!==eb){if(seq[ei+1]!==t[0])break;ei++}eb=t[0];en=t[1];z=offs[ei]+swB(eb,en.T+en.d)}if(z<=off+EPS)return;if(a<off)a=off;{const A=n.art||{},sp=spansOf(stf),me={b:bi,T:n.T},le=(p,q)=>p.b<q.b||(p.b===q.b&&p.T<=q.T+EPS),lt=(p,q)=>p.b<q.b||(p.b===q.b&&p.T<q.T-EPS);
@@ -665,7 +665,7 @@ function startPlay2(fromBar=cur,fromBeat=0){
       if(A.tr&&heads(n).length===1){const m1=midiOf(n.p,altOf(n)),m2=midiOf(n.p-1,keyAlt(n.p-1)),st=.07;for(let q=0,k=0;q<L-.02;q+=st,k++)voiceAt(k%2?m2:m1,t0+a*spb+q,Math.min(st,L-q),bus,vel)}
       else{const g=sp.find(S=>S.t==='gl'&&S.n===n);if(g&&heads(n).length===1){const B=STV()[stf].b[g.z.b],zn=B&&((g.z.b===cur&&stf===stf?bars[g.z.b]:B).notes||[]).find(m=>!m.rest&&Math.abs(m.T-g.z.T)<EPS);
           const m1=midiOf(n.p,altOf(n)),cz=CLEF;if(zn){ctx(g.z.b);const m2=midiOf(zn.p,altOf(zn));ctx(bi);const st=Math.max(1,Math.abs(m2-m1)),d=L/(st+1);for(let q=0;q<=st;q++)voiceAt(m1+Math.sign(m2-m1)*q*(q<st?1:1),t0+a*spb+q*d,d*1.05,bus,vel);return}}
-        heads(n).forEach(h=>voiceAt(snd(n,h),t0+a*spb,L,bus,vel))}}}})}};sched();others().forEach(j=>withStaff(j,sched));ctx(cur);
+        heads(n).forEach(h=>voiceAt(snd(n,h,HM),t0+a*spb,L,bus,vel))}}}})}};sched();others().forEach(j=>withStaff(j,sched));ctx(cur);
   for(let i=0;i<nb;i++){const bi=seq[i],L=((sig[bi]&&sig[bi].cs)||[]).filter(c=>c.T<barLen(bi)-EPS);L.forEach((c,k)=>{const e=k+1<L.length?L[k+1].T:barLen(bi);if(e<=off-offs[i]+EPS&&i===0)return;const ns=csNotes(c.t);if(!ns)return;   // chord symbols: soft piano chords underneath
     let a=offs[i]+swB(bi,c.T),z=offs[i]+swB(bi,e);if(z<=off+EPS)return;if(a<off)a=off;ns.forEach((m,j)=>pianoAt(m,t0+a*spb+j*.012,(z-a)*spb+(k+1<L.length?.05:.6),bus,j?.22:.28))})}
   const b=document.getElementById('bPlay');b.innerHTML=STOP_IC;b.setAttribute('aria-label','Stop');b.classList.add('on');
@@ -786,7 +786,7 @@ function render(){EXT={t:1e9,b:-1e9};
        if(room>0&&ut+ub>0){const f=Math.min(1,room/(ut+ub));top-=ut*f;bot+=ub*f}}}
     VBTOP=top;sc.setAttribute('viewBox',`0 ${top} ${Math.max(R,VBW0-10)+10} ${bot-top}`);sc._R=R;requestAnimationFrame(scClip)}
   if(!OV_BARE&&sel&&!sel.rest&&!rng&&sel.p!==undefined){const it=items.find(it=>it.n===sel&&!it.cont);   // a selected note shows its pitch in a small blue label above it (as the note preview did)
-    if(it){const hd=curHead(),p=hd.p,a=hd.alt??keyAlt(p),dia=38-(p+CLEF),l=((dia%7)+7)%7,nm=IN().perc?(p===-1&&sel.art&&sel.art.op?'Open hi-hat':drumAt(p).n):'CDEFGAB'[l]+(a>0?'♯'.repeat(a):a<0?'♭'.repeat(-a):'')+Math.floor(dia/7);   // (a drum set: the drum's name)
+    if(it){const hd=curHead(),p=hd.p,a=hd.alt??keyAlt(p),dia=38-(p+CLEF),l=((dia%7)+7)%7,nm=IN().perc?(p===-1?(sel.art&&sel.art.cl?'Closed hi-hat':hhOpen(sel)?'Open hi-hat':drumAt(p).n):drumAt(p).n):'CDEFGAB'[l]+(a>0?'♯'.repeat(a):a<0?'♭'.repeat(-a):'')+Math.floor(dia/7);   // (a drum set: the drum's name)
       const ty=Math.max(VBTOP+15,Math.min(y(0),...heads(sel).map(h=>y(h.p)))-22-(tupOf(sel)?20:0)-(sel.art&&sel.art.tr?24:0)),w=12+7*nm.length;   // (kept inside the view)   // (above a tuplet's bracket)
       o+=`<g pointer-events="none"><rect x="${it.x-w/2}" y="${ty-13}" width="${w}" height="17" rx="8.5" fill="#2b6cd6"/><text x="${it.x}" y="${ty}" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="600" font-size="11" fill="#fff">${nm}</text></g>`}}
   {const V=VIS();if(V.length>1){const BS=blSel!==null,ln=(a,b)=>`<line x1="${L}" x2="${L}" y1="${a}" y2="${b}" stroke="${BS&&blSel===cur-1?'#2b6cd6':'#000'}" stroke-width="1.4"/>`;   // barlines run through all the staves
@@ -975,7 +975,11 @@ editBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)re
   else if(k==='clear'&&selSpan&&!rng){const sp=selSpan.n.sp||[],i=sp.findIndex(x=>x.t===selSpan.t);if(i>=0)sp.splice(i,1);if(!sp.length)delete selSpan.n.sp;selSpan=null;render()}
   else if(k==='clear'&&rng){clearRangeSt(rng.T0,rng.T1);rng=null;sel=null;spMode=false;render()}   // Delete: the selection becomes rests
   else if(k==='paste'&&clip){spMode=false;pasteAt(rng?rng.T0:sel.T)}});
-function openHH(n){if(!n||n.rest||!heads(n).some(h=>h.p===-1))return;n.art=n.art||{};if(n.art.op){delete n.art.op;if(!Object.keys(n.art).length)delete n.art}else n.art.op=1;render();playN(n)}   // the hi-hat: open ⇄ closed
+function openHH(n){if(!n||n.rest||!heads(n).some(h=>h.p===-1))return;n.art=n.art||{};if(n.art.op){delete n.art.op;n.art.cl=1}else if(n.art.cl)delete n.art.cl;else n.art.op=1;if(!Object.keys(n.art).length)delete n.art;render();playN(n)}   // the hi-hat: o (open) → + (closed) → plain
+// like drummers read it: an o opens the hi-hat and it stays open, through the hi-hat notes after it, until a + closes it
+function hhBar(ns,o,M){ns.filter(m=>!m.rest&&heads(m).some(h=>h.p===-1)).sort((x,y)=>x.T-y.T).forEach(m=>{const A=m.art||{};if(A.op)o=true;else if(A.cl)o=false;M.set(m,o)});return o}
+function hhUpTo(e,M){let o=false;for(let b=0;b<e&&b<bars.length;b++)o=hhBar((b===cur?notes:bars[b]&&bars[b].notes)||[],o,M);return o}
+function hhOpen(n){const M=new Map();hhUpTo(bars.length,M);return M.has(n)?M.get(n):!!(n.art&&n.art.op)}
 function keys(){
   const t=sel&&tupOf(sel),m=t?t.wf:1,d=sel?sel.d:lastLen,sh=d/2,lg=d*2,end=t?t.T+t.span:BL(); // icons show written values
   const ic=(sel?sel.rest:arm.rest)?restIcon:icon; // rest selected (or a rest is next): the keys show rests
@@ -995,10 +999,12 @@ function keys(){
   kTie.disabled=!sel||!!sel.rest||!!rng;kTie.classList.toggle('on',!!sel&&!!sel.tie&&!rng);
   [[kFlat,-1],[kNat,0],[kSharp,1]].forEach(([k,a])=>{k.disabled=!!rng||(!!sel&&!!sel.rest)||!!IN().perc;const on=!IN().perc&&cA!==null&&(cA===a||cA===2*a&&a!==0);k.classList.toggle('on',on);k.classList.toggle('lock',!!arm.lock&&arm.alt===a);
     const t=k.querySelector('text');if(a)t.textContent=String.fromCodePoint(on&&cA===2*a?ACC[2*a]:ACC[a])});   // lit as 𝄪/𝄫 once doubled
-  {const D=!!IN().perc;if(D!==!!kNat._hh){kNat._hh=D;if(!kNat._n0)kNat._n0={h:kNat.innerHTML,t:kNat.dataset.tip,a:kNat.getAttribute('aria-label')};   // drum set: the ♮ key becomes the open hi-hat (o) — ♮ again the moment you're in any other staff
-     kNat.innerHTML=D?'<svg viewBox="0 0 30 40"><circle cx="15" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><text x="15" y="35" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-size="8.5" font-weight="600" fill="currentColor">open</text></svg>':kNat._n0.h;
-     if(D){kNat.dataset.tip='Open hi-hat';kNat.setAttribute('aria-label','Open hi-hat')}else{if(kNat._n0.t===undefined)delete kNat.dataset.tip;else kNat.dataset.tip=kNat._n0.t;kNat.setAttribute('aria-label',kNat._n0.a)}}
-   if(D){const hh=!rng&&!!sel&&!sel.rest&&heads(sel).some(h=>h.p===-1);kNat.disabled=!hh;kNat.classList.toggle('on',hh&&!!(sel.art&&sel.art.op));kNat.classList.remove('lock')}}   // (only on a hi-hat note; lit when it's open)
+  {const D=!!IN().perc,hh=D&&!rng&&!!sel&&!sel.rest&&heads(sel).some(h=>h.p===-1),A=hh&&sel.art||{},M=D?(A.cl?'cl':'op'):'';   // drum set: the ♮ key becomes the open hi-hat (o, then + to close it) — ♮ again the moment you're in any other staff
+   if(M!==(kNat._hh||'')){kNat._hh=M;if(!kNat._n0)kNat._n0={h:kNat.innerHTML,t:kNat.dataset.tip,a:kNat.getAttribute('aria-label')};
+     const lab=w=>`<text x="15" y="35" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-size="8.5" font-weight="600" fill="currentColor">${w}</text>`;
+     kNat.innerHTML=M==='op'?'<svg viewBox="0 0 30 40"><circle cx="15" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/>'+lab('open')+'</svg>':M==='cl'?'<svg viewBox="0 0 30 40"><path d="M8 16h14M15 9v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'+lab('close')+'</svg>':kNat._n0.h;
+     if(D){const w=M==='cl'?'Close hi-hat':'Open hi-hat';kNat.dataset.tip=w;kNat.setAttribute('aria-label',w)}else{if(kNat._n0.t===undefined)delete kNat.dataset.tip;else kNat.dataset.tip=kNat._n0.t;kNat.setAttribute('aria-label',kNat._n0.a)}}
+   if(D){kNat.disabled=!hh;kNat.classList.toggle('on',!!(A.op||A.cl));kNat.classList.remove('lock')}}   // (only on a hi-hat note; lit when it has an o or a +)
   kUp.disabled=kDown.disabled=!sel||!!sel.rest||!!rng;     // arrows move the selected note one line/space
   // in rests (next tap writes a rest, or a rest is selected) the rest key turns into a note: tap it to go back to notes
   // one key for note/rest: it shows what tapping it switches to (the blue icon shows what you're writing now)
@@ -1157,7 +1163,7 @@ async function startSing2(){stopPlay();let stream;
     an.getFloatTimeDomainData(buf);if(gate===null){const q=noise.slice().sort((a,b)=>a-b);gate=Math.max(.0004,1.5*(q[q.length>>1]||0))}if(singing)singing.gate=gate;const r=pitchOf(buf,c.sampleRate,gate);frames.push({t:now,b:(now-lat-start)/spb,m:r?r.midi:null,r:+rmsOf(buf).toFixed(5)});
     singLive.textContent=r?nameOfMidi(Math.round(r.midi)):'♪ sing';},15)};
   bMic.classList.add('rec');sched()}
-const snd=(n,h)=>IN().perc&&h.p===-1&&n.art&&n.art.op?46:midiOf(h.p,h.alt??keyAlt(h.p));   // (the drum set's open hi-hat: its own sound)
+const snd=(n,h,M)=>IN().perc&&h.p===-1&&(M&&M.has(n)?M.get(n):hhOpen(n))?46:midiOf(h.p,h.alt??keyAlt(h.p));   // (the drum set's open hi-hat: its own sound)
 const noteLab=(p,alt)=>IN().perc?drumAt(p).n:nameOfMidi(midiOf(p,alt));
 const nameOfMidi=m=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((m%12)+12)%12]+(Math.floor(m/12)-1);
 function stopSing(){const S=singing;if(!S)return;singing=null;clearInterval(S.timer);S.stream.getTracks().forEach(t=>t.stop());try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}try{S.src.disconnect()}catch(_){}try{S.sp&&S.sp.disconnect()}catch(_){}
@@ -2480,7 +2486,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797430156';
+const APPV='1797430895';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
