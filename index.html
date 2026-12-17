@@ -40,6 +40,7 @@ body.ovmode:not(.padHidden) .ov{bottom:var(--kbR,94px);-webkit-mask-image:linear
 .ud .k{width:auto;height:auto;padding:0;border-radius:0;align-self:stretch;background:#e3e3e8;display:flex;align-items:center;justify-content:center}.ud .k:active:not(:disabled){transform:none;background:#c7c7cc}
 #kLeft,#kRight{align-self:center;height:34px}.ud .k{background:#d8d8de;color:#3a3a3c}#kUp,#kDown{background:#c8ccd6}.ud #kUp:active:not(:disabled),.ud #kDown:active:not(:disabled){background:#b3b8c4}   /* ▲ ▼ a shade darker than ◀ ▶ */.ud .k:disabled{color:#a5a5ab}#kLeft{border-radius:10px 0 0 10px}#kRight{border-radius:0 10px 10px 0}#kUp{border-radius:10px 10px 0 0;box-shadow:inset 0 -1px 0 rgba(0,0,0,.07)}#kDown{border-radius:0 0 10px 10px}
 .kbbtn{position:absolute;left:0;bottom:calc(100% + var(--pillB,8px));z-index:5;height:26px;padding:0 10px 0 8px;border:0;border-radius:13px;background:#e3e3e8;color:#3a3a3c;font:600 12.5px -apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:5px;touch-action:manipulation;-webkit-user-select:none;user-select:none}.kbbtn svg{width:20px;height:14px}.kbbtn:disabled{opacity:.35}   /* note keys: letters / piano / guitar neck */
+body.kboff .tw{display:none}   /* the note keys swiped away */
 .tw .pk{display:none;grid-column:1/-1;position:relative;height:44px}body.kbpno .tw .twk{display:none}body.kbpno .tw .pk{display:block}   /* one octave of piano in the letter keys' place (a little taller) */
 .pk button{position:absolute;top:0;padding:0;border:0;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .pk .w{bottom:0;background:#fff;border-radius:0 0 7px 7px;box-shadow:inset 0 0 0 1px #c7c7cc;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font:600 10px -apple-system,system-ui,sans-serif;color:#8e8e93}
@@ -1820,7 +1821,7 @@ function twType(L,o){bars[cur]={notes,tups};const h0=hist.length;let T,ref=null;
   tapOn({T,len:BL()-T,rest:true,tup:at&&at.tup},p,false,p);if(own){arm.alt=k0.lock?k0.alt:null;arm.lock=k0.lock}twLast=sel;if(L!=='r'){arm.rest=false;keys()}
   if(hist.length>h0+1)hist.length=h0+1}
 // ===== note keys: the letters C–B, one octave of piano, or a guitar neck (in the keypad's place). The button on the left switches; the choice is remembered
-let KBM='abc';try{KBM=localStorage.getItem('kbMode')||'abc'}catch(_){}if(!['abc','pno','gtr'].includes(KBM))KBM='abc';
+let KBM='abc',KBOFF=false;try{KBM=localStorage.getItem('kbMode')||'abc';KBOFF=localStorage.getItem('kbOff')==='1'}catch(_){}if(!['abc','pno','gtr'].includes(KBM))KBM='abc';
 const kbMode=()=>IN().perc?'abc':KBM;   // (a drum set keeps its letter keys: they're its drums)
 const TUNE={guitar:[64,59,55,50,45,40],eguitar:[64,59,55,50,45,40],eguitar7:[64,59,55,50,45,40,35],ebass:[43,38,33,28],ebass5:[43,38,33,28,23]};   // high string first, like tab
 const neckTune=()=>{const t=STV()[stf]||STV()[0];return TUNE[t.pt.inst]||TUNE.guitar};   // a guitar or bass: its own strings; anything else: a standard guitar
@@ -1835,13 +1836,13 @@ const KBN={abc:'Letters',pno:'Piano',gtr:'Guitar'};
 function padTitle(){return document.getElementById('pad').classList.contains('p2')?'Articulations & more':'Note input'}
 // from the keypad up: the keys (letters, piano or neck) with ◀▲▼▶ · ABC and Shift · the blue circle with undo/redo. y: px below the keypad line's top (up is negative)
 const neckH=()=>neckTune().length*13+12;   // the guitar neck's height: its strings, and the fret numbers over them
-function kbLayout(m){const B=document.body,kw=Math.min(34,(innerWidth-166)/7),H=m==='pno'?44:m==='gtr'?neckH():kw,udT=14-kw/2;
+function kbLayout(m){const B=document.body,kw=Math.min(34,(innerWidth-166)/7),H=KBOFF?0:m==='pno'?44:m==='gtr'?neckH():kw,udT=14-kw/2;
   const shB=udT-6,pillB=(42-H<udT-4?42-H:udT)-6,cB=pillB-26-6,urB=shB-26-10,R=Math.ceil(-Math.min(cB-46,urB-38))+4,set=(k,v)=>{if(B.style.getPropertyValue(k)!==v)B.style.setProperty(k,v)};   // left: keys, switch, circle · right: arrows, Shift, undo/redo
   set('--pillB',(-pillB)+'px');set('--shB',(-shB)+'px');set('--urB',(-urB)+'px');set('--kbR',R+'px');if(KBL.cB!==cB){KBL.cB=cB;if(window.__qplace)requestAnimationFrame(()=>window.__qplace())}}
-function kbSync(){const bt=document.getElementById('bKb');if(!bt)return;const m=kbMode(),B=document.body,D=!!IN().perc;kbLayout(m);
+function kbSync(){const bt=document.getElementById('bKb');if(!bt)return;const m=kbMode(),B=document.body,D=!!IN().perc;kbLayout(m);B.classList.toggle('kboff',KBOFF);
   if(kbSync._m!==m){kbSync._m=m;B.classList.toggle('kbpno',m==='pno');B.classList.toggle('kbgtr',m==='gtr')}
   if(m==='gtr'){const h=neckH()+'px';if(B.style.getPropertyValue('--nkh')!==h)B.style.setProperty('--nkh',h)}   // (taller for more strings)
-  bt.disabled=D;const w=D?'abc':KBM;if(bt._w!==w){bt._w=w;bt.innerHTML=(w==='abc'?'':KBI[w])+`<span>${w==='abc'?'ABC':KBN[w]}</span>`;bt.setAttribute('aria-label','Note keys: '+KBN[w].toLowerCase())}
+  bt.disabled=D&&!KBOFF;const w=KBOFF?'off':D?'abc':KBM;if(bt._w!==w){bt._w=w;bt.innerHTML=w==='off'?'<span>Show keys</span>':(w==='abc'?'':KBI[w])+`<span>${w==='abc'?'ABC':KBN[w]}</span>`;bt.setAttribute('aria-label',w==='off'?'Show the note keys':'Note keys: '+KBN[w].toLowerCase())}
   if(m==='pno')pkLight();if(m==='gtr')drawNeck()}
 function selMidis(){if(!sel||sel.rest||rng||sel.p===undefined)return[];return heads(sel).map(h=>midiOf(h.p,h.alt??keyAlt(h.p)))}
 function pkBuild(){const pk=document.getElementById('pk');if(pk._b)return;pk._b=1;let h='';const w=100/7;
@@ -1852,7 +1853,8 @@ function pkLight(){pkBuild();const pk=document.getElementById('pk');let on=-1;
   if(sel&&!sel.rest&&!rng&&sel.p!==undefined){const hd=curHead();on=((SEMI[letterOf(hd.p+CLEF)]+(hd.alt??keyAlt(hd.p)))%12+12)%12}   // the selected note's key
   pk.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.pc===on))}
 document.getElementById('pk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.classList.add('hit');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('hit'),150);twType('',{pc:+b.dataset.pc})});
-document.getElementById('bKb').addEventListener('click',()=>{if(IN().perc)return;KBM={abc:'pno',pno:'gtr',gtr:'abc'}[KBM];try{localStorage.setItem('kbMode',KBM)}catch(_){}if(ovOn)keys();else render()});   // (full score: nothing to redraw — and playback keeps going)
+document.getElementById('bKb').addEventListener('click',()=>{if(KBOFF){KBOFF=false;try{localStorage.setItem('kbOff','0')}catch(_){}if(ovOn)keys();else render();return}   // (the keys were swiped away: they come back)
+  if(IN().perc)return;KBM={abc:'pno',pno:'gtr',gtr:'abc'}[KBM];try{localStorage.setItem('kbMode',KBM)}catch(_){}if(ovOn)keys();else render()});   // (full score: nothing to redraw — and playback keeps going)
 // the neck: high string on top (like tab), frets 0–12. Frets the instrument can't play are greyed; the selected note shows as a dot wherever it is on the neck
 const NECK={lw:12,c0:20,nb:12};
 function drawNeck(){const el=document.getElementById('neck');if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
@@ -1871,6 +1873,15 @@ function drawNeck(){const el=document.getElementById('neck');if(!el)return;const
 document.getElementById('neck').addEventListener('click',e=>{const el=e.currentTarget,r=el.getBoundingClientRect(),x=e.clientX-r.left,S=neckTune(),{lw,c0,nb}=NECK,y=e.clientY-r.top-nb,rh=(r.height-nb)/S.length,fw=(r.width-lw-c0)/12;
   const i=Math.max(0,Math.min(S.length-1,Math.floor(y/rh))),c=x<lw+c0?0:Math.max(1,Math.min(12,Math.ceil((x-lw-c0)/fw))),m=S[i]+c,I=IN();
   if(m<I.lo||m>I.hi)return;twType('m',{m})});
+// don't want the note keys (letters, piano or neck)? swipe them down and they're gone; "Show keys" brings them back
+{const tw=document.getElementById('tw');let s0=null;
+ tw.addEventListener('touchstart',e=>{const t=e.touches[0];s0=e.touches.length===1?{x:t.clientX,y:t.clientY}:null},{passive:true});
+ tw.addEventListener('touchmove',e=>{if(!s0)return;const t=e.touches[0],dy=t.clientY-s0.y,dx=t.clientX-s0.x;if(dy>8&&dy>Math.abs(dx)*1.3){tw.style.transition='none';tw.style.transform=`translateY(${dy*.6}px)`;tw.style.opacity=String(Math.max(.25,1-dy/160))}},{passive:true});   // it follows your finger
+ tw.addEventListener('touchend',e=>{if(!s0)return;const c=e.changedTouches[0],dy=c.clientY-s0.y,dx=c.clientX-s0.x;s0=null;
+   if(dy>40&&dy>Math.abs(dx)*1.3){tw.style.transition='transform .16s,opacity .16s';tw.style.transform='translateY(40px)';tw.style.opacity='0';
+     setTimeout(()=>{KBOFF=true;try{localStorage.setItem('kbOff','1')}catch(_){}tw.style.transition=tw.style.transform=tw.style.opacity='';if(ovOn)keys();else render();ovToast('Keys hidden — tap “Show keys” to bring them back')},160);return}
+   if(tw.style.transform){tw.style.transition='transform .18s,opacity .18s';tw.style.transform='';tw.style.opacity=''}},{passive:true});
+ tw.addEventListener('touchcancel',()=>{s0=null;tw.style.transition='transform .18s,opacity .18s';tw.style.transform='';tw.style.opacity=''},{passive:true})}
 try{new ResizeObserver(()=>{if(document.body.classList.contains('kbgtr'))drawNeck()}).observe(document.getElementById('neck'))}catch(_){}
 document.getElementById('tw').addEventListener('click',e=>{const b=e.target.closest('.twk');if(!b)return;b.classList.add('hit');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('hit'),150);twType(b.dataset.l)});
 
@@ -2594,7 +2605,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797551239';
+const APPV='1797551566';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
