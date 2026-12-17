@@ -2298,7 +2298,7 @@ function tapOn(it,p,shown,pf=p){
   const T=it.T;
   const a=arm;arm={rest:a.rest,tup:0,alt:a.lock?a.alt:null,lock:!!a.lock};const artNew=!a.rest&&a.art&&Object.keys(a.art).length?{...a.art}:null;const tp=!a.rest&&tiedFrom(cur,{T,d:0,p:NaN})===null?(prevOf(cur,{T})||[])[1]:null,tf=tp&&tp.tie&&!tp.rest?tp:null;   // the note before is tied: this one takes its pitch
   const mk=(T,d)=>a.rest?{T,d,rest:true}:tf?Object.assign(tf.alt===undefined?{T,d,p:tf.p}:{T,d,p:tf.p,alt:tf.alt},tf.ch?{ch:tf.ch.map(h=>({...h}))}:{}):(a.alt===null?{T,d,p}:{T,d,p,alt:a.alt});
-  if(it.tup){const d=it.tup.unit;notes=notes.filter(m=>m.T+m.d<=T+EPS||m.T>=T+d-EPS);sel=mk(T,d);if(!a.rest&&!tf)fitAlt(sel);if(artNew)sel.art=artNew;notes.push(sel);render();return} // tuplet rest: one tuplet note
+  if(it.tup){const d=it.tup.unit;notes=notes.filter(m=>m.T+m.d<=T+EPS||m.T>=T+d-EPS);sel=mk(T,d);if(!a.rest&&!tf)fitAlt(sel);if(artNew)sel.art=artNew;notes.push(sel);render();if(!a.rest&&!shown)playN(sel);return} // tuplet rest: one tuplet note (and you hear it, like any other note)
   const want=a.tup&&!a.rest?lastLen*NORMAL(a.tup):Math.min(lastLen,it.len); // the length shown in the blue icon (shortened only to fit a shorter rest); a tuplet set up beforehand uses the chosen length as its written value
   const d=VALS.find(v=>v<=Math.min(want,BL()-T)+EPS); // tap on a rest: a note of the last length there (overwrites what it covers), selected
   const hit=tups.filter(u=>u.T<T+d-EPS&&u.T+u.span>T+EPS);hit.forEach(u=>{notes=notes.filter(m=>!inT(m,u))});tups=tups.filter(u=>!hit.includes(u));
@@ -2592,7 +2592,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797547365';
+const APPV='1797548815';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
