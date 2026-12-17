@@ -994,7 +994,7 @@ function pasteAt(P){bars[cur]={notes,tups};let first=null;clip.segs.forEach((sg,
   const c=actx(),t0=c.currentTime+.03;first.nn.forEach(m=>{if(!m.rest&&m.T<P+2)voiceAt(midiOf(m.p,altOf(m)),t0+(m.T-P)*.25,.2,c.destination)})}   // a little taste of what landed
 editBar.addEventListener('pointerdown',e=>e.stopPropagation());
 editBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.e;
-  if(k==='shift'){editBar.classList.remove('on');if(ovOn&&ovSel){const {a,z,j}=ovSel;openShift(a.b,a.T,z.b,z.T,j)}else if(rng)openShift(cur,rng.T0,rng.x?rng.x.b:cur,rng.x?rng.x.T:rng.T1,stf,rngSt());return}
+  if(k==='shift'){editBar.classList.remove('on');if(ovOn&&ovSel){const {a,z,j}=ovSel;openShift(a.b,a.T,z.b,z.T,j,ovSt())}else if(rng)openShift(cur,rng.T0,rng.x?rng.x.b:cur,rng.x?rng.x.T:rng.T1,stf,rngSt());return}
   if(!ovOn&&csSel&&csSel.menu){const L=(sig[csSel.b]&&sig[csSel.b].cs)||[],i=L.findIndex(c=>Math.abs(c.T-csSel.T)<EPS),c=L[i];
     if(c&&(k==='copy'||k==='cut'))csClip={...c};
     if(c&&(k==='cut'||k==='clear')){L.splice(i,1);if(!L.length)delete sig[csSel.b].cs}
@@ -1757,11 +1757,13 @@ const ART=[['st','kStac'],['te','kTen'],['ac','kAcc'],['tr','kTr']];
 // slurs and hairpins: kept on the note they start from: n.sp=[{t:'sl'|'cr'|'dc', db: bars ahead, T: where they end in that bar}]
 function nextNoteAfter(b,T){const B=STV()[stf].b;for(let k=b;k<B.length&&k<b+8;k++){const ns=((k===cur?notes:B[k].notes)||[]).filter(m=>!m.rest&&(k>b||m.T>T+EPS)).sort((x,y)=>x.T-y.T);if(ns.length)return{b:k,n:ns[0]}}return null}
 // the notes inside the full-score selection, in order: [{b, n}]
-const ovNotes=()=>{const {j,a,z}=ovSel,out=[];for(let b=a.b;b<=z.b;b++){const T0=b===a.b?a.T:0,T1=b===z.b?z.T:barLen(b);(barOf(j,b).notes||[]).filter(m=>!m.rest&&m.T>=T0-EPS&&m.T<T1-EPS).sort((x,y)=>x.T-y.T).forEach(n=>out.push({b,n}))}return out};
+const ovSt=()=>!ovSel?[]:ovSel.st&&ovSel.st.length>1?ovSel.st.filter(j=>VIS().includes(j)):[ovSel.j];   // the instruments in the full-score selection (top to bottom)
+const ovNotes=(J)=>{const {a,z}=ovSel,out=[];for(const j of (J===undefined?ovSt():[J]))for(let b=a.b;b<=z.b;b++){const T0=b===a.b?a.T:0,T1=b===z.b?z.T:barLen(b);(barOf(j,b).notes||[]).filter(m=>!m.rest&&m.T>=T0-EPS&&m.T<T1-EPS).sort((x,y)=>x.T-y.T).forEach(n=>out.push({b,n,j}))}return out};
 function addSpan(t){bars[cur]={notes,tups};let a=null,zb=cur,zT=null;
-  if(ovOn&&ovSel){const ns=ovNotes();if(!ns.length)return;const f=ns[0],l=ns[ns.length-1];if(t==='sl'&&f===l)return;   // full score: from the first to the last note of the selection, across bars
-    const zEnd=l.b===ovSel.z.b?ovSel.z.T:barLen(l.b),T=t==='sl'||t==='gl'?l.n.T:Math.min(zEnd,l.n.T+l.n.d);
-    f.n.sp=f.n.sp||[];const k=f.n.sp.findIndex(x=>x.t===t);if(k>=0){f.n.sp.splice(k,1);if(!f.n.sp.length)delete f.n.sp}else f.n.sp.push({t,db:l.b-f.b,T});({notes,tups}=bars[cur]);render();openOverview();return}
+  if(ovOn&&ovSel){const G=ovSt().map(J=>{const ns=ovNotes(J);return ns.length?{f:ns[0],l:ns[ns.length-1]}:null}).filter(g=>g&&!(t==='sl'&&g.f===g.l));if(!G.length)return;   // full score: from the first to the last note of the selection, across bars (in each selected instrument)
+    const has=g=>(g.f.n.sp||[]).some(x=>x.t===t),off=G.every(has);
+    G.forEach(({f,l})=>{const zEnd=l.b===ovSel.z.b?ovSel.z.T:barLen(l.b),T=t==='sl'||t==='gl'?l.n.T:Math.min(zEnd,l.n.T+l.n.d);
+      f.n.sp=f.n.sp||[];const k=f.n.sp.findIndex(x=>x.t===t);if(off){if(k>=0)f.n.sp.splice(k,1)}else if(k<0)f.n.sp.push({t,db:l.b-f.b,T});if(!f.n.sp.length)delete f.n.sp});({notes,tups}=bars[cur]);render();openOverview();return}
   if(rng){const ns=notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS).sort((x,y)=>x.T-y.T);if(!ns.length)return;a=ns[0];const l=ns[ns.length-1];zT=t==='sl'?l.T:Math.min(rng.T1,l.T+l.d);if(t==='sl'&&l===a)return}
   else if(sel&&!sel.rest){a=sel;const nx=nextNoteAfter(cur,sel.T);if(t==='sl'||t==='gl'){if(!nx)return;zb=nx.b;zT=nx.n.T}else{if(nx&&nx.b===cur)zT=nx.n.T;else zT=sel.T+sel.d}}
   else return;
@@ -1900,7 +1902,7 @@ function openShift(b0,T0,b1,T1,j,st){if(j!==undefined&&j!==stf)setStaff(j);
     const d=(a==='e'?-1:1)*u*n;if(st&&st.length>1?eachStaff(st,()=>shiftMusic(b0,T0,b1,T1,d)):shiftMusic(b0,T0,b1,T1,d)){box.remove();const nm=U.find(x=>x[1]===u)[0].toLowerCase();ovToast('Moved '+(a==='e'?'earlier':'later')+' by '+n+' '+nm+(n>1?(nm==='16th'||nm==='8th'?'s':'s'):''))}})}
 // run a Shift in each of several instruments as one undo step (undo brings the selection back)
 function eachStaff(st,f){const j0=stf,s0=selState(),h0=hist.length;let ok=true;for(const j of st){setStaff(j);if(!f(j)){ok=false;break}}if(stf!==j0)setStaff(j0);render();if(hist.length>h0+1)hist.length=h0+1;if(hist.length>h0){hist[h0].s=s0;snap.sh=true;snap.s=selState()}return ok}
-function shiftSt(dir){const st=rngSt(),c0=cur,{T0}=rng,b1=rng.x?rng.x.b:cur,T1=rng.x?rng.x.T:rng.T1,step=shiftStep;bars[cur]={notes,tups};
+function shiftSt(dir,ov){const st=ov?ovSt():rngSt(),c0=ov?ovSel.a.b:cur,T0=ov?ovSel.a.T:rng.T0,b1=ov?ovSel.z.b:rng.x?rng.x.b:cur,T1=ov?ovSel.z.T:rng.x?rng.x.T:rng.T1,step=shiftStep;bars[cur]={notes,tups};
   const offs=()=>{const o=[0];for(let b=0;b<bars.length;b++)o.push(o[b]+barLen(b));return o},off=offs(),S=off[c0]+T0,E=off[b1]+T1;
   const all=[];st.forEach(j=>STV()[j].b.forEach((br,b)=>br.notes.forEach(n=>{if(!n.rest)all.push({A:off[b]+n.T,d:n.d})})));
   let lo,hi;if(dir>0){lo=S;hi=E+step;all.forEach(x=>{if(x.A>=E-EPS&&x.A<E+step-EPS)hi=Math.max(hi,x.A+x.d)})}   // the same rule as one instrument, over all of them
@@ -1910,6 +1912,7 @@ function shiftSt(dir){const st=rngSt(),c0=cur,{T0}=rng,b1=rng.x?rng.x.b:cur,T1=r
   eachStaff(st,()=>swapShift(c0,T0,b1,T1,dir,step,null,{lo,hi}));
   const o2=offs(),S2=S+dS,E2=E+dS,bAt=A=>{let b=0;while(b<bars.length-1&&A>=o2[b+1]-EPS)b++;return b},nb=bAt(S2),eb=bAt(Math.max(S2,E2-1e-6));   // still selected where it went
   bars[cur]={notes,tups};cur=nb;({notes,tups}=bars[cur]);sel=null;rng=null;
+  if(ov){ovSel={j:st[0],st,a:{b:nb,T:S2-o2[nb]},z:{b:eb,T:E2-o2[eb]}};const h0=hist.length;render();if(hist.length>h0)hist.length=h0;snap.s=selState();if(ovOn)requestAnimationFrame(()=>{try{drawOvSel();placeOvEdit()}catch(_){}});return}   // (full score: still selected where it went)
   rng={T0:S2-o2[nb],T1:eb===nb?E2-o2[nb]:barLen(nb),st};if(eb!==nb)rng.x={b:eb,T:E2-o2[eb]};
   const h0=hist.length;render();if(hist.length>h0)hist.length=h0;snap.s=selState()}
 function selStep(dir){bars[cur]={notes,tups};
@@ -1936,6 +1939,7 @@ function selStep(dir){bars[cur]={notes,tups};
  bt.addEventListener('click',e=>{if(held){held=false;return}shiftOn=!shiftOn;lab();ovToast(shiftOn?'Shift on: ◀ ▶ move the selection by '+(shiftStep<1?'an ':'a ')+SN[shiftStep]+' (nothing selected: the whole piece)':'Shift off')});
 
  const go=dir=>{const d=dir*shiftStep;
+   if(ovOn&&ovSel&&ovSt().length>1){shiftSt(dir,true);return}   // several instruments in the full score
    if(ovOn&&ovSel){const {a,z,j}=ovSel;if(j!==stf)setStaff(j);swapShift(a.b,a.T,z.b,z.T,dir,shiftStep,'ov');return}
    if(rngSt()){shiftSt(dir);return}
    if(rng){swapShift(cur,rng.T0,rng.x?rng.x.b:cur,rng.x?rng.x.T:rng.T1,dir,shiftStep,'rng');return}
@@ -2401,8 +2405,8 @@ const ovStaff=(i,q)=>{const V=VIS(),y=q.y-ovGeo[i].sy;let k=0,bd=1e9;V.forEach((
 function ovItem(i,j,qx){const L0=ovGeo[i].x-L,its=(OVIT[i]&&OVIT[i][j])||[];let best=its[0];for(const it of its){if(qx>=L0+it.x0-2)best=it}return best||{T:0,E:barLen(i)}}
 function ovX(b,j,T){const g=ovGeo[b];if(T>=barLen(b)-EPS)return g.x+g.w;const its=(OVIT[b]&&OVIT[b][j])||[],it=its.find(x=>x.T>=T-EPS);return it?g.x+it.x0-L-2:g.x+g.w}
 function drawOvSel(){const svg=document.getElementById('ovsvg');if(!svg)return;keys();const old=document.getElementById('ovsel');if(old)old.remove();if(!ovSel)return;
-  const {j,a,z}=ovSel;let o='';for(let b=a.b;b<=z.b;b++){const T0=b===a.b?a.T:0,T1=b===z.b?z.T:barLen(b),x0=ovX(b,j,T0),x1=ovX(b,j,T1),g=ovGeo[b];
-    o+=`<rect x="${x0}" y="${g.sy+staffY(j)-TT-16}" width="${Math.max(4,x1-x0)}" height="${4*SP+32}" rx="4" fill="${shiftOn?'#ffe14d':'#2b6cd6'}" opacity="${shiftOn?.75:.2}"${shiftOn?' style="mix-blend-mode:multiply"':''}/>`}
+  const {a,z}=ovSel,S=ovSt();let o='';for(let b=a.b;b<=z.b;b++){const T0=b===a.b?a.T:0,T1=b===z.b?z.T:barLen(b),x0=Math.min(...S.map(J=>ovX(b,J,T0))),x1=Math.max(...S.map(J=>ovX(b,J,T1))),g=ovGeo[b],yt=g.sy+staffY(S[0])-TT-16,yb=g.sy+staffY(S[S.length-1])-TT+4*SP+16;
+    o+=`<rect x="${x0}" y="${yt}" width="${Math.max(4,x1-x0)}" height="${yb-yt}" rx="4" fill="${shiftOn?'#ffe14d':'#2b6cd6'}" opacity="${shiftOn?.75:.2}"${shiftOn?' style="mix-blend-mode:multiply"':''}/>`}
   const gg=document.createElementNS('http://www.w3.org/2000/svg','g');gg.id='ovsel';gg.setAttribute('pointer-events','none');gg.innerHTML=o;svg.insertBefore(gg,svg.querySelector('rect[data-b]'))}
 function placeOvEdit(){if(!ovOn||!ovSel){editBar.classList.remove('on');return}const r=document.getElementById('ovsel');if(!r||!r.firstChild){editBar.classList.remove('on');return}
   ['cut','copy','clear','rmbar','shift'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='');if(bars.length<2)editBar.querySelector('[data-e="rmbar"]').style.display='none';editBar.querySelector('[data-e="rmbar"]').textContent=ovSel.z.b>ovSel.a.b?'Remove bars':'Remove bar';editBar.querySelector('[data-e="paste"]').style.display=clip?'':'none';
@@ -2425,15 +2429,15 @@ function placeOvMv(){const c=editBar.classList.contains('on')?mvCan():null,r=doc
 document.getElementById('ov').addEventListener('scroll',placeOvMv,{passive:true});new MutationObserver(placeOvMv).observe(editBar,{attributes:true,attributeFilter:['class','style']});
 const ovToastEl=document.createElement('div');ovToastEl.className='ovtoast';document.body.appendChild(ovToastEl);let ovToastT=0;
 function ovToast(t){ovToastEl.textContent=t;ovToastEl.classList.add('on');clearTimeout(ovToastT);ovToastT=setTimeout(()=>ovToastEl.classList.remove('on'),2600)}
-function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel;bars[cur]={notes,tups};
+function ovEdit(k){if(!ovSel)return;const {j,a,z}=ovSel,S=ovSt();bars[cur]={notes,tups};
   if(k==='rmbar'){removeBars(a.b,z.b);ovPaste=false;render();openOverview();return}
   const segs=[];for(let b=a.b;b<=z.b;b++)segs.push([b,b===a.b?a.T:0,b===z.b?z.T:barLen(b)]);
-  if(k==='copy'||k==='cut')clip={segs:segs.map(([b,T0,T1])=>grab(j,b,T0,T1))};
-  if(k==='cut'||k==='clear'){segs.forEach(([b,T0,T1])=>{clearIn(barOf(j,b),T0,T1);if(j===VIS()[0])csClear(b,T0,T1)});ovSel=null}
+  if(k==='copy'||k==='cut'){clip={segs:segs.map(([b,T0,T1])=>grab(S[0],b,T0,T1))};if(S.length>1)clip.more=S.slice(1).map(J=>segs.map(([b,T0,T1])=>grab(J,b,T0,T1)))}   // several instruments: the top one, and the ones under it
+  if(k==='cut'||k==='clear'){S.forEach(J=>segs.forEach(([b,T0,T1])=>{clearIn(barOf(J,b),T0,T1);if(J===VIS()[0])csClear(b,T0,T1)}));ovSel=null}
   if(k==='clear'){for(let b=a.b;b<=z.b;b++)if((b>a.b||a.T<EPS)&&(b<z.b||z.T>barLen(b)-EPS)){delete blines[b];if(sig[b])delete sig[b].v}   // whole bars deleted: their barlines and 1st/2nd endings go too
     if(a.b===0&&a.T<EPS)delete blines[-1];
     ({notes,tups}=bars[cur]);ovPaste=false;openOverview();return}
-  if(k==='paste'&&clip){let e=null;clip.segs.forEach((sg,n)=>{const r=put(sg,j,a.b+n,n?0:a.T);e={b:a.b+n,T:r.Z}});(clip.more||[]).forEach((segs,m)=>{const J=VIS()[VIS().indexOf(j)+m+1];if(J!==undefined)segs.forEach((sg,n)=>put(sg,J,a.b+n,n?0:a.T))});ovSel={j,a,z:e}}
+  if(k==='paste'&&clip){let e=null;clip.segs.forEach((sg,n)=>{const r=put(sg,j,a.b+n,n?0:a.T);e={b:a.b+n,T:r.Z}});const st=[j];(clip.more||[]).forEach((segs,m)=>{const J=VIS()[VIS().indexOf(j)+m+1];if(J!==undefined){st.push(J);segs.forEach((sg,n)=>put(sg,J,a.b+n,n?0:a.T))}});ovSel={j,a,z:e};if(st.length>1)ovSel.st=st}
   ({notes,tups}=bars[cur]);if(k==='copy'||k==='cut'){ovPaste=true;ovToast('Tap where it should go, then Paste')}else ovPaste=false;if(k==='copy'){ovSel=null;drawOvSel();editBar.classList.remove('on');return}
   openOverview()}
 // while dragging something in the full score, the page doesn't scroll under your finger; hold near the top or bottom to scroll to other lines
@@ -2490,15 +2494,13 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  ov.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x0,dy=e.clientY-d.y0;
    if(d.lvl<0)return;
    if(!d.lvl){if(Math.hypot(dx,dy)>8){clearTimeout(d.t);d=null;ovDrag.noTap=performance.now()+600}return}   // the finger moved: that wasn't a tap, so no note is written
-   if(!d.mode&&Math.hypot(dx,dy)>10){clearTimeout(d.t);d.mode=Math.abs(dy)>Math.abs(dx)*1.3?'move':'ext';
-     if(d.mode==='move'){ovSel=null;drawOvSel();const g=ov.querySelector(`[data-g="${d.i}"]`);if(g){g.style.opacity='.75';g.style.filter='drop-shadow(0 4px 8px rgba(0,0,0,.25))'}}}
-   if(d.mode==='move'){const g=ov.querySelector(`[data-g="${d.i}"]`),svg=document.getElementById('ovsvg'),k=svg.viewBox.baseVal.width/svg.getBoundingClientRect().width;if(g)g.setAttribute('transform',`translate(${dx*k},${dy*k})`);return}
-   if(d.mode==='ext'){const q=ovPt(e);let bi=0,bd=1e9;ovGeo.forEach((g,b)=>{const ddy=Math.abs(q.y-(g.sy+staffY(d.j)-TT+2*SP)),ddx=q.x<g.x?g.x-q.x:q.x>g.x+g.w?q.x-g.x-g.w:0,dd=ddy*3+ddx;if(dd<bd){bd=dd;bi=b}});
+   if(!d.mode&&Math.hypot(dx,dy)>10){clearTimeout(d.t);d.mode='ext'}   // left/right: more music; up/down: more instruments (like a rectangle)
+   if(d.mode==='ext'){const q=ovPt(e),V=VIS(),y0=g=>g.sy+staffY(V[0])-TT-20,y1=g=>g.sy+staffY(V[V.length-1])-TT+4*SP+20;
+     let bi=0,bd=1e9;ovGeo.forEach((g,b)=>{if(!g)return;const ddy=q.y<y0(g)?y0(g)-q.y:q.y>y1(g)?q.y-y1(g):0,ddx=q.x<g.x?g.x-q.x:q.x>g.x+g.w?q.x-g.x-g.w:0,dd=ddy*3+ddx;if(dd<bd){bd=dd;bi=b}});   // the line (and bar) under your finger
      const it=ovItem(bi,d.j,q.x),A=d.anchor,before=bi<A.b||(bi===A.b&&it.T<A.T);   // stretch from where you started to where your finger is
-     ovSel=before?{j:d.j,a:{b:bi,T:it.T},z:d.anchorZ}:{j:d.j,a:A,z:(bi>d.anchorZ.b||(bi===d.anchorZ.b&&it.E>d.anchorZ.T))?{b:bi,T:it.E}:d.anchorZ};drawOvSel()}});
+     const J=ovStaff(bi,q),r0=V.indexOf(d.j),r1=V.indexOf(J),st=V.slice(Math.min(r0,r1),Math.max(r0,r1)+1);   // and from the instrument you started on to the one under your finger
+     ovSel=before?{j:st[0],a:{b:bi,T:it.T},z:d.anchorZ}:{j:st[0],a:A,z:(bi>d.anchorZ.b||(bi===d.anchorZ.b&&it.E>d.anchorZ.T))?{b:bi,T:it.E}:d.anchorZ};if(st.length>1)ovSel.st=st;drawOvSel()}});
  const end=e=>{if(!d)return;clearTimeout(d.t);const dd=d;d=null;if(!dd.lvl)return;ovDrag.used=true;if(dd.lvl<0)return;
-   if(dd.mode==='move'){const svg=document.getElementById('ovsvg'),k=svg.viewBox.baseVal.width/svg.getBoundingClientRect().width,dy=(e.clientY-dd.y0)*k;
-     if(Math.abs(dy)>50){moveBar(dd.i,dy<0?-1:1);render()}else openOverview();return}
    placeOvEdit()};
  ov.addEventListener('pointerup',end);ov.addEventListener('pointercancel',end);}
 {const area=document.getElementById('scoreArea');let d0=0,ratio=1;
@@ -2523,7 +2525,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797456179';
+const APPV='1797467620';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
