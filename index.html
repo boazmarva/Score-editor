@@ -938,6 +938,7 @@ const restIcon0=v=>(v>=2?`<line x1="6" x2="24" y1="18" y2="18" stroke="currentCo
 const icon=v=>dotted(v)?icon0(v/1.5).replace('x="15"','x="13"')+DOT:icon0(v);
 const REST_KEY=document.getElementById('kRest').firstElementChild.innerHTML;
 const RESTS2_KEY=`<text x="9" y="21" text-anchor="middle" font-family="Bravura" font-size="30" fill="currentColor">\u{E4E5}</text><text x="22" y="21" text-anchor="middle" font-family="Bravura" font-size="30" fill="currentColor">\u{E4E6}</text>`,   // the key that switches to writing rests: ♩-rest and ♪-rest
+ DEL_KEY=`<path d="M8.5 13.5h13M12.5 13.5v-2.6h5v2.6M10.3 13.5l1.3 15.2h6.8l1.3-15.2M13.6 17.5v7.6M16.4 17.5v7.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`,   // a note is selected: the key deletes it (a bin)
  NOTES2_KEY=`<text x="6" y="31" text-anchor="middle" font-family="Bravura" font-size="26" fill="currentColor">\u{E1D5}</text><text x="20" y="31" text-anchor="middle" font-family="Bravura" font-size="26" fill="currentColor">\u{E1D7}</text>`;   // ...and back to notes: ♩ and ♪
 const icon0=v=>`<text x="15" y="31" text-anchor="middle" font-family="Bravura" font-size="34" fill="currentColor">${String.fromCodePoint(NOTE_GL[v]||NOTE_GL[1])}</text>`;
 // ===== cut / copy / paste =====
@@ -1053,7 +1054,8 @@ function keys(){kbSync();
   // in rests (next tap writes a rest, or a rest is selected) the rest key turns into a note: tap it to go back to notes
   // one key for note/rest: it shows what tapping it switches to (the blue icon shows what you're writing now)
   {const toNote=!rng&&(sel?!!sel.rest:armed&&arm.rest),showNote=rng?false:(sel?!!sel.rest:armed&&arm.rest);
-   kRest.firstChild.innerHTML=showNote?NOTES2_KEY:RESTS2_KEY;{let l=kRest.querySelector('b');if(!l){l=document.createElement('b');kRest.appendChild(l)}const chd=!rng&&sel&&!sel.rest&&sel.ch&&sel.ch.length;l.textContent=chd?'Remove notes':showNote?'Write notes':'Write rests'}kRest.setAttribute('aria-label',(!rng&&sel&&!sel.rest&&sel.ch&&sel.ch.length)?'Remove notes':showNote?'Notes':'Rests')}   // a chord selected: this key removes its notes
+   const del=!rng&&!(ovOn&&ovSel)&&!!sel&&!sel.rest&&!(sel.ch&&sel.ch.length);   // one note selected: the key deletes it
+   kRest.firstChild.innerHTML=del?DEL_KEY:showNote?NOTES2_KEY:RESTS2_KEY;{let l=kRest.querySelector('b');if(!l){l=document.createElement('b');kRest.appendChild(l)}const chd=!rng&&sel&&!sel.rest&&sel.ch&&sel.ch.length;l.textContent=chd?'Remove notes':del?'Delete':showNote?'Write notes':'Write rests'}kRest.setAttribute('aria-label',(!rng&&sel&&!sel.rest&&sel.ch&&sel.ch.length)?'Remove notes':del?'Delete':showNote?'Notes':'Rests')}   // a chord selected: this key removes its notes
   kRest.classList.remove('on');kResp.disabled=!sel||!!sel.rest||!!rng;
   {const sp=sel&&!sel.rest?sel.sp||[]:[];const rns=rng?notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS):[];[['sl','kSlur'],['cr','kCresc'],['dc','kDim']].forEach(([t,id])=>{const k=document.getElementById(id);k.disabled=!rng&&!(sel&&!sel.rest)&&!(ovOn&&ovSel);k.classList.toggle('on',sp.some(x=>x.t===t))});document.getElementById('kGl').disabled=!(sel&&!sel.rest);document.getElementById('kGl').classList.toggle('on',sp.some(x=>x.t==='gl'));
    ['kV1','kV2'].forEach((id,ix)=>document.getElementById(id).classList.toggle('on',!!(sig[cur]&&sig[cur].v===ix+1)));
@@ -1621,7 +1623,7 @@ document.getElementById('bLib').addEventListener('click',()=>libOpen());
   K('Tie','Note input','tie tied hold over',['kTie'],P1),
   K('Tuplets','Note input · hold for more','triplet tuplet duplet quintuplet sextuplet 3 5 6',['kTrip'],P1),
   K('Respell','Note input','respell enharmonic f# gb spelling',['kResp'],P1),
-  K('Write rests / notes','Note input','rest rests silence pause write notes remove notes',['kRest'],P1),
+  K('Write rests / notes','Note input','rest rests silence pause write notes remove notes delete erase',['kRest'],P1),
   K('Flat','Note input','flat accidental b ♭',['kFlat'],P1),K('Natural','Note input','natural accidental ♮',['kNat'],P1),K('Sharp','Note input','sharp accidental # ♯',['kSharp'],P1),
   K('Staccato','Articulations & more','staccato short dot articulation',['kStac'],P2),K('Tenuto','Articulations & more','tenuto line full length articulation',['kTen'],P2),
   K('Accent','Articulations & more','accent marcato > loud articulation',['kAcc'],P2),K('Trill','Articulations & more','trill tr ornament shake',['kTr'],P2),
@@ -2160,7 +2162,7 @@ kRest.addEventListener('click',()=>{
   armed=true;
   if(sel&&!sel.rest&&sel.ch&&sel.ch.length){const h=selHd.n===sel?selHd.h:0;   // in a chord: remove just the selected note
     if(h>0)sel.ch.splice(h-1,1);else{const f=sel.ch.shift();sel.p=f.p;if(f.alt===undefined)delete sel.alt;else sel.alt=f.alt}if(!sel.ch.length)delete sel.ch;selHd={n:sel,h:0};render();return}
-  if(sel){if(sel.rest){sel.rest=false;sel.p=lastP;arm.rest=false}else{sel.rest=true;delete sel.p;delete sel.ch;arm.rest=true}render();playN(sel);return} // flip the selected one
+  if(sel){if(sel.rest){sel.rest=false;sel.p=lastP;arm.rest=false}else{sel.rest=true;delete sel.p;delete sel.ch;if(twLast===sel)twLast=null}render();playN(sel);return} // flip the selected one (Delete: the note becomes a rest, still selected — and taps keep writing what they wrote)
   arm.rest=!(kRest.getAttribute('aria-label')==='Notes');keys()});   // switch what taps write // ...and whatever you choose also becomes what the next tap writes // note becomes a rest, still selected so its length can be changed
 // placing a note: while your finger is down, a see-through note shows where it will land, with its name above the staff.
 // Slide up or down to adjust it, then lift to place it. (Hold still instead and you get the blue selection, as before.)
@@ -2592,7 +2594,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797550276';
+const APPV='1797551239';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
