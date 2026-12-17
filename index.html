@@ -420,7 +420,7 @@ function groupMarks(x,ys){let o='';const v=VIS(),S=STV().filter((_,j)=>v.include
   for(let j=0;j<S.length;){const g=INSTR[S[j].pt.inst].g;if(g==='Woodwinds'||g==='Brass'||g==='Percussion'||g==='Voices'||g==='Strings'){let e=j;while(e+1<S.length&&INSTR[S[e+1].pt.inst].g===g)e++;const a=ys(j)-3,b=ys(e)+4*SP+3;
       o+=`<rect x="${x-8}" y="${a}" width="3.4" height="${b-a}" fill="#000"/><path d="M${x-8} ${a+.5}h3.4c3 0 6-1.5 8.5-5.5c-.6 3.8-3.8 6.8-8.5 7z" fill="#000"/><path d="M${x-8} ${b-.5}h3.4c3 0 6 1.5 8.5 5.5c-.6-3.8-3.8-6.8-8.5-7z" fill="#000"/>`;j=e+1}else j++}
   return o}
-let lastP=4,notes=[],tups=[],sel=null,items=[],lastLen=1,rng=null,tupHit=[],arm={rest:false,tup:0,alt:null},armed=false; // armed: something has been chosen on the keypad, so taps on the bar write it
+let lastP=4,notes=[],tups=[],sel=null,items=[],lastLen=1,rng=null,tupHit=[],arm={rest:false,tup:0,alt:null},armed=true; // armed: something has been chosen on the keypad, so taps on the bar write it (a new score starts ready to write quarter notes: the first tap on the staff writes one)
  // arm: with nothing selected, keys set up what the next tap writes // rng: a blue range selection {T0,T1}, made by press-hold-drag
  // tups: tuplet groups {T,span,n,unit=span/n,wf}; n notes in the time of 2 (triplet) or 4 (5–7); written length = real × wf
 const tupOf=n=>tups.find(t=>n.T>=t.T-EPS&&n.T<t.T+t.span-EPS);
@@ -1417,7 +1417,7 @@ function libAsk(txt,then){   // the open score has changes that aren't saved: as
   if(!dirty()){then();return}const box=document.createElement('div');box.className='lask';box.innerHTML=`<div><p>${txt}</p><button data-a="s" class="go">Save</button><button data-a="d">Don't save</button><button data-a="c">Cancel</button></div>`;document.body.appendChild(box);
   box.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;box.remove();if(a.dataset.a==='s'){saveAs(then)}else if(a.dataset.a==='d')then()})}
 document.getElementById('bNew').addEventListener('click',()=>{stopPlay();libAsk('Save changes to “'+docName()+'” first?',()=>{libLoad(INITM,null);twLast=null;ovToast('New score')})});   // a fresh, empty score
-function libLoad(m,id){if(ovOn)closeOverview();applySnap({m,cur:0});curDoc=id;savedM=id?m:null;render()}
+function libLoad(m,id){if(ovOn)closeOverview();applySnap({m,cur:0});curDoc=id;savedM=id?m:null;if(!id&&m===INITM){armed=true;lastLen=1;arm={rest:false,tup:0,alt:null};prevArm=null}render()}   // (a new score: ready to write quarter notes)
 libEl.addEventListener('click',e=>{const t=e.target.closest('button,[data-lid]');if(!t)return;const d=t.dataset;
   if(d.lx){libEl.classList.remove('on');return}
   if(d.lsave){saveAs(()=>libOpen());return}
@@ -2592,7 +2592,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797548815';
+const APPV='1797550276';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
