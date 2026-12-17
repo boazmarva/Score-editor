@@ -594,10 +594,10 @@ const selState=()=>({b:cur,j:stf,i:sel?notes.indexOf(sel):-1,h:selHd&&selHd.n===
 function putSel(s){if(!s)return;if(s.j===stf&&s.b!==cur&&bars[s.b]){bars[cur]={notes,tups};cur=s.b;({notes,tups}=bars[cur])}
   if(s.j===stf&&s.b===cur){if(s.i>=0&&notes[s.i]){sel=notes[s.i];selHd={n:sel,h:s.h||0}}if(s.r){rng={T0:s.r.T0,T1:s.r.T1};if(s.r.st)rng.st=s.r.st.slice();if(s.r.x)rng.x={...s.r.x}}}if(s.ov&&ovOn)ovSel=JSON.parse(JSON.stringify(s.ov))}
 function markShift(sn0,s0){if(snap===sn0)return;sn0.s=s0;snap.sh=true;snap.s=selState()}   // a Shift move: undo/redo put the selection back where it was
-function track(){const m=model();if(!snap){snap={m,cur};return}if(m!==snap.m){hist.push(snap);if(hist.length>300)hist.shift();fut=[];snap={m,cur}}else snap.cur=cur}
+function track(){const m=model();if(!snap){snap={m,cur,s0:selState()};return}if(m!==snap.m){hist.push(snap);if(hist.length>300)hist.shift();fut=[];snap={m,cur,s0:selState()}}else{snap.cur=cur;snap.s0=selState()}}   // s0: where the selection last was while the music looked like this (undo brings it back)
 function applySnap(e){const o=JSON.parse(e.m);parts=o.parts;CONCERT=!!o.concert;stf=Math.min(o.act||0,NST()-1);bars=STV()[stf].b;loadBank();sig=o.sig||{};blines=o.blines||{};title=o.title||'';breaks=o.breaks||null;pickup=o.pickup||0;TEMPO=o.tempo||100;SWING=!!o.swing;cur=Math.min(e.cur,bars.length-1);({notes,tups}=bars[cur]);sel=null;rng=null;snap=e}
-function undo(){if(!hist.length)return;if(lastTap&&performance.now()-lastTap.t<8000&&lastTap.fix===undefined)lastTap.undone=true;const was=snap;fut.push({m:snap.m,cur,s:selState(),sh:was.sh});applySnap(hist.pop());if(was.sh)putSel(snap.s);render();if(ovOn)openOverview()}
-function redo(){if(!fut.length)return;hist.push({m:snap.m,cur,s:selState(),sh:snap.sh});const e=fut.pop();applySnap(e);if(e.sh)putSel(e.s);render();if(ovOn)openOverview()}
+function undo(){if(!hist.length)return;if(lastTap&&performance.now()-lastTap.t<8000&&lastTap.fix===undefined)lastTap.undone=true;const was=snap;fut.push({m:snap.m,cur,s:selState(),sh:was.sh});applySnap(hist.pop());putSel(was.sh?snap.s:snap.s0);render();if(ovOn)openOverview()}   // the selection goes back to where it last was
+function redo(){if(!fut.length)return;const s=selState();hist.push({m:snap.m,cur,s,s0:s,sh:snap.sh});const e=fut.pop();applySnap(e);putSel(e.s);render();if(ovOn)openOverview()}   // (and redo puts it where it was when you undid)
 // ===== sound: sampled grand piano (Salamander, one sample every minor third, repitched in between) =====
 let ac=null;const SAMPLES={};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}     // iPhone: play even with the silent switch on
@@ -2589,7 +2589,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797543034';
+const APPV='1797543565';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
