@@ -24,8 +24,7 @@ body.tabs .itabs{display:flex}body.tabs .ov{top:136px}body.ovmode .ov{bottom:94p
 .ov{transition:top .2s ease,bottom .2s ease}body.padHidden .ov{top:58px;bottom:0}body.padHidden .itabs{top:56px}body.padHidden.tabs .ov{top:96px}   /* keypad swiped away: the score fills the page */
 body.tabs.tabone #sc{max-height:calc(100% - 140px);margin-bottom:0}body.padHidden.tabs.tabone #sc{max-height:calc(100% - 96px)}   /* one instrument's tab: its staff at full size */
 body.padHidden.tabs #sc{margin-top:96px;margin-bottom:0;max-height:calc(100% - 96px)}body.padHidden.grand #sc{margin-bottom:0;max-height:calc(100% - 62px)}
-body.kbgtr.ovmode:not(.padHidden) .ov{bottom:calc(40px + (56px - var(--kw))/2 + var(--nkh,102px))}   /* the full score stops above the guitar neck too */
-body.kbgtr.tabs:not(.tabone):not(.padHidden) #sc{margin-bottom:calc(40px + (56px - var(--kw))/2 + var(--nkh,102px));max-height:calc(100% - 180px - (56px - var(--kw))/2 - var(--nkh,102px))}body.kbgtr.grand:not(.padHidden) #sc{margin-bottom:calc(40px + (56px - var(--kw))/2 + var(--nkh,102px));max-height:calc(100% - 102px - (56px - var(--kw))/2 - var(--nkh,102px))}   /* several staves: they stay clear of the guitar neck */
+body.ovmode:not(.padHidden) .ov{bottom:var(--kbR,94px)}body.tabs:not(.tabone):not(.padHidden) #sc{margin-bottom:var(--kbR,94px);max-height:calc(100% - 140px - var(--kbR,94px))}body.grand:not(.padHidden) #sc{margin-bottom:var(--kbR,94px);max-height:calc(100% - 62px - var(--kbR,94px))}   /* the music stays clear of everything over the keypad */
 .tabpop{position:fixed;z-index:40;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.22);overflow:hidden;display:none}
 .tabpop.on{display:block}
 .tabpop button{display:block;width:100%;border:0;background:none;padding:12px 18px;font:500 16px -apple-system,system-ui,sans-serif;color:#ff3b30;text-align:left}
@@ -37,27 +36,26 @@ body.kbgtr.tabs:not(.tabone):not(.padHidden) #sc{margin-bottom:calc(40px + (56px
 .updbtn{position:absolute;top:18px;left:14px;border:0;border-radius:999px;padding:7px 12px;font:600 13px -apple-system,system-ui,sans-serif;color:#3a3a3c;background:rgba(120,120,128,.12);z-index:5;touch-action:manipulation}
 .updbtn.new{background:#2b6cd6;color:#fff}
 :root{--kw:min(34px,calc((100vw - 166px)/7))}   /* letter keys + arrows share one line: they shrink to fit narrow phones */
-.ud{position:absolute;right:0;bottom:calc(100% + 6px);display:grid;grid-template-columns:40px 38px 40px;grid-template-rows:28px 28px;gap:0;z-index:5}   /* a D-pad, like a game controller's */   /* a cross: ▲ on top, ◀ ▶ in the middle, ▼ below */
+.ud{position:absolute;right:0;bottom:calc(100% - 70px + var(--kw)/2);display:grid;grid-template-columns:40px 38px 40px;grid-template-rows:28px 28px;gap:0;z-index:5}   /* a D-pad, like a game controller's */   /* a cross: ▲ on top, ◀ ▶ in the middle, ▼ below */
 .ud .k{width:auto;height:auto;padding:0;border-radius:0;align-self:stretch;background:#e3e3e8;display:flex;align-items:center;justify-content:center}.ud .k:active:not(:disabled){transform:none;background:#c7c7cc}
 #kLeft,#kRight{align-self:center;height:34px}.ud .k{background:#d8d8de;color:#3a3a3c}#kUp,#kDown{background:#c8ccd6}.ud #kUp:active:not(:disabled),.ud #kDown:active:not(:disabled){background:#b3b8c4}   /* ▲ ▼ a shade darker than ◀ ▶ */.ud .k:disabled{color:#a5a5ab}#kLeft{border-radius:10px 0 0 10px}#kRight{border-radius:0 10px 10px 0}#kUp{border-radius:10px 10px 0 0;box-shadow:inset 0 -1px 0 rgba(0,0,0,.07)}#kDown{border-radius:0 0 10px 10px}
-.kbbtn{position:absolute;left:0;bottom:calc(100% + 66px);z-index:5;height:26px;padding:0 10px 0 8px;border:0;border-radius:13px;background:#e3e3e8;color:#3a3a3c;font:600 12.5px -apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:5px;touch-action:manipulation;-webkit-user-select:none;user-select:none}.kbbtn svg{width:20px;height:14px}.kbbtn:disabled{opacity:.35}   /* note keys: letters / piano / guitar neck */
+.kbbtn{position:absolute;left:0;bottom:calc(100% + var(--pillB,8px));z-index:5;height:26px;padding:0 10px 0 8px;border:0;border-radius:13px;background:#e3e3e8;color:#3a3a3c;font:600 12.5px -apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:5px;touch-action:manipulation;-webkit-user-select:none;user-select:none}.kbbtn svg{width:20px;height:14px}.kbbtn:disabled{opacity:.35}   /* note keys: letters / piano / guitar neck */
 .tw .pk{display:none;grid-column:1/-1;position:relative;height:44px}body.kbpno .tw .twk{display:none}body.kbpno .tw .pk{display:block}   /* one octave of piano in the letter keys' place (a little taller) */
 .pk button{position:absolute;top:0;padding:0;border:0;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .pk .w{bottom:0;background:#fff;border-radius:0 0 7px 7px;box-shadow:inset 0 0 0 1px #c7c7cc;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font:600 10px -apple-system,system-ui,sans-serif;color:#8e8e93}
 .pk .b{height:58%;background:#2c2c2e;border-radius:0 0 5px 5px;z-index:2}.pk .w.on{background:#cfe0fb;color:#0a6ee0;box-shadow:inset 0 0 0 1px #8fb6f0}.pk .b.on{background:#2b6cd6}.pk .w.hit{background:#e5e5ea}.pk .b.hit{background:#636366}
 .tw .neck{display:none;grid-column:1/-1;position:relative;height:var(--nkh,102px);touch-action:manipulation}.neck svg{display:block;width:100%;height:100%}body.kbgtr .tw .twk{display:none}body.kbgtr .tw .neck{display:block}   /* the guitar neck takes the letter keys' place (taller) */
-body.kbgtr .kbbtn{bottom:calc(100% + 12px + (56px - var(--kw))/2 + var(--nkh,102px))}   /* (the switch sits just above it) */
-.shbtn{position:absolute;right:0;bottom:calc(100% + 66px);z-index:5;height:26px;padding:0 10px;border:0;border-radius:13px;background:#e3e3e8;color:#3a3a3c;font:600 12.5px -apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:5px;touch-action:manipulation;-webkit-user-select:none;user-select:none}.shbtn small{font:500 11px -apple-system,system-ui,sans-serif;opacity:.7}.shbtn:not(.on) small{display:none}.shbtn.on{background:#ffe14d;color:#1c1c1e}.shbtn.on small{opacity:.75}.shbtn.on small{opacity:.85}
+.shbtn{position:absolute;right:0;bottom:calc(100% + var(--pillB,8px));z-index:5;height:26px;padding:0 10px;border:0;border-radius:13px;background:#e3e3e8;color:#3a3a3c;font:600 12.5px -apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:5px;touch-action:manipulation;-webkit-user-select:none;user-select:none}.shbtn small{font:500 11px -apple-system,system-ui,sans-serif;opacity:.7}.shbtn:not(.on) small{display:none}.shbtn.on{background:#ffe14d;color:#1c1c1e}.shbtn.on small{opacity:.75}.shbtn.on small{opacity:.85}
 body.shifting #kLeft,body.shifting #kRight{background:#ffe14d;color:#1c1c1e}body.shifting .ud #kLeft:active,body.shifting .ud #kRight:active{background:#f2cc1f}   /* ◀ ▶ are shift arrows now */
 .shstep{position:fixed;z-index:70;display:none;background:#1c1c1e;border-radius:10px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.25)}.shstep.on{display:flex}.shstep button{border:0;background:none;color:#fff;font:500 14px -apple-system,system-ui,sans-serif;padding:9px 10px;border-radius:7px}.shstep button.on{background:#ffe14d;color:#1c1c1e}.shstep button.hov{background:#fff0a3;color:#1c1c1e}
 body.padHidden .shbtn,body.ovmode .shbtn{}
-.tw{position:absolute;left:0;bottom:calc(100% + 6px + (56px - var(--kw))/2);display:grid;grid-template-columns:repeat(7,var(--kw));gap:3px;z-index:5}   /* typewriter: C D E F / G A B rest */
+.tw{position:absolute;left:0;bottom:calc(100% - 42px);display:grid;grid-template-columns:repeat(7,var(--kw));gap:3px;z-index:5}   /* typewriter: C D E F / G A B rest */
 .tw .k{width:var(--kw);height:var(--kw);border-radius:9px;padding:0;font:600 15px -apple-system,system-ui,sans-serif;color:#1c1c1e;display:flex;align-items:center;justify-content:center}.tw .k svg{width:24px;height:32px}.tw .k.hit{background:#cfe0fb;color:#2b6cd6}
 #kLeft{grid-area:1/1/3/2}#kUp{grid-area:1/2}#kDown{grid-area:2/2}#kRight{grid-area:1/3/3/4}   /* ◀ ▶ arms, ▲ ▼ in the middle */
 .ud .k svg{width:16px;height:16px}
 .tip{position:fixed;z-index:40;transform:translate(-50%,-100%);background:#1c1c1e;color:#fff;font:600 13px -apple-system,system-ui,sans-serif;padding:6px 10px;border-radius:8px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
 .tip.on{opacity:1}
-.ur{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:8px;z-index:5}
+.ur{position:absolute;right:6px;bottom:calc(100% + var(--urB,48px));display:flex;gap:8px;z-index:5}   /* undo / redo: on the blue circle's line */
 .micbtn{position:absolute;top:14px;left:calc(50% - 69px);width:38px;height:38px;border-radius:50%;border:0;background:rgba(120,120,128,.12);color:#1c1c1e;display:grid;place-items:center;padding:0;touch-action:manipulation;z-index:5}
 .micbtn svg{width:20px;height:20px}
 .micbtn.rec{background:#ff3b30;color:#fff;animation:micp 1s ease-in-out infinite}
@@ -253,6 +251,7 @@ body.padHidden #iHint.ihint{height:0;opacity:0;padding-top:0;padding-bottom:0;ma
 // One 4/4 bar that always adds up to exactly 4 beats; gaps are filled with rests.
 // Tap: a quarter note appears there. Tap a note: select it. Keypad: rest, next shorter, next longer.
 let shiftOn=false,shiftStep=.5;   // the Shift switch (by the D-pad)
+var KBL={cB:-40};   // the note keys' layout (kbLayout sets it; used before that code runs)
 const SP=10,L=10,EPS=1e-9,TT=80,TB=TT+4*SP+46;let TOP=TT;let VBW0=260,OV_BARE=false,MEAS=false,OV_ROW0=false,OV_ROWEND=false; // a narrower page = a bigger staff on the phone (easier to hit lines and spaces)
 // key signature: keyF = number of sharps (+) or flats (−), major keys. A note's alt is only stored when you give it an
 // accidental; otherwise it follows the key (so changing key changes those notes too).
@@ -782,7 +781,7 @@ function fitKeys(){const vb=sc.viewBox&&sc.viewBox.baseVal;if(!vb||!vb.width||!v
   let ct=Math.min(TOP-16,...box.map(o=>o.t));
   if(sel&&!sel.rest&&!rng&&sel.p!==undefined&&its.some(it=>it.n===sel))ct=Math.min(ct,Math.min(y(0),...heads(sel).map(h=>y(h.p)))-34-(tupOf(sel)?20:0)-(sel.art&&sel.art.tr?24:0));   // (its blue pitch label too)
   const vis=e=>{if(!e)return null;const q=e.getBoundingClientRect(),cs=getComputedStyle(e);return q.width>0&&q.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'&&+cs.opacity!==0?q:null};
-  const low=[document.getElementById('tw'),document.querySelector('.ud'),document.getElementById('bShift'),document.getElementById('bKb')],high=['itabs','keyBtn','bLib','bUpd','bNew','bSrch','bMic','bPlay'].map(i=>document.getElementById(i));
+  const low=[document.getElementById('tw'),document.querySelector('.ud'),document.getElementById('bShift'),document.getElementById('bKb'),...(()=>{const q=document.querySelector('.qchg');return q&&+getComputedStyle(q).opacity>0?[q,q.querySelector('.qlab')]:[]})(),document.querySelector('.ur')],high=['itabs','keyBtn','bLib','bUpd','bNew','bSrch','bMic','bPlay'].map(i=>document.getElementById(i));
   let vx=vb.x,vy=vb.y,vw=vb.width,vh=vb.height,moved=false;
   for(let n=0;n<4;n++){const r=sc.getBoundingClientRect();if(!r.width||!r.height)return;
     const k=Math.min(r.width/vw,r.height/vh),ox=r.left+(r.width-vw*k)/2,oy=r.top+(r.height-vh*k)/2,X=x=>ox+(x-vx)*k,Y=u=>oy+(u-vy)*k;
@@ -1607,7 +1606,7 @@ document.getElementById('bLib').addEventListener('click',()=>libOpen());
  const lab=()=>{const on=!document.getElementById('nextChip').classList.contains('empty'),L=q.children[3];L.firstChild.textContent=on?'Taps write this':'Taps select';L.lastChild.textContent=on?'Tap circle to select instead':'Tap circle to write again'};   // says what a tap on the staff does, and how to switch
  new MutationObserver(lab).observe(document.getElementById('nextChip'),{attributes:true,attributeFilter:['class']});
  const place=()=>{const pad=document.getElementById('pad'),a=abs(kShort),b=abs(kLong),pr=abs(pad);
-   const vis=!(pad.classList.contains('p2')||!a.w||document.body.classList.contains('padHidden'));q.style.opacity=vis?'1':'0';document.getElementById('nextChip').style.pointerEvents=vis?'auto':'none';q.children[0].style.pointerEvents=q.children[2].style.pointerEvents=vis?'auto':'none';if(!vis)return;q.style.left=a.x+'px';   /* fades in and out; keeps its place while hidden */q.style.width=(b.x+b.w-a.x)+'px';q.style.top=(pr.y-3)+'px';
+   const vis=!(pad.classList.contains('p2')||!a.w||document.body.classList.contains('padHidden'));q.style.opacity=vis?'1':'0';document.getElementById('nextChip').style.pointerEvents=vis?'auto':'none';q.children[0].style.pointerEvents=q.children[2].style.pointerEvents=vis?'auto':'none';if(!vis)return;q.style.left=a.x+'px';   /* fades in and out; keeps its place while hidden */q.style.width=(b.x+b.w-a.x)+'px';q.style.top=(abs(document.querySelector('.nextwrap')).y+KBL.cB)+'px';
    const [l,t,r]=q.children;l.style.left=(a.w/2)+'px';r.style.left=(b.x+b.w/2-a.x)+'px';q.children[3].style.left=(b.x+b.w/2-a.x+15)+'px';lab();t.style.left=((a.w/2+b.x+b.w/2-a.x)/2)+'px'};
  [[kShort,0],[kLong,2]].forEach(([k,i])=>{const fl=()=>{const a=q.children[i];a.classList.add('hit');clearTimeout(a._t);a._t=setTimeout(()=>a.classList.remove('hit'),150)};k.addEventListener('pointerdown',fl);q.children[i].addEventListener('pointerdown',fl)});   /* flashes the moment the finger touches (key or arrow) */   // the arrow over the pressed key flashes blue
  place();window.__qplace=place;addEventListener('resize',place);new MutationObserver(place).observe(document.getElementById('pad'),{attributes:true,attributeFilter:['class','style']});setInterval(place,1000)}
@@ -1832,7 +1831,11 @@ const KBI={abc:'<svg viewBox="0 0 20 14"><text x="10" y="11" text-anchor="middle
   gtr:'<svg viewBox="0 0 20 14"><rect x="1" y="2" width="18" height="10" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 2v10M10 2v10M15 2v10" stroke="currentColor" stroke-width=".9"/><path d="M1 5.3h18M1 8.7h18" stroke="currentColor" stroke-width=".7"/></svg>'};
 const KBN={abc:'Letters',pno:'Piano',gtr:'Guitar'};
 function padTitle(){return document.getElementById('pad').classList.contains('p2')?'Articulations & more':'Note input'}
-function kbSync(){const bt=document.getElementById('bKb');if(!bt)return;const m=kbMode(),B=document.body,D=!!IN().perc;
+// from the keypad up: the keys (letters, piano or neck) with ◀▲▼▶ · ABC and Shift · the blue circle with undo/redo. y: px below the keypad line's top (up is negative)
+function kbLayout(m){const B=document.body,kw=Math.min(34,(innerWidth-166)/7),H=m==='pno'?44:m==='gtr'?neckTune().length*15+12:kw;
+  const pillB=Math.min(42-H,14-kw/2)-6,cB=pillB-26-6,R=Math.ceil(-(cB-46))+4,set=(k,v)=>{if(B.style.getPropertyValue(k)!==v)B.style.setProperty(k,v)};
+  set('--pillB',(-pillB)+'px');set('--urB',(-(cB-4))+'px');set('--kbR',R+'px');if(KBL.cB!==cB){KBL.cB=cB;if(window.__qplace)requestAnimationFrame(()=>window.__qplace())}}
+function kbSync(){const bt=document.getElementById('bKb');if(!bt)return;const m=kbMode(),B=document.body,D=!!IN().perc;kbLayout(m);
   if(kbSync._m!==m){kbSync._m=m;B.classList.toggle('kbpno',m==='pno');B.classList.toggle('kbgtr',m==='gtr')}
   if(m==='gtr'){const h=neckTune().length*15+12+'px';if(B.style.getPropertyValue('--nkh')!==h)B.style.setProperty('--nkh',h)}   // (taller for more strings)
   bt.disabled=D;const w=D?'abc':KBM;if(bt._w!==w){bt._w=w;bt.innerHTML=(w==='abc'?'':KBI[w])+`<span>${w==='abc'?'ABC':KBN[w]}</span>`;bt.setAttribute('aria-label','Note keys: '+KBN[w].toLowerCase())}
@@ -2588,7 +2591,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797544386';
+const APPV='1797545733';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
