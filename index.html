@@ -24,7 +24,7 @@ body.tabs .itabs{display:flex}body.tabs .ov{top:136px}body.ovmode .ov{bottom:94p
 .ov{transition:top .2s ease,bottom .2s ease}body.padHidden .ov{top:58px;bottom:0}body.padHidden .itabs{top:56px}body.padHidden.tabs .ov{top:96px}   /* keypad swiped away: the score fills the page */
 body.tabs.tabone #sc{max-height:calc(100% - 140px);margin-bottom:0}body.padHidden.tabs.tabone #sc{max-height:calc(100% - 96px)}   /* one instrument's tab: its staff at full size */
 body.padHidden.tabs #sc{margin-top:96px;margin-bottom:0;max-height:calc(100% - 96px)}body.padHidden.grand #sc{margin-bottom:0;max-height:calc(100% - 62px)}
-body.ovmode:not(.padHidden) .ov{bottom:var(--kbR,94px)}body.tabs:not(.tabone):not(.padHidden) #sc{margin-bottom:var(--kbR,94px);max-height:calc(100% - 140px - var(--kbR,94px))}body.grand:not(.padHidden) #sc{margin-bottom:var(--kbR,94px);max-height:calc(100% - 62px - var(--kbR,94px))}   /* the music stays clear of everything over the keypad */
+body.ovmode:not(.padHidden) .ov{bottom:var(--kbR,94px);-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}body.tabs:not(.tabone):not(.padHidden) #sc{margin-bottom:var(--kbR,94px);max-height:calc(100% - 140px - var(--kbR,94px))}body.grand:not(.padHidden) #sc{margin-bottom:var(--kbR,94px);max-height:calc(100% - 62px - var(--kbR,94px))}   /* the music stays clear of everything over the keypad */
 .tabpop{position:fixed;z-index:40;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.22);overflow:hidden;display:none}
 .tabpop.on{display:block}
 .tabpop button{display:block;width:100%;border:0;background:none;padding:12px 18px;font:500 16px -apple-system,system-ui,sans-serif;color:#ff3b30;text-align:left}
@@ -45,7 +45,7 @@ body.ovmode:not(.padHidden) .ov{bottom:var(--kbR,94px)}body.tabs:not(.tabone):no
 .pk .w{bottom:0;background:#fff;border-radius:0 0 7px 7px;box-shadow:inset 0 0 0 1px #c7c7cc;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font:600 10px -apple-system,system-ui,sans-serif;color:#8e8e93}
 .pk .b{height:58%;background:#2c2c2e;border-radius:0 0 5px 5px;z-index:2}.pk .w.on{background:#cfe0fb;color:#0a6ee0;box-shadow:inset 0 0 0 1px #8fb6f0}.pk .b.on{background:#2b6cd6}.pk .w.hit{background:#e5e5ea}.pk .b.hit{background:#636366}
 .tw .neck{display:none;grid-column:1/-1;position:relative;height:var(--nkh,102px);touch-action:manipulation}.neck svg{display:block;width:100%;height:100%}body.kbgtr .tw .twk{display:none}body.kbgtr .tw .neck{display:block}   /* the guitar neck takes the letter keys' place (taller) */
-.shbtn{position:absolute;right:0;bottom:calc(100% + var(--pillB,8px));z-index:5;height:26px;padding:0 10px;border:0;border-radius:13px;background:#e3e3e8;color:#3a3a3c;font:600 12.5px -apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:5px;touch-action:manipulation;-webkit-user-select:none;user-select:none}.shbtn small{font:500 11px -apple-system,system-ui,sans-serif;opacity:.7}.shbtn:not(.on) small{display:none}.shbtn.on{background:#ffe14d;color:#1c1c1e}.shbtn.on small{opacity:.75}.shbtn.on small{opacity:.85}
+.shbtn{position:absolute;right:0;bottom:calc(100% + var(--shB,8px));z-index:5;height:26px;padding:0 10px;border:0;border-radius:13px;background:#e3e3e8;color:#3a3a3c;font:600 12.5px -apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:5px;touch-action:manipulation;-webkit-user-select:none;user-select:none}.shbtn small{font:500 11px -apple-system,system-ui,sans-serif;opacity:.7}.shbtn:not(.on) small{display:none}.shbtn.on{background:#ffe14d;color:#1c1c1e}.shbtn.on small{opacity:.75}.shbtn.on small{opacity:.85}
 body.shifting #kLeft,body.shifting #kRight{background:#ffe14d;color:#1c1c1e}body.shifting .ud #kLeft:active,body.shifting .ud #kRight:active{background:#f2cc1f}   /* ◀ ▶ are shift arrows now */
 .shstep{position:fixed;z-index:70;display:none;background:#1c1c1e;border-radius:10px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.25)}.shstep.on{display:flex}.shstep button{border:0;background:none;color:#fff;font:500 14px -apple-system,system-ui,sans-serif;padding:9px 10px;border-radius:7px}.shstep button.on{background:#ffe14d;color:#1c1c1e}.shstep button.hov{background:#fff0a3;color:#1c1c1e}
 body.padHidden .shbtn,body.ovmode .shbtn{}
@@ -1832,12 +1832,13 @@ const KBI={abc:'<svg viewBox="0 0 20 14"><text x="10" y="11" text-anchor="middle
 const KBN={abc:'Letters',pno:'Piano',gtr:'Guitar'};
 function padTitle(){return document.getElementById('pad').classList.contains('p2')?'Articulations & more':'Note input'}
 // from the keypad up: the keys (letters, piano or neck) with ◀▲▼▶ · ABC and Shift · the blue circle with undo/redo. y: px below the keypad line's top (up is negative)
-function kbLayout(m){const B=document.body,kw=Math.min(34,(innerWidth-166)/7),H=m==='pno'?44:m==='gtr'?neckTune().length*15+12:kw;
-  const pillB=Math.min(42-H,14-kw/2)-6,cB=pillB-26-6,R=Math.ceil(-(cB-46))+4,set=(k,v)=>{if(B.style.getPropertyValue(k)!==v)B.style.setProperty(k,v)};
-  set('--pillB',(-pillB)+'px');set('--urB',(-(cB-4))+'px');set('--kbR',R+'px');if(KBL.cB!==cB){KBL.cB=cB;if(window.__qplace)requestAnimationFrame(()=>window.__qplace())}}
+const neckH=()=>neckTune().length*13+12;   // the guitar neck's height: its strings, and the fret numbers over them
+function kbLayout(m){const B=document.body,kw=Math.min(34,(innerWidth-166)/7),H=m==='pno'?44:m==='gtr'?neckH():kw,udT=14-kw/2;
+  const shB=udT-6,pillB=(42-H<udT-4?42-H:udT)-6,cB=pillB-26-6,urB=shB-26-10,R=Math.ceil(-Math.min(cB-46,urB-38))+4,set=(k,v)=>{if(B.style.getPropertyValue(k)!==v)B.style.setProperty(k,v)};   // left: keys, switch, circle · right: arrows, Shift, undo/redo
+  set('--pillB',(-pillB)+'px');set('--shB',(-shB)+'px');set('--urB',(-urB)+'px');set('--kbR',R+'px');if(KBL.cB!==cB){KBL.cB=cB;if(window.__qplace)requestAnimationFrame(()=>window.__qplace())}}
 function kbSync(){const bt=document.getElementById('bKb');if(!bt)return;const m=kbMode(),B=document.body,D=!!IN().perc;kbLayout(m);
   if(kbSync._m!==m){kbSync._m=m;B.classList.toggle('kbpno',m==='pno');B.classList.toggle('kbgtr',m==='gtr')}
-  if(m==='gtr'){const h=neckTune().length*15+12+'px';if(B.style.getPropertyValue('--nkh')!==h)B.style.setProperty('--nkh',h)}   // (taller for more strings)
+  if(m==='gtr'){const h=neckH()+'px';if(B.style.getPropertyValue('--nkh')!==h)B.style.setProperty('--nkh',h)}   // (taller for more strings)
   bt.disabled=D;const w=D?'abc':KBM;if(bt._w!==w){bt._w=w;bt.innerHTML=(w==='abc'?'':KBI[w])+`<span>${w==='abc'?'ABC':KBN[w]}</span>`;bt.setAttribute('aria-label','Note keys: '+KBN[w].toLowerCase())}
   if(m==='pno')pkLight();if(m==='gtr')drawNeck()}
 function selMidis(){if(!sel||sel.rest||rng||sel.p===undefined)return[];return heads(sel).map(h=>midiOf(h.p,h.alt??keyAlt(h.p)))}
@@ -1853,19 +1854,19 @@ document.getElementById('bKb').addEventListener('click',()=>{if(IN().perc)return
 // the neck: high string on top (like tab), frets 0–12. Frets the instrument can't play are greyed; the selected note shows as a dot wherever it is on the neck
 const NECK={lw:12,c0:20,nb:12};
 function drawNeck(){const el=document.getElementById('neck');if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
-  const S=neckTune(),n=S.length,I=IN(),{lw,c0,nb}=NECK,HS=H-nb,rh=HS/n,fw=(W-lw-c0)/12,cx=c=>c?lw+c0+(c-.5)*fw:lw+c0/2,sm=new Set(selMidis()),F='font-family="-apple-system,system-ui,sans-serif" font-weight="600" fill="#8e8e93"';
-  const NM=['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'];
-  let o=`<rect x="${lw}" y="0" width="${W-lw}" height="${HS}" rx="5" fill="#f3ede3"/><rect x="${lw}" y="0" width="${c0}" height="${HS}" rx="5" fill="#fafafa"/><rect x="${lw+c0-2}" y="0" width="3" height="${HS}" fill="#8e8e93"/>`;   // open strings, and the nut
-  for(let c=1;c<=12;c++){const x=lw+c0+c*fw;o+=`<line x1="${x}" y1="0" x2="${x}" y2="${HS}" stroke="#b9ae9c" stroke-width="1"/>`}
-  for(let c=1;c<=12;c++){const x=cx(c);if([3,5,7,9].includes(c))o+=`<circle cx="${x}" cy="${HS/2}" r="2.6" fill="#d6ccbb"/>`;if(c===12)o+=`<circle cx="${x}" cy="${HS/2-Math.min(rh,18)}" r="2.6" fill="#d6ccbb"/><circle cx="${x}" cy="${HS/2+Math.min(rh,18)}" r="2.6" fill="#d6ccbb"/>`;
-    if([3,5,7,9,12].includes(c))o+=`<text x="${x}" y="${H-1.5}" text-anchor="middle" font-size="8" ${F}>${c}</text>`}   // fret numbers under it
-  S.forEach((m0,i)=>{const y=(i+.5)*rh;o+=`<line x1="${lw}" y1="${y}" x2="${W}" y2="${y}" stroke="#7c7466" stroke-width="${(.7+1.5*i/Math.max(1,n-1)).toFixed(2)}"/>`;
+  const S=neckTune(),n=S.length,I=IN(),{lw,c0,nb}=NECK,rh=(H-nb)/n,fw=(W-lw-c0)/12,cx=c=>c?lw+c0+(c-.5)*fw:lw+c0/2,sm=new Set(selMidis()),F='font-family="-apple-system,system-ui,sans-serif" font-weight="600" fill="#8e8e93"';
+  const NM=['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'],HS=H-nb,yb=nb;   // the fret numbers on top; the strings under them
+  let o=`<rect x="${lw}" y="${yb}" width="${W-lw}" height="${HS}" rx="5" fill="#f3ede3"/><rect x="${lw}" y="${yb}" width="${c0}" height="${HS}" rx="5" fill="#fafafa"/><rect x="${lw+c0-2}" y="${yb}" width="3" height="${HS}" fill="#8e8e93"/>`;   // open strings, and the nut
+  for(let c=1;c<=12;c++){const x=lw+c0+c*fw;o+=`<line x1="${x}" y1="${yb}" x2="${x}" y2="${H}" stroke="#b9ae9c" stroke-width="1"/>`}
+  for(let c=1;c<=12;c++){const x=cx(c),mid=yb+HS/2;if([3,5,7,9].includes(c))o+=`<circle cx="${x}" cy="${mid}" r="2.4" fill="#d6ccbb"/>`;if(c===12)o+=`<circle cx="${x}" cy="${mid-Math.min(rh,16)}" r="2.4" fill="#d6ccbb"/><circle cx="${x}" cy="${mid+Math.min(rh,16)}" r="2.4" fill="#d6ccbb"/>`;
+    if([3,5,7,9,12].includes(c))o+=`<text x="${x}" y="${nb-3}" text-anchor="middle" font-size="8" ${F}>${c}</text>`}
+  S.forEach((m0,i)=>{const y=yb+(i+.5)*rh;o+=`<line x1="${lw}" y1="${y}" x2="${W}" y2="${y}" stroke="#7c7466" stroke-width="${(.7+1.5*i/Math.max(1,n-1)).toFixed(2)}"/>`;
     o+=`<text x="${lw/2}" y="${y+3}" text-anchor="middle" font-size="8.5" ${F}>${NM[m0%12]}</text>`;
     for(let c=0;c<=12;c++){const m=m0+c,x0=c?lw+c0+(c-1)*fw:lw,w=c?fw:c0;
-      if(m<I.lo||m>I.hi)o+=`<rect x="${x0}" y="${i*rh}" width="${w}" height="${rh}" fill="rgba(255,255,255,.72)"/>`;
-      else if(sm.has(m))o+=`<circle cx="${cx(c)}" cy="${y}" r="${Math.min(rh*.4,fw*.42)}" fill="#2b6cd6"/>`}});
+      if(m<I.lo||m>I.hi)o+=`<rect x="${x0}" y="${yb+i*rh}" width="${w}" height="${rh}" fill="rgba(255,255,255,.72)"/>`;
+      else if(sm.has(m))o+=`<circle cx="${cx(c)}" cy="${y}" r="${Math.min(rh*.42,fw*.42)}" fill="#2b6cd6"/>`}});
   const k=W+'|'+H+'|'+o;if(el._k===k)return;el._k=k;el.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${o}</svg>`}
-document.getElementById('neck').addEventListener('click',e=>{const el=e.currentTarget,r=el.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,S=neckTune(),{lw,c0,nb}=NECK,rh=(r.height-nb)/S.length,fw=(r.width-lw-c0)/12;
+document.getElementById('neck').addEventListener('click',e=>{const el=e.currentTarget,r=el.getBoundingClientRect(),x=e.clientX-r.left,S=neckTune(),{lw,c0,nb}=NECK,y=e.clientY-r.top-nb,rh=(r.height-nb)/S.length,fw=(r.width-lw-c0)/12;
   const i=Math.max(0,Math.min(S.length-1,Math.floor(y/rh))),c=x<lw+c0?0:Math.max(1,Math.min(12,Math.ceil((x-lw-c0)/fw))),m=S[i]+c,I=IN();
   if(m<I.lo||m>I.hi)return;twType('m',{m})});
 try{new ResizeObserver(()=>{if(document.body.classList.contains('kbgtr'))drawNeck()}).observe(document.getElementById('neck'))}catch(_){}
@@ -2591,7 +2592,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797546025';
+const APPV='1797547365';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
