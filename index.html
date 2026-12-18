@@ -1559,8 +1559,9 @@ var buildPDF=async function(){const svg=document.getElementById('ovsvg');if(!svg
         if(INFO.sub){g.font='italic 14px Georgia, "Times New Roman", serif';g.fillText(INFO.sub,PWpt/2,y);y+=22}
         g.font='11px Georgia, "Times New Roman", serif';if(INFO.lyr){g.textAlign='left';g.fillText(INFO.lyr,M,y)}if(INFO.comp){g.textAlign='right';g.fillText(INFO.comp,PWpt-M,y)}if(INFO.comp||INFO.lyr)y+=16;
         if(INFO.arr){g.textAlign='right';g.font='10px Georgia, "Times New Roman", serif';g.fillText(INFO.arr,PWpt-M,y);y+=14}y+=44;
+        {const V=VIS(),pp=[...new Set(V.map(j=>STV()[j].pi))];if(pp.length===1&&parts.length>1){g.textAlign='left';g.textBaseline='top';g.font='bold 12px Georgia, "Times New Roman", serif';g.fillText(INSTR[parts[pp[0]].inst].n,M,M-14);g.textBaseline='top'}}   // a single part: its name top left
         if(INFO.copy){g.textAlign='center';g.textBaseline='bottom';g.font='9px Georgia, "Times New Roman", serif';g.fillText(INFO.copy,PWpt/2,PHpt-M/2)}}
-      else{g.textAlign='right';g.textBaseline='top';g.font='10px Georgia, "Times New Roman", serif';g.fillText(String(pi+1),PWpt-M,M/2);y=M+18}
+      else{const ev=(pi+1)%2===0;g.textAlign=ev?'left':'right';g.textBaseline='top';g.font='10px Georgia, "Times New Roman", serif';g.fillText(String(pi+1),ev?M:PWpt-M,M/2);y=M+18}   // page numbers at the top outside corner (left on even pages)
     const a=pages[pi][0][0],b=pages[pi][pages[pi].length-1][1],h=b-a;
     cl.setAttribute('viewBox',`0 ${a} ${W} ${h}`);cl.setAttribute('width',Math.round(W*k*R));cl.setAttribute('height',Math.round(h*k*R));
     const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)],{type:'image/svg+xml'}));
@@ -2560,24 +2561,27 @@ function lineStarts(){const n=bars.length;let st=breaks?[0,...breaks.filter(b=>b
   if(!breaks){st.push(0);for(let i=pickup?5:4;i<n;i+=4)st.push(i)}   // a pickup rides along on the first line
   else{const last=st[st.length-1],E=-Math.min(0,...breaks);for(let i=Math.max(last+4,E);i<n;i+=4)st.push(i)}   /* (a negative entry -E: lines up to bar E were set by hand, so they don't refill 4 a line) */  // bars added after your custom lines keep going 4 a line
   return [...new Set(st)].sort((a,b)=>a-b)}
+const nameW=t=>{const c=nameW.c||(nameW.c=document.createElement('canvas').getContext('2d'));c.font='10px -apple-system,system-ui,sans-serif';return c.measureText(t).width};
 function buildScore(){ovV={};ovSpH={};ovHpH={};ovIt={};
   const sv={cur,notes,tups,sel,rng};bars[cur]={notes,tups};OVK={cur,stf,sel,rng};
   const VV=VIS(),NS=VV.length,MX=NS>1?46:12,SYS=118,TOPY=78,mins=(MEAS=true,bars.map((_,i)=>Math.max(drawBare(i,100).w,((sig[i]&&sig[i].cs)||[]).filter(c=>c.T<barLen(i)-EPS).reduce((a,c)=>a+csW(c.t)+8,24)))),_m=(MEAS=false),nat=mins.map((w,i)=>i===0&&pickup?Math.max(w+2,16+60*pickup/fullLen(0)):Math.max(70,w*1.3));  // mins: the least room a bar needs
   const preT=row=>row[0]===0||tsChg(row[0]),pre=row=>atBar(row[0],()=>(preT(row)?52+tsW():48)+maxKW()),st=lineStarts(),systems=st.map((s0,k)=>{const e=k+1<st.length?st[k+1]:bars.length,r=[];for(let i=s0;i<e;i++)r.push(i);return r});
   // the page is made wide enough for the busiest line, so every line fits; a wider page simply shows smaller on the phone
-  const PW=Math.max(600,...systems.map((row,si)=>MX*2+pre(row)+row.reduce((a,i)=>a+mins[i],0)+4));
+  const FX=NS>1?Math.max(0,Math.ceil(Math.max(...VV.filter(j=>STV()[j].k===0).map(j=>nameW(INSTR[STV()[j].pt.inst].n))))+16-MX):0;   // the first line is indented for the full instrument names
+  const PW=Math.max(600,...systems.map((row,si)=>MX*2+(si?0:FX)+pre(row)+row.reduce((a,i)=>a+mins[i],0)+4));
   OVOFF=staffGaps(bars.map((_,i)=>i));   // the staves of the full score: far enough apart for everything in the score
   const GH=staffY(VV[NS-1])-TT;   // from the top staff to the bottom one
   const ext=(row,arr)=>{let lo=0,hi=8;row.forEach(i=>((arr[i]&&arr[i].notes)||[]).forEach(n=>{if(!n.rest){lo=Math.min(lo,n.p-(n.p>4?7:0));hi=Math.max(hi,n.p+(n.p<=4?7:0))}}));return{above:Math.max(34,(0-lo)*SP/2+22),below:Math.max(26,(hi-8)*SP/2+20)}};
-  const sysY=[];let yAcc=TOPY-40;ovCuts=[];systems.forEach(row=>{const S=STV(),e=ext(row,S[VV[0]].b);ovCuts.push(yAcc);yAcc+=e.above;sysY.push(yAcc);yAcc+=4*SP+GH+ext(row,S[VV[NS-1]].b).below});
+  const sysY=[];let yAcc=TOPY-40;ovCuts=[];systems.forEach((row,si)=>{const S=STV(),e=ext(row,S[VV[0]].b);ovCuts.push(yAcc);if(!si&&TEMPO)yAcc+=18;yAcc+=e.above;sysY.push(yAcc);yAcc+=4*SP+GH+ext(row,S[VV[NS-1]].b).below});
   let o='',hits='';ovGeo=[];
   systems.forEach((row,si)=>{
     const isPk=i=>i===0&&pickup,rf=row.filter(i=>!isPk(i)),mean=rf.length?rf.reduce((a,i)=>a+nat[i],0)/rf.length:70;
     const N=i=>isPk(i)?Math.max(mins[0]+2,mean*pickup/fullLen(0)):nat[i];   // the pickup is as long as its note, compared with the full bars next to it
-    const first=si===0,sy=sysY[si],av=PW-MX*2-pre(row),sum=row.reduce((a,i)=>a+N(i),0)||1,smin=row.reduce((a,i)=>a+mins[i],0),last=si===systems.length-1;
+    const nx=systems[si+1]&&systems[si+1][0],cKey=nx!==undefined&&keyChg(nx),cTs=nx!==undefined&&tsChg(nx),cw=(cKey||cTs)?atBar(nx,()=>(cKey?maxKW():0)+(cTs?tsW():0))+16:0;   // a change at the start of the next line: shown (cautionary) at the end of this one
+    const first=si===0,sy=sysY[si],av=PW-MX*2-pre(row)-(first?FX:0)-cw,sum=row.reduce((a,i)=>a+N(i),0)||1,smin=row.reduce((a,i)=>a+mins[i],0),last=si===systems.length-1;
     const k=last&&rf.length<4&&sum/av<.65?Math.min(1.25,av/sum):av/sum,t=sum>av?Math.max(0,(av-smin)/((sum-smin)||1)):null;
     const wOf=i=>t===null?N(i)*k:mins[i]+(N(i)-mins[i])*t;   // crowded line: squeeze toward each bar's minimum, never below it
-    const x0=MX,yy=p=>sy+p*SP/2;let x=MX+pre(row);
+    const x0=MX+(first?FX:0),yy=p=>sy+p*SP/2;let x=x0+pre(row);
     atBar(row[0],()=>{   // the start of each line: every staff's lines, clef, key and time; barline, brace and brackets join them; names on the left
      const kw=maxKW();
      VV.forEach(j=>withStaff(j,()=>{const t=STV()[j],yj=p=>sy+(staffY(j)-TT)+p*SP/2;
@@ -2585,13 +2589,18 @@ function buildScore(){ovV={};ovSpH={};ovHpH={};ovIt={};
        o+=clefSvg(CLEF,x0+7,yj);
        {for(let m=0;m<Math.abs(keyF);m++)o+=G(keyF>0?0xE262:0xE260,x0+38+m*9,yj(ksP(m,keyF>0,CLEF)))}
        if(preT(row))o+=tsSvg(x0+40+kw,yj);
-       if(NS>1&&t.k===0)o+=`<text x="${x0-(INSTR[t.pt.inst].grand?14:10)}" y="${yj(INSTR[t.pt.inst].grand&&t.pt.st.length>1?10:5)}" text-anchor="end" font-family="-apple-system,system-ui,sans-serif" font-size="10" fill="#333">${IN().s}</text>`}))});
+       if(NS>1&&t.k===0)o+=`<text x="${x0-(INSTR[t.pt.inst].grand?14:10)}" y="${yj(INSTR[t.pt.inst].grand&&t.pt.st.length>1?10:5)}" text-anchor="end" font-family="-apple-system,system-ui,sans-serif" font-size="10" fill="#333">${escH(first?IN().n:IN().s)}</text>`}))});   // full names on the first line, short ones after (as in Sibelius)
+    if(first&&TEMPO){const ty=sy+(staffY(VV[0])-TT)-(((sig[row[0]]&&sig[row[0]].cs)||[]).length?40:22);o+=`<text x="${x0}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="#111">${SWING?'Swing':''}</text><text x="${x0+(SWING?44:0)}" y="${ty}" font-family="Bravura" font-size="24" fill="#111">\uECA5</text><text x="${x0+(SWING?44:0)+13}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="#111">= ${TEMPO}</text>`}   // the tempo mark over the first bar
     o+=`<line x1="${x0}" x2="${x0}" y1="${yy(0)}" y2="${yy(8)+GH}" stroke="#000" stroke-width="1.4"/>`+groupMarks(x0,j=>sy+staffY(j)-TT);
-    if(!preT(row))o+=`<text x="${x0}" y="${yy(0)-12}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="11" fill="#444">${row[0]+(pickup?0:1)}</text>`;
+    if(row[0]>0)o+=`<text x="${x0}" y="${yy(0)-12}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="11" fill="#444">${row[0]+(pickup?0:1)}</text>`;
     row.forEach(i=>{const w=wOf(i);OV_ROW0=i===row[0];OV_ROWEND=i===row[row.length-1];const b=drawBare(i,L+w+10);OV_ROW0=OV_ROWEND=false;
       o+=`<g data-g="${i}">`+`<g transform="translate(${x-L},${sy-TT})">${b.inner}</g></g>`;
       ovGeo[i]={x,w,sy};
       hits+=`<rect data-b="${i}" data-line="${si}" x="${x}" y="${yy(0)-30}" width="${w}" height="${4*SP+60+GH}" fill="transparent"/>`;x+=w});
+    if(cw)atBar(nx,()=>{const kw=cKey?maxKW():0;VV.forEach(j=>withStaff(j,()=>{const yj=p=>sy+(staffY(j)-TT)+p*SP/2;
+        for(let l=0;l<5;l++)o+=`<line x1="${x}" x2="${x+cw-4}" y1="${yj(2*l)}" y2="${yj(2*l)}" stroke="#000" stroke-width="1"/>`;
+        if(cKey)for(let m=0;m<Math.abs(keyF);m++)o+=G(keyF>0?0xE262:0xE260,x+8+m*9,yj(ksP(m,keyF>0,CLEF)));
+        if(cTs)o+=tsSvg(x+8+kw+(cKey&&kw?2:0),yj)}))});
   });
   ({cur,notes,tups,sel,rng}=sv);VBW0=260;OV_BARE=false;render();
   if(playFrom.bar>=bars.length)playFrom={bar:0,beat:0};
@@ -2823,7 +2832,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797564764';
+const APPV='1797585042';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
