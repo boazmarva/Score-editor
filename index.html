@@ -1093,7 +1093,15 @@ function toConcHead(h,j,bi){const f=staffInfo(j,bi),aA=h.p+f.cl,m=natMidi(aA)+(h
 function fromConcHead(q,j,bi){const f=staffInfo(j,bi);let aB=q.a-f.d;const t=natMidi(q.a)+q.alt+f.c;let a=t-natMidi(aB);while(a>2){aB--;a=t-natMidi(aB)}while(a<-2){aB++;a=t-natMidi(aB)}
   const o={p:aB-f.cl};if(a!==keyAltK(aB,f.kd))o.alt=a;return o}
 const barOf=(j,bi)=>j===stf&&bi===cur?(bars[cur]={notes,tups}):STV()[j].b[bi];
-function grab(j,bi,A,Z){const br=barOf(j,bi);
+// "Copy only…": notes (rhythm and pitches) · rhythm (as slashes with stems) · chord symbols · articulations · lines — Paste then puts in only that
+let COPYF=null;const CFN={notes:'notes',rhythm:'the rhythm',cs:'chord symbols',art:'articulations',lines:'lines'};
+function grab(j,bi,A,Z){const g=grab0(j,bi,A,Z),f=COPYF,br=barOf(j,bi);if(!f)return g;g.f=f;
+  if(f==='notes'||f==='rhythm'){g.cs=undefined;g.notes.forEach(m=>{delete m.art;if(f==='rhythm'&&!m.rest)m.rs=1})}
+  else{const src=br.notes.filter(m=>!m.rest&&m.T>=A-EPS&&m.T<Z-EPS);g.notes=[];g.tups=[];if(f!=='cs')g.cs=undefined;
+    if(f==='art')g.arts=src.filter(m=>m.art&&Object.keys(m.art).length).map(m=>({T:m.T-A,art:{...m.art}}));
+    if(f==='lines')g.lines=src.flatMap(m=>(m.sp||[]).map(x=>({t:x.t,T:m.T-A,db:x.db||0,zT:x.db?x.T:x.T-A})))}
+  return g}
+function grab0(j,bi,A,Z){const br=barOf(j,bi);
   return{len:Z-A,cs:j===VIS()[0]?csGrab(bi,A,Z):undefined,notes:br.notes.filter(m=>m.T>=A-EPS&&m.T+m.d<=Z+EPS).map(m=>{const o={T:m.T-A,d:m.d};if(m.rest)o.rest=true;else{o.hs=heads(m).map(h=>toConcHead(h,j,bi));if(m.tie)o.tie=true;if(m.art)o.art={...m.art}}return o}),
     tups:br.tups.filter(u=>u.T>=A-EPS&&u.T+u.span<=Z+EPS).map(u=>({...u,T:u.T-A}))}}
 // chord symbols go along with the music of the top staff when it's cut, copied, pasted or deleted
@@ -1101,10 +1109,17 @@ function csClear(bi,A,Z){const L=sig[bi]&&sig[bi].cs;if(!L)return;sig[bi].cs=L.f
 function csGrab(bi,A,Z){return((sig[bi]&&sig[bi].cs)||[]).filter(c=>c.T>=A-EPS&&c.T<Z-EPS).map(c=>({...c,T:c.T-A}))}
 function clearIn(br,A,Z){br.notes=br.notes.filter(m=>m.T+m.d<=A+EPS||m.T>=Z-EPS);br.tups=br.tups.filter(u=>u.T+u.span<=A+EPS||u.T>=Z-EPS)}
 // put one piece into bar bi of staff j from beat P (what doesn't fit before the barline is left out)
-function put(seg,j,bi,P){while(bi>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));const br=barOf(j,bi),bl=barLen(bi),Z=Math.min(bl,P+seg.len);clearIn(br,P,Z);
+function put(seg,j,bi,P){while(bi>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));const br=barOf(j,bi),bl=barLen(bi),Z=Math.min(bl,P+seg.len);
+  if(seg.f==='cs'||seg.f==='art'||seg.f==='lines'){   // only that: the notes there stay as they are
+    if(seg.f==='cs'&&seg.cs&&j===VIS()[0]){csClear(bi,P,Z);const add=seg.cs.filter(c=>P+c.T<Z-EPS).map(c=>({...c,T:P+c.T}));if(add.length){const L=csList(bi);L.push(...add);L.sort((a,b)=>a.T-b.T)}}
+    const at=T=>br.notes.find(n=>!n.rest&&Math.abs(n.T-T)<EPS);
+    if(seg.f==='art')(seg.arts||[]).forEach(a=>{const n=at(P+a.T);if(n)n.art=Object.assign(n.art||{},a.art)});
+    if(seg.f==='lines')(seg.lines||[]).forEach(L=>{const n=at(P+L.T);if(!n)return;while(bi+L.db>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));n.sp=(n.sp||[]).filter(x=>x.t!==L.t);n.sp.push({t:L.t,db:L.db,T:Math.min(L.db?L.zT:P+L.zT,barLen(bi+L.db))})});
+    if(j===stf&&bi===cur)({notes,tups}=br);return{Z,nn:[]}}
+  clearIn(br,P,Z);
   const nt=seg.tups.filter(u=>P+u.T+u.span<=bl+EPS).map(u=>({...u,T:P+u.T})),drop=m=>seg.tups.some(u=>m.T>=u.T-EPS&&m.T<u.T+u.span-EPS&&P+u.T+u.span>bl+EPS);
   const nn=seg.notes.filter(m=>P+m.T+m.d<=bl+EPS&&!drop(m)).map(m=>{const o={T:P+m.T,d:m.d};if(m.rest){o.rest=true;return o}
-    const hs=m.hs.map(q=>fromConcHead(q,j,bi));o.p=hs[0].p;if(hs[0].alt!==undefined)o.alt=hs[0].alt;if(hs.length>1)o.ch=hs.slice(1);if(m.tie)o.tie=true;if(m.art)o.art={...m.art};return o});
+    const hs=m.hs.map(q=>fromConcHead(q,j,bi));o.p=hs[0].p;if(hs[0].alt!==undefined)o.alt=hs[0].alt;if(hs.length>1)o.ch=hs.slice(1);if(m.tie)o.tie=true;if(m.art)o.art={...m.art};if(m.rs){o.p=4;delete o.alt;delete o.ch;o.hs='sl'}return o});   // (rhythm: slash noteheads with stems)
   if(seg.cs&&j===VIS()[0]){csClear(bi,P,Z);const add=seg.cs.filter(c=>P+c.T<Z-EPS).map(c=>({...c,T:P+c.T}));if(add.length){const L=csList(bi);L.push(...add);L.sort((a,b)=>a.T-b.T)}}
   br.tups.push(...nt);br.notes.push(...nn);br.notes.sort((a,b)=>a.T-b.T);if(j===stf&&bi===cur)({notes,tups}=br);return{Z,nn}}
 function copyRange(){const st=rngSt();clip={segs:[grab(st?st[0]:stf,cur,rng.T0,rng.T1)]};if(st)clip.more=st.slice(1).map(j=>[grab(j,cur,rng.T0,rng.T1)])}   // several instruments: the top one, and the ones under it
@@ -3154,14 +3169,17 @@ document.getElementById('ov').addEventListener('scroll',placeOvMv,{passive:true}
 const edMore=document.createElement('div');edMore.className='edmore';document.body.appendChild(edMore);
 const UPI='<svg viewBox="0 0 20 20"><path d="M5 12l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',DNI='<svg viewBox="0 0 20 20"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function edMoreItems(){const av=k=>{const b=editBar.querySelector(`[data-e="${k}"]`);return b&&b.style.display!=='none'},it=[];
-  if(av('insbar'))it.push(['insbar','Insert bar']);if(av('rmbar'))it.push(['rmbar',editBar.querySelector('[data-e="rmbar"]').textContent]);if(av('shift'))it.push(['shift','Shift…']);
+  if(av('copy'))it.push(['copyf','Copy only…']);if(av('insbar'))it.push(['insbar','Insert bar']);if(av('rmbar'))it.push(['rmbar',editBar.querySelector('[data-e="rmbar"]').textContent]);if(av('shift'))it.push(['shift','Shift…']);
   const c=ovOn&&editBar.classList.contains('on')?mvCan():null;if(c&&c.up)it.push(['up',UPI+'To line above']);if(c&&c.down)it.push(['down',DNI+'To line below']);return it}
 function edMoreSync(){const m=editBar.querySelector('[data-e="more"]');if(!m)return;const v=edMoreItems().length?'':'none';if(m.style.display!==v)m.style.display=v;if(!editBar.classList.contains('on'))edMoreClose()}
 function edMoreClose(){edMore.classList.remove('on')}
 function edMoreToggle(){if(edMore.classList.contains('on')){edMoreClose();return}const it=edMoreItems();if(!it.length)return;edMore.innerHTML=it.map(([k,t])=>`<button data-m="${k}">${t}</button>`).join('');edMore.classList.add('on');
   const r=editBar.getBoundingClientRect(),w=edMore.offsetWidth,h=edMore.offsetHeight;edMore.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,r.left+r.width/2))+'px';edMore.style.top=(r.bottom+8+h<innerHeight-8?r.bottom+8:Math.max(8,r.top-8-h))+'px'}
 edMore.addEventListener('pointerdown',e=>e.stopPropagation());
-edMore.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const k=b.dataset.m;edMoreClose();
+edMore.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const k=b.dataset.m;
+  if(k==='copyf'){edMore.innerHTML=[['notes','Notes'],['rhythm','Rhythm (as slashes)'],['cs','Chord symbols'],['art','Articulations'],['lines','Lines']].map(([f,t])=>`<button data-m="f:${f}">${t}</button>`).join('');return}   // what to copy
+  edMoreClose();
+  if(k.startsWith('f:')){const t=editBar.querySelector('[data-e="copy"]');COPYF=k.slice(2);try{if(t)t.click()}finally{const f=COPYF;COPYF=null;if(clip&&clip.segs[0].f===f)ovToast('Copied '+CFN[f]+' only — tap where it should go, then Paste')}return}
   if(k==='up'||k==='down'){ovMove(k==='up'?-1:1);return}const t=editBar.querySelector(`[data-e="${k}"]`);if(t)t.click()});
 document.addEventListener('pointerdown',e=>{if(edMore.classList.contains('on')&&!edMore.contains(e.target)&&!editBar.contains(e.target))edMoreClose()},true);
 new MutationObserver(edMoreSync).observe(editBar,{attributes:true,subtree:true,attributeFilter:['class','style']});
@@ -3268,7 +3286,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797625896';
+const APPV='1797626662';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
