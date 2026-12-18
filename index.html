@@ -299,7 +299,7 @@ const headMarks=b=>{const S=sig[b]||{},r=[];if(S.rm)r.push({t:'rm',s:rehL(b)});i
   if(S.rx>2)r.push({t:'rx',e:1,s:'Play '+S.rx+'×'});if(S.fi)r.push({t:'fi',e:1,s:'Fine'});if(S.tc)r.push({t:'tc',e:1,s:'To Coda'});if(S.jp&&JPT[S.jp])r.push({t:'jp',e:1,s:JPT[S.jp]});return r};
 const tmList=b=>{const r=[];if(b===0)r.push({T:0,v:TEMPO,base:1});const t=sig[b]&&sig[b].tm;if(t&&!(b===0&&t.T<1e-9))r.push({T:t.T,v:t.v});return r};
 const tempoBefore=(b,T)=>{for(let j=b;j>=0;j--){const t=sig[j]&&sig[j].tm;if(t&&(j<b||t.T<=T+1e-9))return t.v}return TEMPO};   // the tempo in force at a point (score order)
-let tmSel=null;   // the selected tempo mark {b,T}
+let tmSel=null,selGone=0;   // the selected tempo mark {b,T}
 let MIN=false;const minAt=i=>{for(let j=i;j>=0;j--)if(sig[j]&&sig[j].key!==undefined)return !!sig[j].min;return false};   // a minor key: same signature as its relative major
 const tsChg=i=>i===0||(!(i===1&&pickup)&&String(tsAt(i))!==String(tsAt(i-1))),keyChg=i=>i>0&&!(i===1&&pickup)&&keyAt(i)!==keyAt(i-1);
 const clefChg=i=>i>0&&!(i===1&&pickup)&&clefAt(stf,i)!==clefAt(stf,i-1);
@@ -2003,7 +2003,7 @@ function hmEdit(){const el=hmSel&&document.querySelector(`${ovOn?'#ovsvg':'#sc'}
   editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,r.left+r.width/2))+'px';editBar.style.top=Math.max(60,r.top-8)+'px';editBar.classList.add('on')}
 {let g=null;const hit=(x,y)=>{const top=document.elementFromPoint(x,y);if(!top||!top.closest||!top.closest('#sc,#ovsvg'))return null;let best=null,bd=1e9;for(const el of document.querySelectorAll('#sc [data-hm],#ovsvg [data-hm]')){const r=el.querySelector('[data-hit]').getBoundingClientRect();if(r.width&&x>=r.left-2&&x<=r.right+2&&y>=r.top-2&&y<=r.bottom+2){const d=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);if(d<bd){bd=d;best=el}}}return best};   // (overlapping: the one under the finger's centre)
  document.addEventListener('pointerdown',e=>{if(editBar.contains(e.target)||(typeof edMore!=='undefined'&&edMore.contains(e.target)))return;const el=hit(e.clientX,e.clientY);
-   if(!el){if(hmSel){hmSel=null;editBar.classList.remove('on');document.querySelectorAll('[data-hm]').forEach(g=>g.querySelectorAll('text,rect:not([data-hit])').forEach(t=>t.setAttribute(t.tagName==='text'?'fill':'stroke','#000')))}return}
+   if(!el){if(hmSel){hmSel=null;selGone=performance.now();editBar.classList.remove('on');document.querySelectorAll('[data-hm]').forEach(g=>g.querySelectorAll('text,rect:not([data-hit])').forEach(t=>t.setAttribute(t.tagName==='text'?'fill':'stroke','#000')))}return}
    e.stopPropagation();e.preventDefault();const b=+el.dataset.hb,t=el.dataset.ht,j=+el.dataset.hj,T=+el.dataset.hq,fn=t==='fe'?fmNote(b,j,T):null,ho=(t==='fe'?fn&&fn.fo:((sig[b]||{}).ho||{})[t])||{x:0,y:0},sv=el.ownerSVGElement,vb=sv&&sv.viewBox&&sv.viewBox.baseVal,rw=sv&&sv.getBoundingClientRect().width;g={b,t,j,T,fn,k:el.dataset.hk,x:e.clientX,y:e.clientY,el,ox:ho.x,oy:ho.y,kk:vb&&vb.width&&rw?vb.width/rw:1,moved:false}},true);   // (score units per screen pixel)
  // drag: it follows your finger (and stays where you let go)
  document.addEventListener('pointermove',e=>{if(!g)return;e.stopPropagation();if(g.t==='rp')return;if(!g.moved&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<6)return;g.moved=true;editBar.classList.remove('on');
@@ -2022,7 +2022,7 @@ function hmEdit(){const el=hmSel&&document.querySelector(`${ovOn?'#ovsvg':'#sc'}
 {let g=null,noClk=0;const hit=(x,y)=>{const top=document.elementFromPoint(x,y);if(!top||!top.closest||!top.closest('#sc,#ovsvg'))return null;for(const el of document.querySelectorAll('#sc [data-tempo],#ovsvg [data-tempo]')){const r=(el.querySelector('rect')||el).getBoundingClientRect();   /* (its own box: the music font's text boxes reach far below the mark) */if(r.width&&x>=r.left-4&&x<=r.right+4&&y>=r.top-4&&y<=r.bottom+4)return el}return null};
  document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#tempoEd'))return;
    if(tmEd){closeTempoEd();e.stopPropagation();e.preventDefault();noClk=performance.now();return}   // a tap outside the editor closes it (and does nothing else)
-   const el=hit(e.clientX,e.clientY);if(!el){if(tmSel){tmSel=null;tmPaint()}return}
+   const el=hit(e.clientX,e.clientY);if(!el){if(tmSel){tmSel=null;tmPaint();selGone=performance.now()}return}
    e.stopPropagation();e.preventDefault();const b=+el.dataset.tb,T=+el.dataset.tt;g={b,T,x:e.clientX,y:e.clientY,held:false};g.t=setTimeout(()=>{if(!g)return;g.held=true;tmSel={b,T};tmPaint();openTempoEd(b,T,false)},450)},true);
  document.addEventListener('pointermove',e=>{if(g){e.stopPropagation();if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>10&&!g.held){clearTimeout(g.t);g=null}}},true);
  const up=e=>{if(!g){tempoFocus();return}e.stopPropagation();clearTimeout(g.t);const o=g;g=null;noClk=performance.now();if(o.held){tempoFocus();return}
@@ -2847,7 +2847,7 @@ sc.addEventListener('pointerdown',e=>{
    {const u=tupHit.find(u=>q.x>=u.x1&&q.x<=u.x2&&Math.abs(q.y-u.y)<10);if(u){const T0=u.t.T,T1=u.t.T+u.t.span;selTie=null;selSpan=null;sel=null;rng={T0,T1};press={spTap:1};render();return}}   // a tuplet's number / bracket: the whole tuplet, blue   // tap a slur / hairpin: it's selected (Delete removes it)
    if(vHit&&q.x>=vHit.x1-6&&q.x<=vHit.x2+18&&Math.abs(q.y-vHit.y)<16){selVolta={b:cur};selSpan=null;sel=null;rng=null;{const g0=voltaGroup(cur);press={vd:{v:vHit.v,x1:vHit.x1,x2:vHit.x2,armed:true,sx:e.clientX,lPx:(()=>{const m=sc.getScreenCTM();return m.a*X0+m.e})(),rPx:(()=>{const m=sc.getScreenCTM();return Math.min(innerWidth,m.a*R+m.e)})(),left:g0[0]===cur&&Math.abs(q.x-vHit.x1)<Math.abs(q.x-vHit.x2)}}}render();return}   // an ending: selected; drag its end sideways to make it longer/shorter
    {const u=1/((sc.getScreenCTM()||{a:1}).a||1),c=csHit.find(c=>q.x>=c.x1-4*u&&q.x<=c.x2&&q.y>=c.y-34*u&&q.y<=c.y+16*u);if(c){   /* a finger-sized target around the symbol (in screen pixels) */const d={c:c.c,T:c.T,x0:e.clientX,y0:e.clientY,ox:c.c.ox||0,oy:c.c.oy||0,h0:hist.length,moved:false};d.ht=setTimeout(()=>{if(press&&press.csd===d&&!d.moved){d.held=true;csSel={b:cur,T:d.T,t:0,menu:true};sel=null;rng=null;render()}},450);press={csd:d};return}   /* hold: Cut · Copy · Paste · Delete */}   // a chord symbol: tap = edit it, drag = move it
-   if(selSpan||selVolta||csSel||clefSel||selTie){selSpan=null;selVolta=null;csSel=null;clefSel=false;selTie=null;render()}}
+   if(selSpan||selVolta||csSel||clefSel||selTie||rng||performance.now()-selGone<600){selSpan=null;selVolta=null;csSel=null;clefSel=false;selTie=null;rng=null;selGone=0;editBar.classList.remove('on');press={spTap:1};render();return}}   // something blue: a tap anywhere just lets it go (it doesn't write)
   if(VIS().length>1){const q=hitAt(e).q;let k=stf,bd=1e9;VIS().forEach(j=>{const d=Math.abs(q.y-(staffY(j)+2*SP));if(d<bd){bd=d;k=j}});if(k!==stf){const wasFocus=FOCUS;setStaff(k);render();if(wasFocus){press=null;return}}}   // touching a staff writes in it; a faded one (focus view) is only brought forward by the tap
   const h=hitAt(e);
   const inY=h.q.y>y(0)-30&&h.q.y<y(8)+30,sR=isStartT(blines[cur-1]),atStart=(sR&&h.q.x>X0-24&&h.q.x<X0)||h.q.x<L+16;   // the barline a bar starts with
@@ -3292,7 +3292,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797628603';
+const APPV='1797628964';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
