@@ -1842,7 +1842,7 @@ function editTempo(){const t=document.querySelector('[data-tval]'),svg=document.
   const fs=Math.max(13,12*k);Object.assign(inp.style,{position:'fixed',left:(r.left+r.width*.32)+'px',top:(r.top+r.height/2-fs*.8)+'px',width:Math.max(46,fs*3)+'px',height:(fs*1.6)+'px',font:`bold ${fs}px Georgia,'Times New Roman',serif`,border:'0',borderRadius:'6px',background:'rgba(43,108,214,.12)',outline:'2px solid rgba(43,108,214,.6)',padding:'0 4px',zIndex:60,color:'#111'});
   t.style.visibility='hidden';document.body.appendChild(inp);inp.focus();inp.select();let done=false;
   const fin=ok=>{if(done)return;done=true;const v=Math.round(parseFloat(inp.value));inp.remove();t.style.visibility='';
-    if(ok&&isFinite(v)&&v!==TEMPO){TEMPO=Math.max(20,Math.min(300,v));tempoMark();if(playing)playOn();else render();ovToast('Tempo ♩ = '+TEMPO)}};
+    if(ok&&isFinite(v)&&v!==TEMPO){TEMPO=Math.max(1,Math.min(500,v));tempoMark();if(playing)playOn();else render();ovToast('Tempo ♩ = '+TEMPO)}};
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape')fin(false)});inp.addEventListener('blur',()=>fin(true))}
 const tempoMark=()=>document.querySelectorAll('[data-tval]').forEach(t=>{t.textContent='= '+TEMPO});   // the full score's tempo mark follows the menu
 function playOn(){if(!playing||!playing.pos)return;const L=.12,c=actx(),p=playing.pos(L),S=playing.seq.slice(p.k);if(!S.length)return;   // (the new start is 0.12s ahead: it picks up from where the music will be then)
@@ -2727,7 +2727,7 @@ function buildScore(){ovV={};ovSpH={};ovHpH={};ovIt={};
        {for(let m=0;m<Math.abs(keyF);m++)o+=G(keyF>0?0xE262:0xE260,x0+38+m*9,yj(ksP(m,keyF>0,CLEF)))}
        if(preT(row))o+=tsSvg(x0+40+kw,yj);
        if(NS>1&&t.k===0)o+=`<text x="${x0-(INSTR[t.pt.inst].grand?14:10)}" y="${yj(INSTR[t.pt.inst].grand&&t.pt.st.length>1?10:5)}" text-anchor="end" font-family="-apple-system,system-ui,sans-serif" font-size="10" fill="#333">${escH(first?IN().n:IN().s)}</text>`}))});   // full names on the first line, short ones after (as in Sibelius)
-    if(first&&TEMPO){const ty=sy+(staffY(VV[0])-TT)-(((sig[row[0]]&&sig[row[0]].cs)||[]).length?62:54);o+=`<text x="${x0}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="#111">${SWING?'Swing':''}</text><text x="${x0+(SWING?44:0)}" y="${ty}" font-family="Bravura" font-size="24" fill="#111">\uECA5</text><text x="${x0+(SWING?44:0)+13}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="#111" data-tval="1">= ${TEMPO}</text><rect data-tempo="1" x="${x0-8}" y="${ty-24}" width="${(SWING?44:0)+82}" height="34" fill="transparent"/>`}   /* tap or hold the tempo mark: the tempo menu */   // the tempo mark over the first bar
+    if(first&&TEMPO){const ty=sy+(staffY(VV[0])-TT)-(((sig[row[0]]&&sig[row[0]].cs)||[]).length?62:54);o+=`<text x="${x0}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="${tempoSel?'#2b6cd6':'#111'}" data-tm="1">${SWING?'Swing':''}</text><text x="${x0+(SWING?44:0)}" y="${ty}" font-family="Bravura" font-size="24" fill="${tempoSel?'#2b6cd6':'#111'}" data-tm="1">\uECA5</text><text x="${x0+(SWING?44:0)+13}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="${tempoSel?'#2b6cd6':'#111'}" data-tm="1" data-tval="1">= ${TEMPO}</text><rect data-tempo="1" x="${x0-8}" y="${ty-24}" width="${(SWING?44:0)+82}" height="34" fill="transparent"/>`}   /* tap or hold the tempo mark: the tempo menu */   // the tempo mark over the first bar
     o+=`<line x1="${x0}" x2="${x0}" y1="${yy(0)}" y2="${yy(8)+GH}" stroke="#000" stroke-width="1.4"/>`+groupMarks(x0,j=>sy+staffY(j)-TT);
     if(row[0]>0)o+=`<text x="${x0}" y="${yy(0)-12}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="11" fill="#444">${row[0]+(pickup?0:1)}</text>`;
     row.forEach(i=>{const w=wOf(i);OV_ROW0=i===row[0];OV_ROWEND=i===row[row.length-1];const b=drawBare(i,L+w+10);OV_ROW0=OV_ROWEND=false;
@@ -2796,7 +2796,8 @@ let ovHeld=0,ovTouchUp=-1e9;var scQuiet=0;
 document.getElementById('ov').addEventListener('click',e=>{if(ovDrag.used){ovDrag.used=false;return}if(performance.now()<(ovDrag.noTap||0))return;
   if(performance.now()-ovTouchUp<700&&e.target.closest&&e.target.closest('#ovsvg')){const E={target:e.target,clientX:e.clientX,clientY:e.clientY};clearTimeout(ovHeld);ovHeld=setTimeout(()=>{ovHeld=0;if(ovOn)ovTapAct(E)},150);return}   // a tap on the music waits 0.15s (a quick double tap's second tap comes sooner): then the bar opens and this tap never happens. A slower double tap still opens it, taking this tap back
   ovTapAct(e)});
-function ovTapAct(e){if(e.target&&e.target.closest&&e.target.closest('[data-tempo]')){editTempo();return}
+var tempoSel=false;const tempoPaint=()=>document.querySelectorAll('[data-tm]').forEach(t=>t.setAttribute('fill',tempoSel?'#2b6cd6':'#111'));
+function ovTapAct(e){if(e.target&&e.target.closest&&e.target.closest('[data-tempo]')){tempoSel=true;tempoPaint();return}if(tempoSel){tempoSel=false;tempoPaint()}   // the tempo mark is an element like the others: a tap selects it (blue), holding it edits it
   if(selVolta||selSpan){selVolta=null;selSpan=null;editBar.classList.remove('on');openOverview();return}
   if(ovPaste&&clip){const r=e.target.closest('rect[data-b]');if(r){const i=+r.dataset.b,q=ovPt(e),j=ovStaff(i,q),it=ovItem(i,j,q.x);ovSel={j,a:{b:i,T:it.T},z:{b:i,T:it.E}};drawOvSel();placeOvEdit();return}   // picking where to paste
     ovPaste=false;ovSel=null;drawOvSel();editBar.classList.remove('on');return}
@@ -2970,7 +2971,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797593195';
+const APPV='1797593306';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
