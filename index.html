@@ -593,12 +593,13 @@ function noteSvg(it,c,bm,selP){
     o+=q.par?G(0xE26B,ex,yy,f)+G(ACC[q.a],ex-5,yy,f)+G(0xE26A,ex-7-ACW[q.a],yy,f):G(ACC[q.a],ex,yy,f)});
   ps.forEach(p=>{const X=PERC&&drumAt(p).x;o+=G(X?(v>=4?0xE0A7:v>=2?0xE0A8:0xE0A9):(v>=4?0xE0A2:v>=2?0xE0A3:0xE0A4),x-hw/2+dxOf[p],y(p),` fill="${hc(p)}"`);
     if(it.dot)o+=G(0xE1E7,x+hw/2+3+right,p%2===0?y(p)-SP/2:y(p),` fill="${hc(p)}"`)});
+  const ca=cpHas('art',it.n)?'#2b6cd6':c;   // (copied with Copy only: blue)
   if(it.n&&it.n.art&&!it.cont&&!it.rest){const A=it.n.art,dir=v>=4?-1:(up?1:-1);let q=(dir>0?lo:hi)+dir*2;   // articulations
     for(const [a,ga,gb] of [['st',0xE4A2,0xE4A3],['te',0xE4A4,0xE4A5],['ac',0xE4A0,0xE4A1]]){if(!A[a])continue;if(a==='ac')q+=dir;if(q>=0&&q<=8&&q%2===0)q+=dir;
-      o+=`<text x="${x}" y="${y(q)+(dir<0?SP*.35:-SP*.35)}" text-anchor="middle" font-family="Bravura" font-size="${4*SP}" fill="${c}">${String.fromCodePoint(dir<0?ga:gb)}</text>`;q+=dir*2}}
-  if(it.n&&it.n.art&&it.n.art.tr&&!it.cont&&!it.rest)o+=`<text x="${x}" y="${Math.min(y(0),(up&&v<4?y(hi)-35:y(hi)))-9}" text-anchor="middle" font-family="Bravura" font-size="${4*SP}" fill="${c}">\u{E566}</text>`;   // trill
+      o+=`<text x="${x}" y="${y(q)+(dir<0?SP*.35:-SP*.35)}" text-anchor="middle" font-family="Bravura" font-size="${4*SP}" fill="${ca}">${String.fromCodePoint(dir<0?ga:gb)}</text>`;q+=dir*2}}
+  if(it.n&&it.n.art&&it.n.art.tr&&!it.cont&&!it.rest)o+=`<text x="${x}" y="${Math.min(y(0),(up&&v<4?y(hi)-35:y(hi)))-9}" text-anchor="middle" font-family="Bravura" font-size="${4*SP}" fill="${ca}">\u{E566}</text>`;   // trill
   if(PERC&&it.n&&it.n.art&&(it.n.art.op||it.n.art.cl)&&!it.cont&&!it.rest&&ps.includes(-1)){const top=up&&v<4?Math.min(y(hi),bm?bm.yAt(x+STEM_X):y(hi)-35):y(hi),cy=top-10-(it.n.art.tr?16:0);o+=it.n.art.op?`<circle cx="${x}" cy="${cy}" r="3.2" fill="none" stroke="${c}" stroke-width="1.3"/>`:`<path d="M${x-3.8} ${cy}h7.6M${x} ${cy-3.8}v7.6" fill="none" stroke="${c}" stroke-width="1.4"/>`}   // open hi-hat: a small o above it (it stays open until a +)
-  if(it.n&&it.n.art&&it.n.art.fe&&!it.cont){const A=it.n.art,st=up&&v<4?(bm?bm.yAt(x+STEM_X):Math.min(y(hi)-35,y(4))):y(hi),ab=(v>=4||!up)?['st','te','ac'].filter(a=>A[a]).length*12:0;o+=fermSvg(it.n,x,Math.min(y(0)-8,st-10-ab)-(A.tr?22:0),c)}
+  if(it.n&&it.n.art&&it.n.art.fe&&!it.cont){const A=it.n.art,st=up&&v<4?(bm?bm.yAt(x+STEM_X):Math.min(y(hi)-35,y(4))):y(hi),ab=(v>=4||!up)?['st','te','ac'].filter(a=>A[a]).length*12:0;o+=fermSvg(it.n,x,Math.min(y(0)-8,st-10-ab)-(A.tr?22:0),ca)}
   if(v<4){const sx=up?x+STEM_X:x-STEM_X;let ey;
     if(bm)ey=bm.yAt(sx);else{ey=up?y(hi)-35:y(lo)+35;if(up&&ey>y(4))ey=y(4);if(!up&&ey<y(4))ey=y(4)}
     o+=`<line x1="${sx}" x2="${sx}" y1="${up?y(lo)-1.7:y(hi)+1.7}" y2="${ey}" stroke="${c}" stroke-width="1.2"/>`;
@@ -927,7 +928,7 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
   if(ovK){for(let i=0;i<Math.abs(keyF);i++)o+=G(keyF>0?0xE262:0xE260,L+8+so+(ovC?22:0)+i*9,y(ksP(i,keyF>0,CLEF)))}
   if(ovT)o+=tsSvg(L+8+so+(ovC?22:0)+(ovK?KW+4:0),y);
   const I=IN(),outR=it=>{if(it.rest||!it.n)return false;return heads(it.n).some(h=>{const m=midiOf(h.p,h.alt??keyAlt(h.p));return m<I.lo||m>I.hi})};   // notes the instrument can't play are red
-  const SC=shiftOn?'#000':'#2b6cd6',col=it=>active&&it.n===sel?SC:outR(it)?'#d0342c':'#000';   // (Shift on: the note stays dark on its yellow band)
+  const SC=shiftOn?'#000':'#2b6cd6',col=it=>active&&it.n===sel?SC:cpHas(['notes','rhythm'],it.n)?'#2b6cd6':outR(it)?'#d0342c':'#000';   // (Shift on: the note stays dark on its yellow band)
   // beams: sloped at most one space, kept clear of every notehead in the group
   const beamOf=new Map();
   beamGroups(its).forEach(g=>{
@@ -973,7 +974,7 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
    ALL.forEach(S=>{if(cur<S.a.b||cur>S.z.b)return;const inA=S.a.b===cur,inZ=S.z.b===cur;
      const itAt=T=>its.find(it=>!it.cont&&!it.rest&&Math.abs(it.T-T)<EPS)||its.find(it=>!it.cont&&Math.abs(it.T-T)<EPS);
      const ia=inA?itAt(S.a.T):null,iz=inZ?itAt(S.z.T):null;
-     const cS=selSpan&&selSpan.n===S.n&&selSpan.t===S.t?'#2b6cd6':'#000',xEnd=T=>{if(T>=BL()-EPS)return R-6;const it=itAt(T);return it?it.x-10:X0};
+     const cS=(selSpan&&selSpan.n===S.n&&selSpan.t===S.t||cpHas('lines',S.n))?'#2b6cd6':'#000',xEnd=T=>{if(T>=BL()-EPS)return R-6;const it=itAt(T);return it?it.x-10:X0};
      if(S.t==='8va'||S.t==='8vb'){const up=S.t==='8va',Yb=ottY(S),Yl=Yb-8,xa=inA?(ia?ia.x-6:X0-8):OV_BARE&&!OV_ROW0?L:X0-10,xb=inZ?xEnd(S.z.T):OV_BARE?R:R-4;let tx=xa;
        if(inA){o+=`<text x="${xa}" y="${Yb}" font-family="Bravura" font-size="36" fill="${cS}">${up?'\uE511':'\uE51C'}</text>`;tx=xa+(up?31.9:28.7)+3}
        else if(!OV_BARE||OV_ROW0){o+=`<text x="${xa}" y="${Yb}" font-family="Bravura" font-size="36" fill="${cS}">\uE51A\uE510\uE51B</text>`;tx=xa+23.8+3}   // carried on from before: (8)
@@ -984,25 +985,25 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
        if(xb-lx>1)o+=`<path d="M${lx} ${Yl}H${xb}${inZ?`V${Yl-12}`:''}" fill="none" stroke="${cS}" stroke-width="${cS==='#000'?1.2:2}"/>`;
        EXT.b=Math.max(EXT.b,Yp+4);if(active){spHit.push({S,x1:xa,x2:xb,y:Yp-6});if(inZ)hpHit.push({S,x:xb,y:Yl-6})}return}
      if(S.t==='gl'){const zN=inZ&&iz&&iz.n&&!iz.rest?iz.n:null,pa=S.n.p,pz=zN?zN.p:pa,xa=ia?ia.x+9:X0-6,xb=iz?iz.x-9-(zN&&(zN.alt!==undefined)?10:0):R-4,ya=inA?y(pa):y(pa)+(y(pz)-y(pa))*.5,yb=inZ?y(pz):y(pa)+(y(pz)-y(pa))*.5;if(xb-xa<4)return;
-       const cl=selSpan&&selSpan.n===S.n&&selSpan.t===S.t?'#2b6cd6':'#000';o+=`<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="${cl}" stroke-width="1.3"/>`;
+       const cl=(selSpan&&selSpan.n===S.n&&selSpan.t===S.t||cpHas('lines',S.n))?'#2b6cd6':'#000';o+=`<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="${cl}" stroke-width="1.3"/>`;
        if(xb-xa>40&&inA)o+=`<text transform="translate(${(xa+xb)/2},${(ya+yb)/2-5}) rotate(${Math.atan2(yb-ya,xb-xa)*180/Math.PI})" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9" fill="${cl}">gliss.</text>`;if(active)spHit.push({S,x1:xa,x2:xb,y:(ya+yb)/2});return}
      if(S.t==='sl'){const pa=S.n.p,below=pa>4;const zN=inZ&&iz&&iz.n&&!iz.rest?iz.n:null,pz=zN?zN.p:pa;
        const yh=p=>below?y(Math.max(p,...[]))+9:y(p)-9;let xa=ia?ia.x+(below?0:2):X0-8,xb=iz?iz.x-(below?0:2):R-4;
        let ya=inA?yh(pa):yh(pz),yb=inZ?yh(pz):yh(pa);if(xb-xa<6)return;const h=Math.min(16,5+(xb-xa)*.09)*(below?1:-1);
        const c1x=xa+(xb-xa)*.2,c2x=xb-(xb-xa)*.2,m=Math.min(ya,yb),M=Math.max(ya,yb),yc=below?M:m;
-       const cl=selSpan&&selSpan.n===S.n&&selSpan.t===S.t?'#2b6cd6':'#000';o+=`<path d="M${xa} ${ya}C${c1x} ${yc+h} ${c2x} ${yc+h} ${xb} ${yb}C${c2x} ${yc+h*.75} ${c1x} ${yc+h*.75} ${xa} ${ya}Z" fill="${cl}" stroke="${cl}" stroke-width=".6"/>`;if(active)spHit.push({S,x1:xa,x2:xb,y:yc+h*.7})}
+       const cl=(selSpan&&selSpan.n===S.n&&selSpan.t===S.t||cpHas('lines',S.n))?'#2b6cd6':'#000';o+=`<path d="M${xa} ${ya}C${c1x} ${yc+h} ${c2x} ${yc+h} ${xb} ${yb}C${c2x} ${yc+h*.75} ${c1x} ${yc+h*.75} ${xa} ${ya}Z" fill="${cl}" stroke="${cl}" stroke-width=".6"/>`;if(active)spHit.push({S,x1:xa,x2:xb,y:yc+h*.7})}
      else{const cum=b=>{let t=0;for(let k=0;k<b;k++)t+=barLen(k);return t},A=cum(S.a.b)+S.a.T,Z=cum(S.z.b)+S.z.T;if(Z-A<EPS)return;
        const xAtT=T=>{if(T>=BL()-EPS)return R-8;const it=itAt(T);return it?it.x-(it===ia?6:8):X0};
        const xa=inA?(ia?ia.x-6:X0):OV_BARE&&!OV_ROW0?L:X0-8,xb=inZ?xAtT(S.z.T):OV_BARE?R:R-4,ta=inA?S.a.T:0,tb=inZ?S.z.T:BL(),w=t=>{const f=(cum(cur)+t-A)/(Z-A);return 7*(S.t==='cr'?f:1-f)};   // in the full score the pieces meet at the barlines
        let Y=hpY(S);const wa=w(ta),wb=w(tb);EXT.b=Math.max(EXT.b,Y+Math.max(wa,wb)+3);   // one height for the whole hairpin: clear of every note (and down-stem) under it, in all its barsconst wa=w(ta),wb=w(tb);
-       const cl=selSpan&&selSpan.n===S.n&&selSpan.t===S.t?'#2b6cd6':'#000';o+=`<path d="M${xa} ${Y-wa}L${xb} ${Y-wb}M${xa} ${Y+wa}L${xb} ${Y+wb}" fill="none" stroke="${cl}" stroke-width="${cl==='#000'?1.2:2}" stroke-linecap="round"/>`;if(active&&inZ)hpHit.push({S,x:xb,y:Y});if(active)spHit.push({S,x1:xa,x2:xb,y:Y})}})}
+       const cl=(selSpan&&selSpan.n===S.n&&selSpan.t===S.t||cpHas('lines',S.n))?'#2b6cd6':'#000';o+=`<path d="M${xa} ${Y-wa}L${xb} ${Y-wb}M${xa} ${Y+wa}L${xb} ${Y+wb}" fill="none" stroke="${cl}" stroke-width="${cl==='#000'?1.2:2}" stroke-linecap="round"/>`;if(active&&inZ)hpHit.push({S,x:xb,y:Y});if(active)spHit.push({S,x1:xa,x2:xb,y:Y})}})}
   if(stf===VIS()[0])OTTG=Math.min(OTTG,OTT);
   if(OV_BARE&&MRN[cur]){const x1=X0+4,x2=R-12,ds=String(MRN[cur]).split('').map(d=>String.fromCodePoint(0xE080+ +d)).join('');   // multi-bar rest: the H-bar with the count above
     o+=`<rect x="${x1}" y="${y(4)-4.5}" width="${x2-x1}" height="9" fill="#000"/><rect x="${x1}" y="${y(2)}" width="1.6" height="${y(6)-y(2)}" fill="#000"/><rect x="${x2-1.6}" y="${y(2)}" width="1.6" height="${y(6)-y(2)}" fill="#000"/><text x="${(x1+x2)/2}" y="${y(0)-13}" text-anchor="middle" font-family="Bravura" font-size="40" fill="#000">${ds}</text>`;EXT.t=Math.min(EXT.t,y(0)-24)}
   // chord symbols: above the top staff, one height for the bar, clear of the notes; each starts at its beat
   let csTop=Infinity;if(stf===VIS()[0]){if(active&&!OV_BARE){csHit=[];csXf=T=>csXAt(its,T)}const cs=(sig[cur]&&sig[cur].cs)||[];
    let top=y(0)-14;its.forEach(it=>{if(it.n&&!it.rest)top=Math.min(top,y(Math.min(...heads(it.n).map(h=>h.p)))-(it.p>4&&it.v<4?42:14))});const cy=Math.min(top-4,OTT-6);if(active&&!OV_BARE)csYv=cy;
-   let px=-1e9;cs.forEach(c=>{if(c.T>=BL()-EPS)return;const x=Math.max(csXAt(its,c.T),px+6);px=x+csW(c.t);if(active&&!OV_BARE&&csEd&&csEd.b===cur&&Math.abs(csEd.T-c.T)<EPS)return;const col=active&&!OV_BARE&&csSel&&csSel.b===cur&&Math.abs(csSel.T-c.T)<EPS?'#2b6cd6':'#000';const X=x+(c.ox||0),Y=cy+(c.oy||0);o+=csSvg(c.t,X,Y,col);csTop=Math.min(csTop,Y-16);EXT.t=Math.min(EXT.t,Y-18);if(active&&!OV_BARE)csHit.push({c,T:c.T,x1:X-4,x2:X+csW(c.t)+4,y:Y-7})})}
+   let px=-1e9;cs.forEach(c=>{if(c.T>=BL()-EPS)return;const x=Math.max(csXAt(its,c.T),px+6);px=x+csW(c.t);if(active&&!OV_BARE&&csEd&&csEd.b===cur&&Math.abs(csEd.T-c.T)<EPS)return;const col=active&&!OV_BARE&&csSel&&csSel.b===cur&&Math.abs(csSel.T-c.T)<EPS||cpHas('cs',c)?'#2b6cd6':'#000';const X=x+(c.ox||0),Y=cy+(c.oy||0);o+=csSvg(c.t,X,Y,col);csTop=Math.min(csTop,Y-16);EXT.t=Math.min(EXT.t,Y-18);if(active&&!OV_BARE)csHit.push({c,T:c.T,x1:X-4,x2:X+csW(c.t)+4,y:Y-7})})}
   {const v=sig[cur]&&sig[cur].v;if(v&&(stf===VIS()[0]||OV_BARE&&stf===VIS()[0])){const pv=sig[cur-1]&&sig[cur-1].v,nv=sig[cur+1]&&sig[cur+1].v,first=pv!==v,last=nv!==v;   // 1st / 2nd ending bracket
      let top=y(0)-26;its.forEach(it=>{if(it.n&&!it.rest)top=Math.min(top,y(Math.min(...heads(it.n).map(h=>h.p)))-(it.p>4&&it.v<4?44:16))});const yb=Math.min(top,csTop-6,OTT-8);EXT.t=Math.min(EXT.t,yb-3);   /* above any chord symbols */
      let x1=first?(OV_BARE?L+4:X0-6):L,cl=last&&(v===1||!!(sig[cur+1]&&sig[cur+1].v)),x2=R-(cl?6:0);if(active&&!OV_BARE&&vdLive){if(vdLive.left&&first)x1=Math.max(L-6,Math.min(R-14,vdLive.x));if(!vdLive.left&&last)x2=Math.max(x1+14,Math.min(R+6,vdLive.x))}   // while you drag an end, it follows your finger
@@ -1049,10 +1050,7 @@ const icon0=v=>`<text x="15" y="31" text-anchor="middle" font-family="Bravura" f
 // What's pasted overwrites the bar from that point; anything that would run past the barline is left out.
 let clip=null,spMode=false;const editBar=document.getElementById('editBar');
 // the Cut / Copy / Paste / Delete bar sits in the row above the keypad (where the blue circle is), whatever it's for — never over the music
-{const dock=()=>{const on=editBar.classList.contains('on'),u=document.getElementById('bUndo').getBoundingClientRect(),ok=on&&u.width>0&&!document.body.classList.contains('padHidden');
-   document.body.classList.toggle('edDock',ok);editBar.classList.toggle('dock',ok);if(!ok)return;
-   const L='10px',T=Math.round(u.top+u.height/2)+'px',M=Math.max(120,Math.round(u.left-20))+'px';if(editBar.style.left!==L)editBar.style.left=L;if(editBar.style.top!==T)editBar.style.top=T;if(editBar.style.maxWidth!==M)editBar.style.maxWidth=M};
- new MutationObserver(dock).observe(editBar,{attributes:true,attributeFilter:['class','style']});addEventListener('resize',dock)}
+
 // remove bars a..z from every staff. A time/key signature or clef set inside them carries over to the bar after, so the music after keeps its meter, key and clef.
 function removeBars(a,z){bars[cur]={notes,tups};const n=z-a+1,all=n>=bars.length;
   if(all){STV().forEach(t=>{t.b.splice(0,t.b.length,{notes:[],tups:[]});if(t.pt.cl)t.pt.cl[t.k]={}});sig={};blines={};breaks=null;pickup=0;cur=0;({notes,tups}=bars[0]);sel=null;rng=null;ovSel=null;playFrom={bar:0,beat:0};return}
@@ -1101,8 +1099,9 @@ function fromConcHead(q,j,bi){const f=staffInfo(j,bi);let aB=q.a-f.d;const t=nat
   const o={p:aB-f.cl};if(a!==keyAltK(aB,f.kd))o.alt=a;return o}
 const barOf=(j,bi)=>j===stf&&bi===cur?(bars[cur]={notes,tups}):STV()[j].b[bi];
 // "Copy only…": notes (rhythm and pitches) · rhythm (as slashes with stems) · chord symbols · articulations · lines — Paste then puts in only that
-let COPYF=null;const CFN={notes:'notes',rhythm:'the rhythm',cs:'chord symbols',art:'articulations',lines:'lines'};
+let COPYF=null,CPH=null;const cpOn=f=>!!CPH&&(spMode||ovPaste)&&(!f||CPH.f===f)&&true,cpHas=(f,o)=>cpOn()&&(Array.isArray(f)?f.includes(CPH.f):CPH.f===f)&&CPH.set.has(o);   /* what "Copy only" took: blue until Paste */const CFN={notes:'notes',rhythm:'the rhythm',cs:'chord symbols',art:'articulations',lines:'lines'};
 function grab(j,bi,A,Z){const g=grab0(j,bi,A,Z),f=COPYF,br=barOf(j,bi);if(!f)return g;g.f=f;
+  if(CPH){br.notes.forEach(m=>{if(m.T<A-EPS||m.T>=Z-EPS||m.rest)return;if(f==='notes'||f==='rhythm'||(f==='art'&&m.art)||(f==='lines'&&m.sp&&m.sp.length))CPH.set.add(m)});if(f==='cs')csList(bi).forEach(c=>{if(c.T>=A-EPS&&c.T<Z-EPS)CPH.set.add(c)})}
   if(f==='notes'||f==='rhythm'){g.cs=undefined;g.notes.forEach(m=>{delete m.art;if(f==='rhythm'&&!m.rest)m.rs=1})}
   else{const src=br.notes.filter(m=>!m.rest&&m.T>=A-EPS&&m.T<Z-EPS);g.notes=[];g.tups=[];g.cs=f==='cs'?csGrab(bi,A,Z):undefined;
     if(f==='art')g.arts=src.filter(m=>m.art&&Object.keys(m.art).length).map(m=>({T:m.T-A,art:{...m.art}}));
@@ -1116,7 +1115,7 @@ function csClear(bi,A,Z){const L=sig[bi]&&sig[bi].cs;if(!L)return;sig[bi].cs=L.f
 function csGrab(bi,A,Z){return((sig[bi]&&sig[bi].cs)||[]).filter(c=>c.T>=A-EPS&&c.T<Z-EPS).map(c=>({...c,T:c.T-A}))}
 function clearIn(br,A,Z){br.notes=br.notes.filter(m=>m.T+m.d<=A+EPS||m.T>=Z-EPS);br.tups=br.tups.filter(u=>u.T+u.span<=A+EPS||u.T>=Z-EPS)}
 // put one piece into bar bi of staff j from beat P (what doesn't fit before the barline is left out)
-function put(seg,j,bi,P){while(bi>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));const br=barOf(j,bi),bl=barLen(bi),Z=Math.min(bl,P+seg.len);
+function put(seg,j,bi,P){CPH=null;while(bi>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));const br=barOf(j,bi),bl=barLen(bi),Z=Math.min(bl,P+seg.len);
   if(seg.f==='cs'||seg.f==='art'||seg.f==='lines'){   // only that: the notes there stay as they are
     if(seg.f==='cs'&&seg.cs){csClear(bi,P,Z);const add=seg.cs.filter(c=>P+c.T<Z-EPS).map(c=>({...c,T:P+c.T}));if(add.length){const L=csList(bi);L.push(...add);L.sort((a,b)=>a.T-b.T)}}
     const at=T=>br.notes.find(n=>!n.rest&&Math.abs(n.T-T)<EPS);
@@ -3186,7 +3185,7 @@ edMore.addEventListener('pointerdown',e=>e.stopPropagation());
 edMore.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const k=b.dataset.m;
   if(k==='copyf'){edMore.innerHTML=[['notes','Notes'],['rhythm','Rhythm (as slashes)'],['cs','Chord symbols'],['art','Articulations'],['lines','Lines']].map(([f,t])=>`<button data-m="f:${f}">${t}</button>`).join('');return}   // what to copy
   edMoreClose();
-  if(k.startsWith('f:')){const t=editBar.querySelector('[data-e="copy"]');COPYF=k.slice(2);try{if(t)t.click()}finally{const f=COPYF;COPYF=null;if(clip&&clip.segs[0].f===f)ovToast('Copied '+CFN[f]+' only — tap where it should go, then Paste')}return}
+  if(k.startsWith('f:')){const t=editBar.querySelector('[data-e="copy"]');COPYF=k.slice(2);CPH={f:COPYF,set:new Set()};try{if(t)t.click()}finally{const f=COPYF;COPYF=null;if(ovOn)openOverview();else render();if(clip&&clip.segs[0].f===f)ovToast('Copied '+CFN[f]+' only — tap where it should go, then Paste')}return}
   if(k==='up'||k==='down'){ovMove(k==='up'?-1:1);return}const t=editBar.querySelector(`[data-e="${k}"]`);if(t)t.click()});
 document.addEventListener('pointerdown',e=>{if(edMore.classList.contains('on')&&!edMore.contains(e.target)&&!editBar.contains(e.target))edMoreClose()},true);
 new MutationObserver(edMoreSync).observe(editBar,{attributes:true,subtree:true,attributeFilter:['class','style']});
@@ -3293,7 +3292,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797628279';
+const APPV='1797628603';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
