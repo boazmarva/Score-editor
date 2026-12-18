@@ -1836,6 +1836,14 @@ const pmenu=document.createElement('div');pmenu.className='tmenu pmenu';document
  // a finger moving on a menu never moves the page behind it (only a slider, or a menu's own list when it scrolls, moves)
  setTimeout(()=>[menu,pmenu,...document.querySelectorAll('.ivm')].filter(Boolean).forEach(m=>m.addEventListener('touchmove',e=>{if(!e.target.closest('input[type=range]'))e.preventDefault()},{passive:false})),0);
  ['pointerdown','pointermove','pointerup','touchstart','touchmove','click'].forEach(t=>mback.addEventListener(t,e=>{e.preventDefault();e.stopPropagation();if(t==='pointerdown')ms().forEach(m=>m.classList.remove('open','on'))},{passive:false}))}
+// the tempo mark in the full score is edited like text: tap it, type the number, done
+function editTempo(){const t=document.querySelector('[data-tval]'),svg=document.getElementById('ovsvg');if(!t||!svg||document.getElementById('tempoEd'))return;
+  const r=t.getBoundingClientRect(),k=svg.getScreenCTM().a,inp=document.createElement('input');inp.id='tempoEd';inp.type='text';inp.inputMode='numeric';inp.enterKeyHint='done';inp.value=TEMPO;inp.setAttribute('aria-label','Tempo');
+  const fs=Math.max(13,12*k);Object.assign(inp.style,{position:'fixed',left:(r.left+r.width*.32)+'px',top:(r.top+r.height/2-fs*.8)+'px',width:Math.max(46,fs*3)+'px',height:(fs*1.6)+'px',font:`bold ${fs}px Georgia,'Times New Roman',serif`,border:'0',borderRadius:'6px',background:'rgba(43,108,214,.12)',outline:'2px solid rgba(43,108,214,.6)',padding:'0 4px',zIndex:60,color:'#111'});
+  t.style.visibility='hidden';document.body.appendChild(inp);inp.focus();inp.select();let done=false;
+  const fin=ok=>{if(done)return;done=true;const v=Math.round(parseFloat(inp.value));inp.remove();t.style.visibility='';
+    if(ok&&isFinite(v)&&v!==TEMPO){TEMPO=Math.max(20,Math.min(300,v));tempoMark();if(playing)playOn();else render();ovToast('Tempo ♩ = '+TEMPO)}};
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape')fin(false)});inp.addEventListener('blur',()=>fin(true))}
 const tempoMark=()=>document.querySelectorAll('[data-tval]').forEach(t=>{t.textContent='= '+TEMPO});   // the full score's tempo mark follows the menu
 function playOn(){if(!playing||!playing.pos)return;const L=.12,c=actx(),p=playing.pos(L),S=playing.seq.slice(p.k);if(!S.length)return;   // (the new start is 0.12s ahead: it picks up from where the music will be then)
   const old=playing.bus;playing.bus=c.createGain();try{const t=c.currentTime+L;old.gain.setValueAtTime(1,t-.012);old.gain.linearRampToValueAtTime(0,t+.008);setTimeout(()=>{try{old.disconnect()}catch(_){}},500)}catch(_){}   // what's playing goes on until the new tempo takes over: no gap
@@ -2788,7 +2796,7 @@ let ovHeld=0,ovTouchUp=-1e9;var scQuiet=0;
 document.getElementById('ov').addEventListener('click',e=>{if(ovDrag.used){ovDrag.used=false;return}if(performance.now()<(ovDrag.noTap||0))return;
   if(performance.now()-ovTouchUp<700&&e.target.closest&&e.target.closest('#ovsvg')){const E={target:e.target,clientX:e.clientX,clientY:e.clientY};clearTimeout(ovHeld);ovHeld=setTimeout(()=>{ovHeld=0;if(ovOn)ovTapAct(E)},150);return}   // a tap on the music waits 0.15s (a quick double tap's second tap comes sooner): then the bar opens and this tap never happens. A slower double tap still opens it, taking this tap back
   ovTapAct(e)});
-function ovTapAct(e){if(e.target&&e.target.closest&&e.target.closest('[data-tempo]')){openPmenu();return}
+function ovTapAct(e){if(e.target&&e.target.closest&&e.target.closest('[data-tempo]')){editTempo();return}
   if(selVolta||selSpan){selVolta=null;selSpan=null;editBar.classList.remove('on');openOverview();return}
   if(ovPaste&&clip){const r=e.target.closest('rect[data-b]');if(r){const i=+r.dataset.b,q=ovPt(e),j=ovStaff(i,q),it=ovItem(i,j,q.x);ovSel={j,a:{b:i,T:it.T},z:{b:i,T:it.E}};drawOvSel();placeOvEdit();return}   // picking where to paste
     ovPaste=false;ovSel=null;drawOvSel();editBar.classList.remove('on');return}
@@ -2805,7 +2813,7 @@ function ovTapAct(e){if(e.target&&e.target.closest&&e.target.closest('[data-temp
   if(b.dataset.add){if(addHeld){addHeld=false;return}addBars(1);return}   // stays in the full score
   closeOverview(+b.dataset.b)}
 const ovDrag={used:false};
-{let ht=0;const ov=document.getElementById('ov');ov.addEventListener('pointerdown',e=>{clearTimeout(ht);if(e.target.closest&&e.target.closest('[data-tempo]'))ht=setTimeout(()=>{ovDrag.used=true;openPmenu()},450)},true);['pointerup','pointercancel','pointermove'].forEach(t=>ov.addEventListener(t,e=>{if(t!=='pointermove'||Math.abs(e.movementY||0)>6)clearTimeout(ht)},true))}   // holding the tempo mark opens it too
+{let ht=0;const ov=document.getElementById('ov');ov.addEventListener('pointerdown',e=>{clearTimeout(ht);if(e.target.closest&&e.target.closest('[data-tempo]'))ht=setTimeout(()=>{ovDrag.used=true;editTempo()},450)},true);['pointerup','pointercancel','pointermove'].forEach(t=>ov.addEventListener(t,e=>{if(t!=='pointermove'||Math.abs(e.movementY||0)>6)clearTimeout(ht)},true))}   // holding the tempo mark opens it too
 // a quick double tap on a bar in the full score opens that bar, straight away, and takes back whatever the first tap did (no note is left behind).
 // Watched on the touches themselves (an iPhone may hold back or drop the second tap's click)
 {const ov=document.getElementById('ov');let s0=null,t1=null,dblT=0;
@@ -2962,7 +2970,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797593075';
+const APPV='1797593195';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
