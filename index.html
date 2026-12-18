@@ -2841,7 +2841,7 @@ const rngSt=()=>rng&&rng.st&&rng.st.length>1?rng.st.filter(j=>VIS().includes(j))
 function staffNear(y){let k=stf,bd=1e9;VIS().forEach(j=>{const d=Math.abs(y-(staffY(j)+2*SP));if(d<bd){bd=d;k=j}});return k}
 sc.addEventListener('pointerdown',e=>{
   e.preventDefault();if(!e.isPrimary||pinching||performance.now()<scQuiet)return;stopPlay();   // (scQuiet: a bar just opened by a double tap — an extra fast tap doesn't write in it)try{sc.setPointerCapture(e.pointerId)}catch(_){}
-  {const q=hitAt(e).q,h=hpHit.find(h=>Math.abs(q.x-h.x)<16&&Math.abs(q.y-h.y)<16);if(h){selSpan={n:h.S.n,t:h.S.t};sel=null;rng=null;press={hp:h.S};render();return}   // the end of a hairpin: drag it
+  {const q=hitAt(e).q,h=hpHit.find(h=>Math.abs(q.x-h.x)<16&&Math.abs(q.y-h.y)<16);if(h){selSpan={n:h.S.n,t:h.S.t};sel=null;rng=null;const m=sc.getScreenCTM();press={hp:h.S,sx:e.clientX,lPx:m?m.a*L+m.e:0,rPx:m?Math.min(innerWidth,m.a*R+m.e):innerWidth};render();return}   // the end of a hairpin: drag it
    const g=spHit.find(g=>q.x>=g.x1-6&&q.x<=g.x2+6&&Math.abs(q.y-g.y)<14);if(g){selSpan={n:g.S.n,t:g.S.t};selTie=null;sel=null;rng=null;press={spTap:1};render();return}
    {const t=tieHit.find(t=>q.x>=t.x1-2&&q.x<=t.x2+2&&Math.abs(q.y-t.y)<9);if(t){selTie=t.n;selSpan=null;sel=null;rng=null;press={spTap:1};render();return}}   // a tie: selected (blue)
    {const u=tupHit.find(u=>q.x>=u.x1&&q.x<=u.x2&&Math.abs(q.y-u.y)<10);if(u){const T0=u.t.T,T1=u.t.T+u.t.span;selTie=null;selSpan=null;sel=null;rng={T0,T1};press={spTap:1};render();return}}   // a tuplet's number / bracket: the whole tuplet, blue   // tap a slur / hairpin: it's selected (Delete removes it)
@@ -2883,7 +2883,15 @@ sc.addEventListener('pointermove',e=>{
       const f=mode==='add'?step:mode==='cut'?unstep:null;
       if(f){const tick=first=>{d.edgeT=setTimeout(()=>{if(press&&press.vd===d&&d.mode===mode&&performance.now()>=(d.lockT||0)&&f())tick(false);else if(press&&press.vd===d&&d.mode===mode)tick(false);else d.edgeT=null},first?220:Math.round(1100-750*d.depth))};tick(true)}}   // a short pause first, then one bar every 1.1 s (zone's inner edge) down to 0.35 s (screen edge)
     render();return}
-  if(press&&press.hp){const S=press.hp,q=hitAt(e).q,cands=[...new Set(items.flatMap(it=>[it.T,it.T+(it.len||it.v||0)]).concat([BL()]))].filter(T=>S.a.b<cur||T>S.a.T+EPS);   // snap to where notes start or end
+  if(press&&press.hp){const d=press,Z=56,cx=e.clientX;if(!d.zoneOk)d.zoneOk=Math.abs(cx-d.sx)>6;   // hold the end at the right edge: the line goes on into the next bar, one bar at a time; at the left edge: back (not before its start)
+    const inR=cx>d.rPx-Z,inL=cx<d.lPx+40,mode=!d.zoneOk?null:inR?1:inL?-1:0,depth=inR?Math.max(0,Math.min(1,(cx-(d.rPx-Z))/Math.max(20,innerWidth-(d.rPx-Z)))):inL?Math.max(0,Math.min(1,(d.lPx+40-cx)/Math.max(20,d.lPx+40))):0;d.depth=depth;
+    if(mode!==d.mode){if(d.edgeT){clearTimeout(d.edgeT);d.edgeT=null}d.mode=mode;
+      const S=d.hp,step=()=>{const sp=(S.n.sp||[]).find(z=>z.t===S.t);if(!sp||S.a.b+sp.db!==cur)return false;
+        if(mode>0){const nb=cur+1;if(nb>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));sp.db+=1;sp.T=barLen(nb)}else{if(cur<=S.a.b)return false;sp.db-=1;sp.T=barLen(cur-1)}
+        vdSlide(mode);selSpan={n:S.n,t:S.t};const m=sc.getScreenCTM();if(m){d.lPx=m.a*L+m.e;d.rPx=Math.min(innerWidth,m.a*R+m.e)}return true};
+      if(mode){const tick=first=>{d.edgeT=setTimeout(()=>{if(press!==d||d.mode!==mode){d.edgeT=null;return}step();tick(false)},first?260:Math.round(1100-750*d.depth))};tick(true)}}
+    if(mode)return}
+  if(press&&press.hp){const S=press.hp,q=hitAt(e).q,cands=[...new Set(items.flatMap(it=>[it.T,it.T+(it.len||it.v||0)]).concat([BL()]))].filter(T=>S.a.b<cur?T>EPS:T>S.a.T+EPS);   // snap to where notes start or end (not the very start of a later bar)
     const xOf=T=>T>=BL()-EPS?R-8:(items.find(it=>Math.abs(it.T-T)<EPS)||{x:X0}).x-8;let best=null,bd=1e9;cands.forEach(T=>{const d=Math.abs(xOf(T)-q.x);if(d<bd){bd=d;best=T}});
     const x=(S.n.sp||[]).find(z=>z.t===S.t);if(x&&best!==null&&Math.abs(x.T-best)>EPS){x.T=best;x.db=cur-S.a.b;render()}return}
   // each gesture on its own: the first clear movement decides. Mostly sideways = swipe to another bar;
@@ -2911,7 +2919,7 @@ sc.addEventListener('pointermove',e=>{
 sc.addEventListener('pointerup',e=>{
   if(press&&press.csd){const d=press.csd;press=null;clearTimeout(d.ht);if(d.held)return;if(!d.moved){const now=performance.now(),dbl=csSel&&csSel.b===cur&&Math.abs(csSel.T-d.T)<EPS&&now-(csSel.t||0)<450;if(dbl){csSel=null;openCs(cur,d.T);return}csSel={b:cur,T:d.T,t:now};sel=null;rng=null;render();return}   // tap: the chord turns blue; double tap: change it
     csSel={b:cur,T:d.T,t:0};render();if(hist.length>d.h0+1)hist.length=d.h0+1;return}   // the whole drag is one undo step
-  if(press&&(press.hp||press.spTap||press.vd)){if(press.vd&&press.vd.edgeT)clearTimeout(press.vd.edgeT);press=null;vdLive=null;render();return}
+  if(press&&(press.hp||press.spTap||press.vd)){if(press.vd&&press.vd.edgeT)clearTimeout(press.vd.edgeT);if(press.edgeT)clearTimeout(press.edgeT);press=null;vdLive=null;render();return}
   if(press&&pinching&&(press.swipe||press.vswipe)){const p=press;press=null;if(p.swipe)swipeEnd(0);if(p.vswipe)instEnd(0,0);return}
   if(press&&press.mode==='head'){clearTimeout(press.timer);clearTimeout(press.timer2);const h0=press.h0;press=null;render();if(hist.length>h0+1)hist.length=h0+1;return}   // the whole drag is one undo step
   if(!press||pinching)return;clearTimeout(press.timer);clearTimeout(press.timer2);const {p,it,q,hold,bar,swipe,cx,gx,shown,gt,bl,vswipe,cy,t0}=press;clearTimeout(gt);press=null;
@@ -2951,7 +2959,7 @@ function tapOn(it,p,shown,pf=p){
   if(a.tup&&canTrip(sel,a.tup))maketup(a.tup);else render();
   if(!a.rest&&!shown)playN(sel);               // (with the preview it already sounded while your finger was down)
 }
-sc.addEventListener('pointercancel',()=>{vdLive=null;if(press){if(press.vd&&press.vd.edgeT)clearTimeout(press.vd.edgeT);clearTimeout(press.timer);clearTimeout(press.timer2);clearTimeout(press.gt);if(press.swipe)swipeEnd(0);if(press.vswipe)instEnd(0,0)}press=null});
+sc.addEventListener('pointercancel',()=>{vdLive=null;if(press){if(press.vd&&press.vd.edgeT)clearTimeout(press.vd.edgeT);if(press.edgeT)clearTimeout(press.edgeT);clearTimeout(press.timer);clearTimeout(press.timer2);clearTimeout(press.gt);if(press.swipe)swipeEnd(0);if(press.vswipe)instEnd(0,0)}press=null});
 sc.addEventListener('lostpointercapture',()=>{if(press&&(press.swipe||press.vswipe)){const p=press;press=null;if(p.swipe)swipeEnd(0);if(p.vswipe)instEnd(0,0)}});
 // bars: swipe left for the next bar (a new empty one is made after the last), swipe right to go back.
 // The bar follows your finger; let go past a third of the way (or flick) and it slides off while the next bar slides in.
@@ -3232,10 +3240,11 @@ const ovAuto=(ov,on)=>{let y=null,t=null;return{move(e){y=e.clientY;if(!t)t=setI
    return H?{S:H.S,H}:G?{S:G.S,H:null}:null}
  ov.addEventListener('touchstart',e=>{if(e.touches.length===1&&document.getElementById('ovsvg')){const S=spAt(ovPt(e.touches[0]));if(S&&S.H)e.preventDefault()}},{passive:false});   // touching a hairpin's end: no page scroll
  ov.addEventListener('pointermove',e=>{if(!hd)return;e.stopPropagation();au.move(e);if(hd.tap||Math.hypot(e.clientX-hd.x0,e.clientY-hd.y0)<6)return;const q=ovPt(e),S=hd.S;
-   let best=null,bd=1e9;for(const k in ovIt){const b=+k,I=ovIt[b],g=ovGeo[b];if(!g||b<S.a.b)continue;const cands=I.its.map(it=>({T:it.T,x:it.x-8})).concat([{T:I.BL,x:I.R-8}]);
-     cands.forEach(c=>{if(b===S.a.b&&c.T<=S.a.T+EPS)return;if(c.T<EPS&&b>S.a.b)return;const px=c.x+g.x-L,py=g.sy+2*SP,d=Math.abs(px-q.x)+Math.abs(py-q.y)*3;if(d<bd){bd=d;best={b,T:c.T}}})}   // snap to where notes start or end, in any bar after the start
-   const x=(S.n.sp||[]).find(z=>z.t===S.t);if(x&&best&&(x.db!==best.b-S.a.b||Math.abs(x.T-best.T)>EPS)){x.T=best.T;x.db=best.b-S.a.b;editBar.classList.remove('on');openOverview()}},true);
- const end=e=>{au.stop();if(!hd)return;e.stopPropagation();hd=null;ovDrag.used=performance.now();openOverview();ovSpEdit()};ov.addEventListener('pointerup',end,true);ov.addEventListener('pointercancel',end,true)}
+   const u=1/((document.getElementById('ovsvg').getScreenCTM()||{a:1}).a||1);let best=null,bd=1e9,cd=1e9;for(const k in ovIt){const b=+k,I=ovIt[b],g=ovGeo[b];if(!g||b<S.a.b)continue;const cands=I.its.map(it=>({T:it.T,x:it.x-8})).concat([{T:I.BL,x:I.R-8}]);
+     cands.forEach(c=>{if(b===S.a.b&&c.T<=S.a.T+EPS)return;if(c.T<EPS&&b>S.a.b)return;const px=c.x+g.x-L,py=g.sy+2*SP,d=Math.abs(px-q.x)+Math.abs(py-q.y)*3;if(d<bd){bd=d;best={b,T:c.T}}const x0=(S.n.sp||[]).find(z=>z.t===S.t);if(x0&&b===S.a.b+x0.db&&Math.abs(c.T-x0.T)<EPS)cd=d})}   // snap to where notes start or end, in any bar after the start
+   const x=(S.n.sp||[]).find(z=>z.t===S.t);if(x&&best&&bd<cd-10*u&&(x.db!==best.b-S.a.b||Math.abs(x.T-best.T)>EPS)){x.T=best.T;x.db=best.b-S.a.b;editBar.classList.remove('on');   // (it moves only when clearly nearer another spot)
+     if(!hd.raf)hd.raf=requestAnimationFrame(()=>{if(hd)hd.raf=0;openOverview()})}},true);   // (one redraw a frame)
+ const end=e=>{au.stop();if(!hd)return;e.stopPropagation();if(hd.raf)cancelAnimationFrame(hd.raf);hd=null;ovDrag.used=performance.now();openOverview();ovSpEdit()};ov.addEventListener('pointerup',end,true);ov.addEventListener('pointercancel',end,true)}
 function ovSpEdit(){if(!ovOn||!selSpan){return}let g=null,gb=null;for(const b in ovSpH)for(const x of ovSpH[b])if(!g&&x.S.n===selSpan.n&&x.S.t===selSpan.t){g=x;gb=+b}const svg=document.getElementById('ovsvg');if(!g||!svg||!ovGeo[gb]){editBar.classList.remove('on');return}
   ['cut','copy','paste','rmbar','insbar'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='none');editBar.querySelector('[data-e="clear"]').style.display='';
   const G=ovGeo[gb],m=svg.getScreenCTM(),x=m.a*((g.x1+g.x2)/2+G.x-L)+m.e,y=m.d*(g.y+G.sy-TT)+m.f-16,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,x))+'px';editBar.style.top=Math.max(60,y)+'px';editBar.classList.add('on')}
@@ -3293,7 +3302,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797632237';
+const APPV='1797632793';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
