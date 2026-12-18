@@ -150,7 +150,7 @@ body.ovmode #sc{visibility:hidden}
 .lenm button{display:flex;align-items:center;gap:10px;padding:4px 12px}.lenm button.cur{font-weight:700}.lenm button svg{flex:none}
 .lib{background:#fff;justify-content:flex-start;align-items:stretch;text-align:left;padding:calc(env(safe-area-inset-top) + 14px) 16px 20px;gap:12px;overflow:auto}.lib .lhd{display:flex;align-items:center}.lib h2{flex:1;font-size:28px}.lib .lx{min-width:0;height:40px;background:none;color:#007aff;padding:0 6px}
 .lib .lnow{display:flex;align-items:center;gap:10px;background:rgba(0,122,255,.08);border-radius:14px;padding:12px}.lib .lnow .lnm span:first-child{font-size:12px;text-transform:uppercase;letter-spacing:.04em}.lib .lnow button{min-width:0;height:42px;padding:0 20px;font-size:16px}.lib .lupd{margin-top:auto;min-width:0;height:40px;background:none;color:#8e8e93;font-size:14px}
-.lib .lact{display:flex;gap:10px}.lib .lact button{flex:1;min-width:0;height:46px;font-size:16px}.lib .lact button+button{background:rgba(120,120,128,.14);color:#1c1c1e}
+.lib .lact{display:flex;gap:10px}.lib .lact button{flex:1;min-width:0;height:46px;font-size:16px}.lexp{margin-top:10px}.lib .lexp button{background:rgba(120,120,128,.12);color:#1c1c1e;font-size:15px;white-space:nowrap}.lib .lnote{margin:6px 2px 0;font:500 12px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.5);text-align:center}.lib .lact button+button{background:rgba(120,120,128,.14);color:#1c1c1e}
 .lib .llist{display:flex;flex-direction:column;gap:8px}.lib .lit{display:flex;align-items:center;gap:8px;background:rgba(120,120,128,.08);border-radius:14px;padding:12px}.lib .lit.cur{background:rgba(0,122,255,.1)}
 .lib .lnm{flex:1;min-width:0;display:flex;flex-direction:column}.lib .lnm b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lib .lnm span{font-size:13px;color:#8e8e93}
 .lib .lit button{min-width:0;height:36px;font-size:14px;padding:0 12px;border-radius:10px;background:rgba(120,120,128,.16);color:#1c1c1e}.lib .lit button.del{color:#d70015}.lib .lempty{text-align:center;color:#8e8e93}
@@ -857,7 +857,7 @@ function render(){EXT={t:1e9,b:-1e9};
   sc.innerHTML=o;keys();placeEdit();
   if(ovOn&&!OVBUILD&&!OV_BARE&&!ovQ)ovQ=requestAnimationFrame(()=>{ovQ=0;if(ovOn)openOverview()});   // full score open: show the change there
 }
-let vdLive=null,ovSpH={},ovHpH={},ovIt={},ovV={},selWas=null,hpHit=[],spHit=[],selSpan=null,vHit=null,selVolta=null;   // vHit: the ending bracket in this bar; selVolta: a tapped ending {b}   // selSpan: a tapped slur/hairpin {n,t} — blue, with Delete
+let ovCuts=[],vdLive=null,ovSpH={},ovHpH={},ovIt={},ovV={},selWas=null,hpHit=[],spHit=[],selSpan=null,vHit=null,selVolta=null;   // vHit: the ending bracket in this bar; selVolta: a tapped ending {b}   // selSpan: a tapped slur/hairpin {n,t} — blue, with Delete
 function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=[];spHit=[];vHit=null}
   if(OV_BARE&&cur+1<bars.length&&clefAt(stf,cur+1)!==CLEF)o0=clefChgSvg(clefAt(stf,cur+1),R-blPad()-21,y);else o0='';
   let o='';if(active&&rng&&!rngSt()){const g=its.filter(it=>it.T>=rng.T0-EPS&&it.T<rng.T1-EPS);  // blue box behind the selected range
@@ -1432,7 +1432,7 @@ function libSave(){const id=curDoc&&LIB[curDoc]?curDoc:'s'+Date.now().toString(3
 const libEl=document.createElement('div');libEl.className='vt lib';document.body.appendChild(libEl);
 const escT=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 function libOpen(){stopPlay();const ids=Object.keys(LIB).sort((a,b)=>LIB[b].saved-LIB[a].saved),dt=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})+' · '+new Date(t).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
-  libEl.innerHTML='<div class="lhd"><h2>Library</h2><button class="lx" data-lx="1">Done</button></div>'+`<div class="lnow"><div class="lnm"><span>Open now</span><b>${escT(docName())}</b><span>${curDoc&&LIB[curDoc]&&!dirty()?'Saved':dirty()?'Not saved yet':'Empty'}</span></div><button data-lsave="1" class="go">Save as…</button></div>`+'<div class="lact"><button data-lnew="1">＋ New score</button><button data-limp="1">Import file</button></div><div class="llist">'+
+  libEl.innerHTML='<div class="lhd"><h2>Library</h2><button class="lx" data-lx="1">Done</button></div>'+`<div class="lnow"><div class="lnm"><span>Open now</span><b>${escT(docName())}</b><span>${curDoc&&LIB[curDoc]&&!dirty()?'Saved':dirty()?'Not saved yet':'Empty'}</span></div><button data-lsave="1" class="go">Save as…</button></div>`+'<div class="lact"><button data-lnew="1">＋ New score</button><button data-limp="1">Import file</button></div><div class="lact lexp"><button data-lpdf="1">Export PDF</button><button data-lxml="1">Export MusicXML</button></div><p class="lnote">MusicXML opens in Sibelius, Dorico, MuseScore and Finale</p><div class="llist">'+
     (ids.length?ids.map(id=>`<div class="lit${id===curDoc?' cur':''}" data-lid="${id}"><div class="lnm"><b>${escT(LIB[id].name)}</b><span>${dt(LIB[id].saved)}${id===curDoc?' · open now':''}</span></div><button data-lsh="${id}" aria-label="Share">Share</button><button data-ldel="${id}" class="del" aria-label="Delete">Delete</button></div>`).join(''):'<p class="lempty">No saved scores yet. Tap Save to keep the open score here.</p>')+'</div>';
   libEl.classList.add('on')}
 function libAsk(txt,then){   // the open score has changes that aren't saved: ask first
@@ -1446,6 +1446,8 @@ libEl.addEventListener('click',e=>{const t=e.target.closest('button,[data-lid]')
   if(d.lupd){if(updCheck)updCheck(true);return}
   if(d.lnew){libAsk('Save changes to “'+docName()+'” first?',()=>{libLoad(INITM,null);libEl.classList.remove('on');ovToast('New score')});return}
   if(d.limp){importFile();return}
+  if(d.lpdf){exportPDF();return}
+  if(d.lxml){exportXML();return}
   if(d.lsh){shareDoc(d.lsh);return}
   if(d.ldel){const id=d.ldel;if(t.dataset.sure){delete LIB[id];libStore();if(curDoc===id){curDoc=null;savedM=null}libOpen()}else{t.dataset.sure=1;t.textContent='Sure?';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='Delete'}},2500)}return}   // two taps to delete
   if(d.lid){const id=d.lid;if(id===curDoc){libEl.classList.remove('on');return}libAsk('Save changes to “'+docName()+'” first?',()=>{libLoad(LIB[id].m,id);libEl.classList.remove('on');ovToast('Opened “'+LIB[id].name+'”')})}});
@@ -1453,6 +1455,122 @@ function shareDoc(id){const D=LIB[id];if(!D)return;const name=D.name.replace(/[\
   const blob=new Blob([data],{type:'application/json'});let f=null;try{f=new File([blob],name,{type:'application/json'})}catch(_){}
   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+// ===== Export: PDF (the full score, page by page) and MusicXML (opens in Sibelius, Dorico, MuseScore, Finale — none of them read each other's own files, MusicXML is how scores move between them)
+function shareFile(name,blob,type){let f=null;try{f=new File([blob],name,{type})}catch(_){}
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+const fileBase=()=>docName().replace(/[\\/:*?"<>|]+/g,'-');
+const xmlEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+function exportXML(){try{stopPlay();bars[cur]={notes,tups};shareFile(fileBase()+'.musicxml',new Blob([buildXML()],{type:'application/vnd.recordare.musicxml+xml'}),'application/vnd.recordare.musicxml+xml')}catch(e){ovToast('Couldn’t export: '+e.message)}}
+function buildXML(){const DIV=5040,S=STV(),nb=STV()[0].b.length,TY={4:'whole',2:'half',1:'quarter',.5:'eighth',.25:'16th',.125:'32nd',.0625:'64th'};
+  const ty=w=>{for(const b of [4,2,1,.5,.25,.125,.0625]){if(Math.abs(w-b)<EPS)return[TY[b],0];if(Math.abs(w-b*1.5)<EPS)return[TY[b],1];if(Math.abs(w-b*1.75)<EPS)return[TY[b],2]}return null};
+  const fill=len=>{const r=[];let left=len;for(const v of [4,3,2,1.5,1,.75,.5,.375,.25,.125,.0625])while(left>=v-EPS){r.push(v);left-=v}return r};
+  const pitch=(p,cl,kf,alt)=>{const a=p+cl,dia=38-a,l=((dia%7)+7)%7;return{st:'CDEFGAB'[l],oc:Math.floor(dia/7),al:alt??keyAltK(a,kf)}};
+  const clefX=(cl,perc,c8,num)=>{const n=num?` number="${num}"`:'';if(perc)return`<clef${n}><sign>percussion</sign></clef>`;const[sg,ln]=cl===12?['F',4]:cl===6?['C',3]:cl===8?['C',4]:['G',2];return`<clef${n}><sign>${sg}</sign><line>${ln}</line>${!cl&&c8?'<clef-octave-change>-1</clef-octave-change>':''}</clef>`};
+  const KIND=[['maj7','major-seventh'],['maj9','major-ninth'],['m7b5','half-diminished'],['ø','half-diminished'],['dim7','diminished-seventh'],['dim','diminished'],['°','diminished'],['m9','minor-ninth'],['m7','minor-seventh'],['m6','minor-sixth'],['m','minor'],['aug','augmented'],['+','augmented'],['sus4','suspended-fourth'],['sus2','suspended-second'],['sus','suspended-fourth'],['13','dominant-13th'],['11','dominant-11th'],['9','dominant-ninth'],['7','dominant'],['6','major-sixth']];
+  const harm=t=>{const m=/^([A-G])([#b♯♭]?)(.*?)(?:\/([A-G])([#b♯♭]?))?$/.exec(String(t).trim());if(!m)return'';const al=c=>c==='#'||c==='♯'?1:c==='b'||c==='♭'?-1:0,rest=m[3]||'';let kind='major';for(const[k,v]of KIND)if(rest.startsWith(k)){kind=v;break}
+    return`<harmony><root><root-step>${m[1]}</root-step>${al(m[2])?`<root-alter>${al(m[2])}</root-alter>`:''}</root><kind text="${xmlEsc(rest)}">${kind}</kind>${m[4]?`<bass><bass-step>${m[4]}</bass-step>${al(m[5])?`<bass-alter>${al(m[5])}</bass-alter>`:''}</bass>`:''}</harmony>`};
+  const tm=t=>new Date().toISOString().slice(0,10);
+  let x=`<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="3.1">\n`;
+  x+=`<work><work-title>${xmlEsc(docName())}</work-title></work>\n<identification>${INFO.comp?`<creator type="composer">${xmlEsc(INFO.comp)}</creator>`:''}${INFO.lyr?`<creator type="lyricist">${xmlEsc(INFO.lyr)}</creator>`:''}${INFO.arr?`<creator type="arranger">${xmlEsc(INFO.arr)}</creator>`:''}${INFO.copy?`<rights>${xmlEsc(INFO.copy)}</rights>`:''}<encoding><software>Score Editor</software><encoding-date>${tm()}</encoding-date></encoding></identification>\n`;
+  const cr=(t,typ,y,j,sz)=>t?`<credit page="1"><credit-type>${typ}</credit-type><credit-words default-x="${j==='left'?100:j==='right'?1100:600}" default-y="${y}" justify="${j}" valign="top" font-size="${sz}">${xmlEsc(t)}</credit-words></credit>\n`:'';
+  x+=cr(docName(),'title',1600,'center',22)+cr(INFO.sub,'subtitle',1550,'center',14)+cr(INFO.comp,'composer',1500,'right',11)+cr(INFO.arr,'arranger',1470,'right',10)+cr(INFO.lyr,'lyricist',1500,'left',11)+cr(INFO.copy,'rights',80,'center',9);
+  x+='<part-list>\n';parts.forEach((pt,pi)=>{const I=INSTR[pt.inst];x+=`<score-part id="P${pi+1}"><part-name>${xmlEsc(I.n)}</part-name><part-abbreviation>${xmlEsc(I.s||'')}</part-abbreviation></score-part>\n`});x+='</part-list>\n';
+  parts.forEach((pt,pi)=>{const I=INSTR[pt.inst],js=S.map((t,j)=>j).filter(j=>S[j].pi===pi),NSt=js.length,[dd,cc]=dispOf(I,CONCERT);
+    x+=`<part id="P${pi+1}">\n`;const TIE={},SLN=new Map();
+    for(let b=0;b<nb;b++){const L=barLen(b),[tn,td]=tsAt(b),kfOf=()=>I.perc?0:wrapK(keyAt(b)+fifOf(I)),kf=kfOf();
+      x+=`<measure number="${pickup?b:b+1}"${b===0&&pickup?' implicit="yes"':''}>\n`;
+      // left barline: a repeat starts here · an ending starts here
+      {const v=sig[b]&&sig[b].v,vs=v&&!(sig[b-1]&&sig[b-1].v===v);if(isStartT(blines[b-1])||vs)x+=`<barline location="left">${isStartT(blines[b-1])?'<bar-style>heavy-light</bar-style>':''}${vs?`<ending number="${v}" type="start">${v}.</ending>`:''}${isStartT(blines[b-1])?'<repeat direction="forward"/>':''}</barline>\n`}
+      const tsC=b===0||(sig[b]&&sig[b].ts),kC=b===0||(sig[b]&&sig[b].key!==undefined),clC=js.map(j=>{const m=S[j].pt.cl&&S[j].pt.cl[S[j].k];return b===0||(m&&m[b]!==undefined)});
+      if(tsC||kC||clC.some(Boolean)){x+='<attributes>';if(b===0)x+=`<divisions>${DIV}</divisions>`;if(kC)x+=`<key><fifths>${kf}</fifths>${minAt(b)?'<mode>minor</mode>':'<mode>major</mode>'}</key>`;if(tsC)x+=`<time><beats>${tn}</beats><beat-type>${td}</beat-type></time>`;
+        if(b===0&&NSt>1)x+=`<staves>${NSt}</staves>`;js.forEach((j,k)=>{if(clC[k])x+=clefX(clefAt(j,b),I.perc,I.c8,NSt>1?k+1:0)});
+        if(b===0&&(dd||cc)){const oc=Math.floor(cc/12),c2=cc-12*oc,d2=dd-7*oc;x+=`<transpose><diatonic>${-d2}</diatonic><chromatic>${-c2}</chromatic>${oc?`<octave-change>${-oc}</octave-change>`:''}</transpose>`}x+='</attributes>\n'}
+      if(b===0&&pi===0){x+=`<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${TEMPO}</per-minute></metronome></direction-type><sound tempo="${TEMPO}"/></direction>\n`;if(SWING)x+='<direction placement="above"><direction-type><words font-weight="bold">Swing</words></direction-type></direction>\n'}
+      js.forEach((j,k)=>{if(k)x+=`<backup><duration>${Math.round(L*DIV)}</duration></backup>\n`;const B=S[j].b[b]||{notes:[],tups:[]},cl=clefAt(j,b),voice=k*4+1,stx=NSt>1?`<staff>${k+1}</staff>`:'',tps=B.tups||[];
+        const tupAt=T=>tps.find(u=>T>=u.T-EPS&&T<u.T+u.span-EPS);
+        const ns=(B.notes||[]).filter(n=>n.T<L-EPS).slice().sort((a,c)=>a.T-c.T),ev=[];let t=0;   // ev: copies (the score itself is never touched)
+        const gap=(t0,t1)=>{const u=tupAt(t0);if(u){for(let q=t0;q<t1-EPS;q+=u.unit)ev.push({T:q,d:u.unit,rest:true,u})}else{let q=t0;fill(t1-t0).forEach(v=>{ev.push({T:q,d:v,rest:true});q+=v})}};
+        ns.forEach(n=>{if(n.T>t+EPS)gap(t,n.T);ev.push({T:n.T,d:n.d,rest:!!n.rest,n,u:tupAt(n.T)});t=Math.max(t,n.T+n.d)});
+        const css=pi===0&&k===0?((sig[b]&&sig[b].cs)||[]).map(c=>({...c})):[];
+        if(!ns.length){css.forEach(c=>{x+=harm(c.t)+'\n'});x+=`<note><rest measure="yes"/><duration>${Math.round(L*DIV)}</duration><voice>${voice}</voice>${stx}</note>\n`;return}
+        if(t<L-EPS)gap(t,L);
+        ev.forEach(e=>{e.w=e.u?e.d*e.u.wf:e.d});
+        // slurs, hairpins, glissandos that end in this bar (started here or earlier on this staff)
+        const ends=[];for(let bb=0;bb<=b;bb++)((S[j].b[bb]&&S[j].b[bb].notes)||[]).forEach(n=>(n.sp||[]).forEach(sp=>{if(bb+(sp.db||0)===b)ends.push({sp})}));
+        // beams: notes shorter than a quarter, within one beat (or one tuplet)
+        const beatL=(td>=8&&tn%3===0&&tn>=6)?1.5:1,bm=e=>!e.rest&&e.w<1-EPS,grp=e=>e.u?'u'+e.u.T:'b'+Math.floor((e.T+EPS)/beatL);
+        for(let i=0;i<ev.length;){let z=i;if(bm(ev[i]))while(z+1<ev.length&&bm(ev[z+1])&&grp(ev[z+1])===grp(ev[i]))z++;
+          if(z>i){for(let q=i;q<=z;q++)ev[q].b1=q===i?'begin':q===z?'end':'continue';for(let q=i;q<=z;){let r=q;while(r+1<=z&&ev[q].w<.5-EPS&&ev[r+1].w<.5-EPS)r++;if(r>q)for(let q2=q;q2<=r;q2++)ev[q2].b2=q2===q?'begin':q2===r?'end':'continue';q=r+1}}i=z+1}
+        ev.forEach(e=>{const n=e.n,tieIn=!e.rest&&TIE[j];
+          ends.filter(o=>!o.done&&o.sp.T>e.T-EPS&&o.sp.T<e.T+e.d-EPS).forEach(o=>{o.done=1;if(o.sp.t==='cr'||o.sp.t==='dc')x+=`<direction placement="below"><direction-type><wedge type="stop" number="${o.sp.t==='cr'?1:2}"/></direction-type>${o.sp.T-e.T>EPS?`<offset>${Math.round((o.sp.T-e.T)*DIV)}</offset>`:''}${stx}</direction>\n`;else(e.stop=e.stop||[]).push(o)});
+          css.filter(c=>!c.done&&c.T>=e.T-EPS&&c.T<e.T+e.d-EPS).forEach(c=>{c.done=1;x+=harm(c.t)+'\n'});
+          const sps=(n&&n.sp)||[];sps.forEach(sp=>{if(sp.t==='cr'||sp.t==='dc')x+=`<direction placement="below"><direction-type><wedge type="${sp.t==='cr'?'crescendo':'diminuendo'}" number="${sp.t==='cr'?1:2}"/></direction-type>${stx}</direction>\n`});
+          const hs=e.rest?[null]:heads(n),A=(n&&n.art)||{},w=ty(e.w)||ty(e.d)||['quarter',0],tieOut=!e.rest&&!!(n&&n.tie);
+          hs.forEach((h,hi)=>{let o='<note>'+(hi?'<chord/>':'');
+            if(e.rest)o+='<rest/>';else if(I.perc){const pp=pitch(h.p,0,0,0);o+=`<unpitched><display-step>${pp.st}</display-step><display-octave>${pp.oc}</display-octave></unpitched>`}
+            else{const pp=pitch(h.p,cl,kf,h.alt);o+=`<pitch><step>${pp.st}</step>${pp.al?`<alter>${pp.al}</alter>`:''}<octave>${pp.oc}</octave></pitch>`}
+            o+=`<duration>${Math.round(e.d*DIV)}</duration>`+(tieIn?'<tie type="stop"/>':'')+(tieOut?'<tie type="start"/>':'');
+            o+=`<voice>${voice}</voice><type>${w[0]}</type>`+'<dot/>'.repeat(w[1]);
+            if(!e.rest&&h.alt!==undefined&&!I.perc){const al=h.alt;o+=`<accidental>${al===1?'sharp':al===-1?'flat':al===2?'double-sharp':al===-2?'flat-flat':'natural'}</accidental>`}
+            if(e.u)o+=`<time-modification><actual-notes>${e.u.n}</actual-notes><normal-notes>${NORMAL(e.u.n)}</normal-notes></time-modification>`;
+            if(I.perc&&!e.rest&&drumAt(h.p).x)o+='<notehead>x</notehead>';
+            o+=stx;if(!hi&&e.b1)o+=`<beam number="1">${e.b1}</beam>`;if(!hi&&e.b2)o+=`<beam number="2">${e.b2}</beam>`;
+            let nt=(tieIn?'<tied type="stop"/>':'')+(tieOut?'<tied type="start"/>':'');
+            if(!hi){if(e.u){const f=ev.filter(q=>q.u===e.u);if(f[0]===e)nt+='<tuplet type="start" bracket="yes"/>';if(f[f.length-1]===e)nt+='<tuplet type="stop"/>'}
+              (e.stop||[]).forEach(o2=>{nt+=o2.sp.t==='gl'?'<glissando type="stop" line-type="wavy"/>':`<slur type="stop" number="${SLN.get(o2.sp)||1}"/>`});
+              sps.forEach(sp=>{if(sp.t==='sl'){const k2=(SLN.size%6)+1;SLN.set(sp,k2);nt+=`<slur type="start" number="${k2}"/>`}else if(sp.t==='gl')nt+='<glissando type="start" line-type="wavy"/>'});
+              const ar=(A.st?'<staccato/>':'')+(A.te?'<tenuto/>':'')+(A.ac?'<accent/>':'');if(ar)nt+=`<articulations>${ar}</articulations>`;if(A.tr)nt+='<ornaments><trill-mark/></ornaments>';
+              if(A.op||A.cl)nt+=`<technical>${A.op?'<open-string/>':'<stopped/>'}</technical>`}
+            if(nt)o+=`<notations>${nt}</notations>`;x+=o+'</note>\n'});
+          TIE[j]=tieOut});
+        ends.filter(o=>!o.done&&(o.sp.t==='cr'||o.sp.t==='dc')).forEach(o=>{x+=`<direction placement="below"><direction-type><wedge type="stop" number="${o.sp.t==='cr'?1:2}"/></direction-type>${stx}</direction>\n`})});
+      {const bt=blines[b],v=sig[b]&&sig[b].v,ve=v&&!(sig[b+1]&&sig[b+1].v===v),endRep=isEndT(bt),fin=bt==='final'||(b===nb-1&&!bt);
+        if(bt==='double'||fin||endRep||ve)x+=`<barline location="right"><bar-style>${bt==='double'?'light-light':(fin||endRep)?'light-heavy':'regular'}</bar-style>${ve?`<ending number="${v}" type="${endRep?'stop':'discontinue'}"/>`:''}${endRep?'<repeat direction="backward"/>':''}</barline>\n`}
+      x+='</measure>\n'}
+    x+='</part>\n'});
+  return x+'</score-partwise>\n'}
+var exportPDF=async function(){stopPlay();const was=ovOn;ovToast('Making the PDF…');
+  try{ovSel=null;openOverview();try{await document.fonts.ready}catch(_){}await new Promise(r=>setTimeout(r,60));
+    const blob=await buildPDF();if(!was)closeOverview();shareFile(fileBase()+'.pdf',blob,'application/pdf')}
+  catch(e){if(!was&&ovOn)closeOverview();ovToast('Couldn’t make the PDF: '+(e&&e.message||e))}}
+var buildPDF=async function(){const svg=document.getElementById('ovsvg');if(!svg)throw new Error('no score');
+  const PWpt=595.28,PHpt=841.89,M=42,CW=PWpt-2*M,R=3;   // A4, in points; pictures at 3 pixels a point (216 dpi)
+  let ff='';for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(_){continue}for(const r of rs)if(r.type===5&&/Bravura/.test(r.cssText))ff+=r.cssText}   // the music font goes inside the picture
+  const cl=svg.cloneNode(true);cl.querySelectorAll('#ovph,#pcur,#ovsel,[data-cur]').forEach(e=>e.remove());
+  const vb=svg.viewBox.baseVal,W=vb.width,H=vb.height,k=CW/W;   // points per score unit
+  const st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=ff;cl.insertBefore(st,cl.firstChild);
+  const cuts=(ovCuts&&ovCuts.length?ovCuts:[0]).concat([H]),sys=[];for(let i=0;i+1<cuts.length;i++)sys.push([Math.max(0,cuts[i]),cuts[i+1]]);
+  // the words at the top of the first page (as Sibelius places them)
+  const head=[];const T=docName();head.push(['t',T]);if(INFO.sub)head.push(['s',INFO.sub]);const credH=(INFO.comp||INFO.lyr?16:0)+(INFO.arr?14:0);const titleH=34+(INFO.sub?20:0)+credH+10;
+  const pages=[];let pg=[],room=(PHpt-2*M-titleH)/k,used=0;
+  sys.forEach(([a,b])=>{const h=b-a;if(pg.length&&used+h>room){pages.push(pg);pg=[];used=0;room=(PHpt-2*M-18)/k}pg.push([a,b]);used+=h});if(pg.length)pages.push(pg);
+  const loadImg=src=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('picture'));im.src=src});
+  const jpgs=[];
+  for(let pi=0;pi<pages.length;pi++){const c=document.createElement('canvas');c.width=Math.round(PWpt*R);c.height=Math.round(PHpt*R);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.scale(R,R);g.fillStyle='#111';
+    let y=M;if(pi===0){g.textAlign='center';g.textBaseline='top';g.font='24px Georgia, "Times New Roman", serif';g.fillText(T,PWpt/2,y);y+=34;
+        if(INFO.sub){g.font='italic 14px Georgia, "Times New Roman", serif';g.fillText(INFO.sub,PWpt/2,y);y+=20}
+        g.font='11px Georgia, "Times New Roman", serif';if(INFO.lyr){g.textAlign='left';g.fillText(INFO.lyr,M,y)}if(INFO.comp){g.textAlign='right';g.fillText(INFO.comp,PWpt-M,y)}if(INFO.comp||INFO.lyr)y+=16;
+        if(INFO.arr){g.textAlign='right';g.font='10px Georgia, "Times New Roman", serif';g.fillText(INFO.arr,PWpt-M,y);y+=14}y+=10;
+        if(INFO.copy){g.textAlign='center';g.textBaseline='bottom';g.font='9px Georgia, "Times New Roman", serif';g.fillText(INFO.copy,PWpt/2,PHpt-M/2)}}
+      else{g.textAlign='right';g.textBaseline='top';g.font='10px Georgia, "Times New Roman", serif';g.fillText(String(pi+1),PWpt-M,M/2);y=M+18}
+    const a=pages[pi][0][0],b=pages[pi][pages[pi].length-1][1],h=b-a;
+    cl.setAttribute('viewBox',`0 ${a} ${W} ${h}`);cl.setAttribute('width',Math.round(W*k*R));cl.setAttribute('height',Math.round(h*k*R));
+    const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)],{type:'image/svg+xml'}));
+    try{const im=await loadImg(url);g.drawImage(im,M,y,CW,h*k)}finally{URL.revokeObjectURL(url)}
+    jpgs.push({w:c.width,h:c.height,d:Uint8Array.from(atob(c.toDataURL('image/jpeg',.9).split(',')[1]),ch=>ch.charCodeAt(0))})}
+  // a plain PDF: one picture a page
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;const put=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length};
+  const obj=(n,body)=>{offs[n]=len;put(`${n} 0 obj\n`);body();put('\nendobj\n')};
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');const np=jpgs.length,pageN=i=>3+i*3;
+  obj(1,()=>put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>put(`<< /Type /Pages /Count ${np} /Kids [${jpgs.map((_,i)=>pageN(i)+' 0 R').join(' ')}] >>`));
+  jpgs.forEach((J,i)=>{const P=pageN(i),C=P+1,I=P+2,cs=`q ${PWpt} 0 0 ${PHpt} 0 0 cm /Im0 Do Q`;
+    obj(P,()=>put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PWpt} ${PHpt}] /Resources << /XObject << /Im0 ${I} 0 R >> >> /Contents ${C} 0 R >>`));
+    obj(C,()=>put(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(I,()=>{put(`<< /Type /XObject /Subtype /Image /Width ${J.w} /Height ${J.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${J.d.length} >>\nstream\n`);put(J.d);put('\nendstream')})});
+  const N=3+np*3,xr=len;let t=`xref\n0 ${N}\n0000000000 65535 f \n`;for(let i=1;i<N;i++)t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';put(t+`trailer\n<< /Size ${N} /Root 1 0 R /Info << /Title (${docName().replace(/[()\\]/g,'').replace(/[^\x20-\x7e]/g,'')}) >> >>\nstartxref\n${xr}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'})}
 function importFile(){const inp=document.createElement('input');inp.type='file';inp.style.display='none';document.body.appendChild(inp);
   inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;const rd=new FileReader();
     rd.onload=()=>{let o=null;try{o=JSON.parse(rd.result)}catch(_){}const sc0=o&&o.score;if(!sc0||!Array.isArray(sc0.parts)){ovToast('That isn\'t a Pocket Score file');return}
@@ -1665,7 +1783,7 @@ document.getElementById('bRew').addEventListener('click',()=>{const was=!!playin
   K('Move note up / down','Arrows · hold for intervals','up down pitch higher lower move transpose interval third fifth octave',['kUp','kDown']),
   K('Previous / next note','Arrows','left right previous next move selection',['kLeft','kRight']),
   K('Undo / redo','','undo redo back mistake',['bUndo','bRedo']),
-  K('Play','Top','play listen playback hear stop',['bPlay']),K('Back to the beginning','Left of ▶','rewind beginning start top first bar restart go to start',['bRew']),
+  K('Play','Top','play listen playback hear stop',['bPlay']),K('Export PDF','Library','export pdf print share page sheet music',['bLib'],0,()=>exportPDF()),K('Export MusicXML (Sibelius, Dorico, MuseScore)','Library','export musicxml xml sibelius dorico musescore finale share',['bLib'],0,()=>exportXML()),K('Back to the beginning','Left of ▶','rewind beginning start top first bar restart go to start',['bRew']),
   K('Tempo, swing & metronome','Hold ▶','tempo speed bpm metronome click beat swing straight jazz feel',['bPlay'],0,()=>openPmenu()),
   K('Record (sing or play)','Top · 🎤','record sing microphone mic voice audio transcribe',['bMic']),
   K('Recording settings & voice test','Hold 🎤','recording settings snap key exact pitch voice test tuning',['bMic'],0,()=>openRec()),
@@ -2440,7 +2558,7 @@ function buildScore(){ovV={};ovSpH={};ovHpH={};ovIt={};
   OVOFF=staffGaps(bars.map((_,i)=>i));   // the staves of the full score: far enough apart for everything in the score
   const GH=staffY(VV[NS-1])-TT;   // from the top staff to the bottom one
   const ext=(row,arr)=>{let lo=0,hi=8;row.forEach(i=>((arr[i]&&arr[i].notes)||[]).forEach(n=>{if(!n.rest){lo=Math.min(lo,n.p-(n.p>4?7:0));hi=Math.max(hi,n.p+(n.p<=4?7:0))}}));return{above:Math.max(34,(0-lo)*SP/2+22),below:Math.max(26,(hi-8)*SP/2+20)}};
-  const sysY=[];let yAcc=TOPY-40;systems.forEach(row=>{const S=STV(),e=ext(row,S[VV[0]].b);yAcc+=e.above;sysY.push(yAcc);yAcc+=4*SP+GH+ext(row,S[VV[NS-1]].b).below});
+  const sysY=[];let yAcc=TOPY-40;ovCuts=[];systems.forEach(row=>{const S=STV(),e=ext(row,S[VV[0]].b);ovCuts.push(yAcc);yAcc+=e.above;sysY.push(yAcc);yAcc+=4*SP+GH+ext(row,S[VV[NS-1]].b).below});
   let o='',hits='';ovGeo=[];
   systems.forEach((row,si)=>{
     const isPk=i=>i===0&&pickup,rf=row.filter(i=>!isPk(i)),mean=rf.length?rf.reduce((a,i)=>a+nat[i],0)/rf.length:70;
@@ -2694,7 +2812,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797562173';
+const APPV='1797562781';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
