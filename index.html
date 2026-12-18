@@ -1537,27 +1537,38 @@ var exportPDF=async function(){stopPlay();const was=ovOn;ovToast('Making the PDF
 var buildPDF=async function(){const svg=document.getElementById('ovsvg');if(!svg)throw new Error('no score');
   const PWpt=595.28,PHpt=841.89,M=42,CW=PWpt-2*M,R=3;   // A4, in points; pictures at 3 pixels a point (216 dpi)
   let ff='';for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(_){continue}for(const r of rs)if(r.type===5&&/Bravura/.test(r.cssText))ff+=r.cssText}   // the music font goes inside the picture
-  const cl=svg.cloneNode(true);cl.querySelectorAll('#ovph,#pcur,#ovsel,[data-cur]').forEach(e=>e.remove());
+  const cl=svg.cloneNode(true);
+  // the music symbols (Bravura) are drawn straight onto the page: an iPhone won't use a web font inside a picture
+  try{await document.fonts.load('40px Bravura')}catch(_){}
+  const rootI=svg.getScreenCTM().inverse(),live=[...svg.querySelectorAll('text')],cls=[...cl.querySelectorAll('text')],GL=[];
+  live.forEach((t,i)=>{const cs=getComputedStyle(t);if(!/Bravura/i.test(cs.fontFamily))return;if(t.closest('#ovph,#pcur,#ovsel,[data-cur]'))return;const m=t.getScreenCTM();if(!m)return;const Mx=rootI.multiply(m);
+    GL.push({m:Mx,x:parseFloat(t.getAttribute('x'))||0,y:parseFloat(t.getAttribute('y'))||0,s:t.textContent,fs:parseFloat(cs.fontSize)||40,an:cs.textAnchor,fill:cs.fill&&cs.fill!=='none'?cs.fill:'#000',op:+cs.opacity*+(cs.fillOpacity||1)});
+    if(cls[i])cls[i].remove()});
+  cl.querySelectorAll('#ovph,#pcur,#ovsel,[data-cur]').forEach(e=>e.remove());
   const vb=svg.viewBox.baseVal,W=vb.width,H=vb.height,k=CW/W;   // points per score unit
-  const st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=ff;cl.insertBefore(st,cl.firstChild);
+  
   const cuts=(ovCuts&&ovCuts.length?ovCuts:[0]).concat([H]),sys=[];for(let i=0;i+1<cuts.length;i++)sys.push([Math.max(0,cuts[i]),cuts[i+1]]);
   // the words at the top of the first page (as Sibelius places them)
-  const head=[];const T=docName();head.push(['t',T]);if(INFO.sub)head.push(['s',INFO.sub]);const credH=(INFO.comp||INFO.lyr?16:0)+(INFO.arr?14:0);const titleH=34+(INFO.sub?20:0)+credH+10;
+  const head=[];const T=docName();head.push(['t',T]);if(INFO.sub)head.push(['s',INFO.sub]);const credH=(INFO.comp||INFO.lyr?16:0)+(INFO.arr?14:0);const titleH=40+(INFO.sub?22:0)+credH+44;   // (and room under it before the music, as in a Sibelius score)
   const pages=[];let pg=[],room=(PHpt-2*M-titleH)/k,used=0;
   sys.forEach(([a,b])=>{const h=b-a;if(pg.length&&used+h>room){pages.push(pg);pg=[];used=0;room=(PHpt-2*M-18)/k}pg.push([a,b]);used+=h});if(pg.length)pages.push(pg);
   const loadImg=src=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('picture'));im.src=src});
   const jpgs=[];
   for(let pi=0;pi<pages.length;pi++){const c=document.createElement('canvas');c.width=Math.round(PWpt*R);c.height=Math.round(PHpt*R);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.scale(R,R);g.fillStyle='#111';
-    let y=M;if(pi===0){g.textAlign='center';g.textBaseline='top';g.font='24px Georgia, "Times New Roman", serif';g.fillText(T,PWpt/2,y);y+=34;
-        if(INFO.sub){g.font='italic 14px Georgia, "Times New Roman", serif';g.fillText(INFO.sub,PWpt/2,y);y+=20}
+    let y=M;if(pi===0){g.textAlign='center';g.textBaseline='top';g.font='26px Georgia, "Times New Roman", serif';g.fillText(T,PWpt/2,y);y+=40;
+        if(INFO.sub){g.font='italic 14px Georgia, "Times New Roman", serif';g.fillText(INFO.sub,PWpt/2,y);y+=22}
         g.font='11px Georgia, "Times New Roman", serif';if(INFO.lyr){g.textAlign='left';g.fillText(INFO.lyr,M,y)}if(INFO.comp){g.textAlign='right';g.fillText(INFO.comp,PWpt-M,y)}if(INFO.comp||INFO.lyr)y+=16;
-        if(INFO.arr){g.textAlign='right';g.font='10px Georgia, "Times New Roman", serif';g.fillText(INFO.arr,PWpt-M,y);y+=14}y+=10;
+        if(INFO.arr){g.textAlign='right';g.font='10px Georgia, "Times New Roman", serif';g.fillText(INFO.arr,PWpt-M,y);y+=14}y+=44;
         if(INFO.copy){g.textAlign='center';g.textBaseline='bottom';g.font='9px Georgia, "Times New Roman", serif';g.fillText(INFO.copy,PWpt/2,PHpt-M/2)}}
       else{g.textAlign='right';g.textBaseline='top';g.font='10px Georgia, "Times New Roman", serif';g.fillText(String(pi+1),PWpt-M,M/2);y=M+18}
     const a=pages[pi][0][0],b=pages[pi][pages[pi].length-1][1],h=b-a;
     cl.setAttribute('viewBox',`0 ${a} ${W} ${h}`);cl.setAttribute('width',Math.round(W*k*R));cl.setAttribute('height',Math.round(h*k*R));
     const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)],{type:'image/svg+xml'}));
     try{const im=await loadImg(url);g.drawImage(im,M,y,CW,h*k)}finally{URL.revokeObjectURL(url)}
+    g.save();g.beginPath();g.rect(M-20,y-2,CW+40,h*k+4);g.clip();g.textBaseline='alphabetic';
+    GL.forEach(q=>{const m=q.m,py=m.b*q.x+m.d*q.y+m.f;if(py<a-30||py>b+30)return;   // this page's symbols
+      g.save();g.transform(k*m.a,k*m.b,k*m.c,k*m.d,M+k*m.e,y+k*(m.f-a));g.font=q.fs+'px Bravura';g.textAlign=q.an==='middle'?'center':q.an==='end'?'right':'left';g.fillStyle=q.fill;g.globalAlpha=isFinite(q.op)?q.op:1;g.fillText(q.s,q.x,q.y);g.restore()});
+    g.restore()
     jpgs.push({w:c.width,h:c.height,d:Uint8Array.from(atob(c.toDataURL('image/jpeg',.9).split(',')[1]),ch=>ch.charCodeAt(0))})}
   // a plain PDF: one picture a page
   const enc=new TextEncoder(),parts=[],offs=[];let len=0;const put=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length};
@@ -2812,7 +2823,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797562781';
+const APPV='1797564764';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
