@@ -1432,7 +1432,7 @@ function libSave(){const id=curDoc&&LIB[curDoc]?curDoc:'s'+Date.now().toString(3
 const libEl=document.createElement('div');libEl.className='vt lib';document.body.appendChild(libEl);
 const escT=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 function libOpen(){stopPlay();const ids=Object.keys(LIB).sort((a,b)=>LIB[b].saved-LIB[a].saved),dt=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})+' · '+new Date(t).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
-  libEl.innerHTML='<div class="lhd"><h2>Library</h2><button class="lx" data-lx="1">Done</button></div>'+`<div class="lnow"><div class="lnm"><span>Open now</span><b>${escT(docName())}</b><span>${curDoc&&LIB[curDoc]&&!dirty()?'Saved':dirty()?'Not saved yet':'Empty'}</span></div><button data-lsave="1" class="go">Save as…</button></div>`+'<div class="lact"><button data-lnew="1">＋ New score</button><button data-limp="1">Import file</button></div><div class="lact lexp"><button data-lpdf="1">Export PDF</button><button data-lxml="1">Export MusicXML</button></div><p class="lnote">MusicXML opens in Sibelius, Dorico, MuseScore and Finale</p><div class="llist">'+
+  libEl.innerHTML='<div class="lhd"><h2>Library</h2><button class="lx" data-lx="1">Done</button></div>'+`<div class="lnow"><div class="lnm"><span>Open now</span><b>${escT(docName())}</b><span>${curDoc&&LIB[curDoc]&&!dirty()?'Saved':dirty()?'Not saved yet':'Empty'}</span></div><button data-lsave="1" class="go">Save as…</button></div>`+'<div class="lact"><button data-lnew="1">＋ New score</button><button data-limp="1">Open file</button></div><div class="lact lexp"><button data-lpdf="1">Export PDF</button><button data-lxml="1">Export MusicXML</button></div><p class="lnote">MusicXML opens in Sibelius, Dorico, MuseScore and Finale</p><div class="llist">'+
     (ids.length?ids.map(id=>`<div class="lit${id===curDoc?' cur':''}" data-lid="${id}"><div class="lnm"><b>${escT(LIB[id].name)}</b><span>${dt(LIB[id].saved)}${id===curDoc?' · open now':''}</span></div><button data-lsh="${id}" aria-label="Share">Share</button><button data-ldel="${id}" class="del" aria-label="Delete">Delete</button></div>`).join(''):'<p class="lempty">No saved scores yet. Tap Save to keep the open score here.</p>')+'</div>';
   libEl.classList.add('on')}
 function libAsk(txt,then){   // the open score has changes that aren't saved: ask first
@@ -1451,7 +1451,7 @@ libEl.addEventListener('click',e=>{const t=e.target.closest('button,[data-lid]')
   if(d.lsh){shareDoc(d.lsh);return}
   if(d.ldel){const id=d.ldel;if(t.dataset.sure){delete LIB[id];libStore();if(curDoc===id){curDoc=null;savedM=null}libOpen()}else{t.dataset.sure=1;t.textContent='Sure?';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='Delete'}},2500)}return}   // two taps to delete
   if(d.lid){const id=d.lid;if(id===curDoc){libEl.classList.remove('on');return}libAsk('Save changes to “'+docName()+'” first?',()=>{libLoad(LIB[id].m,id);libEl.classList.remove('on');ovToast('Opened “'+LIB[id].name+'”')})}});
-function shareDoc(id){const D=LIB[id];if(!D)return;const name=D.name.replace(/[\\/:*?"<>|]+/g,'-')+'.pscore',data=JSON.stringify({app:'Pocket Score',format:1,saved:new Date(D.saved).toISOString(),score:JSON.parse(D.m)});
+function shareDoc(id){const D=LIB[id];if(!D)return;const name=D.name.replace(/[\\/:*?"<>|]+/g,'-')+'.pscore',data=JSON.stringify({app:'Score Editor',format:1,saved:new Date(D.saved).toISOString(),score:JSON.parse(D.m)});
   const blob=new Blob([data],{type:'application/json'});let f=null;try{f=new File([blob],name,{type:'application/json'})}catch(_){}
   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
@@ -1585,8 +1585,9 @@ var buildPDF=async function(){const svg=document.getElementById('ovsvg');if(!svg
   return new Blob(parts,{type:'application/pdf'})}
 function importFile(){const inp=document.createElement('input');inp.type='file';inp.style.display='none';document.body.appendChild(inp);
   inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;const rd=new FileReader();
-    rd.onload=()=>{let o=null;try{o=JSON.parse(rd.result)}catch(_){}const sc0=o&&o.score;if(!sc0||!Array.isArray(sc0.parts)){ovToast('That isn\'t a Pocket Score file');return}
-      const id='s'+Date.now().toString(36);LIB[id]={name:(sc0.title||'').trim()||f.name.replace(/\.pscore$/i,''),saved:Date.now(),m:JSON.stringify(sc0)};if(libStore()){libOpen();ovToast('Imported “'+LIB[id].name+'”')}};
+    rd.onload=()=>{let o=null;try{o=JSON.parse(rd.result)}catch(_){}const sc0=o&&o.score;if(!sc0||!Array.isArray(sc0.parts)){ovToast('That isn\'t a score file from this app (.pscore)');return}
+      const id='s'+Date.now().toString(36),m=JSON.stringify(sc0);LIB[id]={name:(sc0.title||'').trim()||f.name.replace(/\.pscore$/i,''),saved:Date.now(),m};libStore();   // kept in the Library too
+      libAsk('Save changes to “'+docName()+'” first?',()=>{libLoad(m,id);libEl.classList.remove('on');ovToast('Opened “'+LIB[id].name+'”')})};
     rd.readAsText(f)});inp.click()}
 let VPROF=null;try{VPROF=JSON.parse(localStorage.getItem('voiceProf')||'null')}catch(_){}
 const saveVP=()=>{try{localStorage.setItem('voiceProf',JSON.stringify(VPROF))}catch(_){}};
@@ -1795,7 +1796,7 @@ document.getElementById('bRew').addEventListener('click',()=>{const was=!!playin
   K('Move note up / down','Arrows · hold for intervals','up down pitch higher lower move transpose interval third fifth octave',['kUp','kDown']),
   K('Previous / next note','Arrows','left right previous next move selection',['kLeft','kRight']),
   K('Undo / redo','','undo redo back mistake',['bUndo','bRedo']),
-  K('Play','Top','play listen playback hear stop',['bPlay']),K('Export PDF','Library','export pdf print share page sheet music',['bLib'],0,()=>exportPDF()),K('Export MusicXML (Sibelius, Dorico, MuseScore)','Library','export musicxml xml sibelius dorico musescore finale share',['bLib'],0,()=>exportXML()),K('Back to the beginning','Left of ▶','rewind beginning start top first bar restart go to start',['bRew']),
+  K('Play','Top','play listen playback hear stop',['bPlay']),K('Open file (.pscore)','Library','open file import browse files pscore load friend',['bLib'],0,()=>importFile()),K('Export PDF','Library','export pdf print share page sheet music',['bLib'],0,()=>exportPDF()),K('Export MusicXML (Sibelius, Dorico, MuseScore)','Library','export musicxml xml sibelius dorico musescore finale share',['bLib'],0,()=>exportXML()),K('Back to the beginning','Left of ▶','rewind beginning start top first bar restart go to start',['bRew']),
   K('Tempo, swing & metronome','Hold ▶','tempo speed bpm metronome click beat swing straight jazz feel',['bPlay'],0,()=>openPmenu()),
   K('Record (sing or play)','Top · 🎤','record sing microphone mic voice audio transcribe',['bMic']),
   K('Recording settings & voice test','Hold 🎤','recording settings snap key exact pitch voice test tuning',['bMic'],0,()=>openRec()),
@@ -2832,7 +2833,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797585042';
+const APPV='1797591340';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
