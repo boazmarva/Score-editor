@@ -3095,10 +3095,11 @@ function closeOverview(to){
   render();try{sc.animate([{transform:'scale(.6)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})}catch(_){}
 }
 let ovHeld=0,ovTouchUp=-1e9;var scQuiet=0;
-document.getElementById('ov').addEventListener('click',e=>{if(ovDrag.used){ovDrag.used=false;return}if(performance.now()<(ovDrag.noTap||0))return;
+document.getElementById('ov').addEventListener('click',e=>{if(ovDrag.used){const t=ovDrag.used;ovDrag.used=0;if(performance.now()-t<450)return}   /* the click a drag leaves behind (only right after it: a later tap is a real tap) */if(performance.now()<(ovDrag.noTap||0))return;
   if(performance.now()-ovTouchUp<700&&e.target.closest&&e.target.closest('#ovsvg')){const E={target:e.target,clientX:e.clientX,clientY:e.clientY};clearTimeout(ovHeld);ovHeld=setTimeout(()=>{ovHeld=0;if(ovOn)ovTapAct(E)},150);return}   // a tap on the music waits 0.15s (a quick double tap's second tap comes sooner): then the bar opens and this tap never happens. A slower double tap still opens it, taking this tap back
   ovTapAct(e)});
 function ovTapAct(e){
+  if(performance.now()-selGone<900){selGone=0;return}   // that tap just let go of something blue (a mark, a tempo mark)
   if(selVolta||selSpan){selVolta=null;selSpan=null;editBar.classList.remove('on');openOverview();return}
   if(ovPaste&&clip){const r=e.target.closest('rect[data-b]');if(r){const i=+r.dataset.b,q=ovPt(e),j=ovStaff(i,q),it=ovItem(i,j,q.x);ovSel={j,a:{b:i,T:it.T},z:{b:i,T:it.E}};drawOvSel();placeOvEdit();return}   // picking where to paste
     ovPaste=false;ovSel=null;drawOvSel();editBar.classList.remove('on');return}
@@ -3137,7 +3138,7 @@ const ovDrag={used:false};
  ov.addEventListener('touchstart',e=>{if(e.target.closest&&e.target.closest('[data-cur]'))e.preventDefault()},{passive:false});
  ov.addEventListener('touchmove',e=>{if(cd)e.preventDefault()},{passive:false});
  ov.addEventListener('pointermove',e=>{if(!cd||pinching)return;cd.moved=true;const w=where(e),pc=document.getElementById('pcur');if(pc)pc.setAttribute('transform',`translate(${beatX(w.bar,w.beat)},${ovGeo[w.bar].sy})`);cd.w=w},true);
- ov.addEventListener('pointerup',e=>{if(!cd)return;const c0=cd;cd=null;const pc=document.getElementById('pcur');if(pc)pc.style.filter='';ovDrag.used=true;if(c0.w)playFrom=c0.w;if(playing)startPlay(playFrom.bar,playFrom.beat)},true);}
+ ov.addEventListener('pointerup',e=>{if(!cd)return;const c0=cd;cd=null;const pc=document.getElementById('pcur');if(pc)pc.style.filter='';ovDrag.used=performance.now();if(c0.w)playFrom=c0.w;if(playing)startPlay(playFrom.bar,playFrom.beat)},true);}
 // Selecting in the full score, like the blue selection in a bar: hold = the note (or rest) under your finger, keep holding =
 // the bar, keep holding = that instrument's whole part. Drag sideways to stretch it. Then Cut · Copy · Paste.
 // Hold and drag up/down still moves a bar to another line.
@@ -3217,7 +3218,7 @@ const ovAuto=(ov,on)=>{let y=null,t=null;return{move(e){y=e.clientY;if(!t)t=setI
      if(a===vd.a)return;for(let b=Math.min(a,vd.a);b<=vd.z;b++){if(b>=a){sig[b]=sig[b]||{};sig[b].v=vd.v}else if(sig[b])delete sig[b].v}vd.a=a;selVolta={b:a}}
    else{let z=Math.max(vd.a,bi);for(let b=vd.a+1;b<=z;b++)if(sig[b]&&sig[b].v&&sig[b].v!==vd.v&&!(b<=vd.z)){z=b-1;break}   // stops at another ending
    if(z===vd.z)return;for(let b=vd.a;b<=Math.max(z,vd.z);b++){if(b<=z){sig[b]=sig[b]||{};sig[b].v=vd.v}else if(sig[b])delete sig[b].v}vd.z=z;selVolta={b:vd.a}}editBar.classList.remove('on');openOverview()},true);
- const vend=e=>{au.stop();if(!vd)return;e.stopPropagation();const m=vd.moved;vd=null;ovDrag.used=true;openOverview();ovVEdit()};
+ const vend=e=>{au.stop();if(!vd)return;e.stopPropagation();const m=vd.moved;vd=null;ovDrag.used=performance.now();openOverview();ovVEdit()};
  ov.addEventListener('pointerup',vend,true);ov.addEventListener('pointercancel',vend,true);}
 // full score: slurs, hairpins and glissandos work as on the bar screen — tap to select (blue, Delete), drag a hairpin's end to make it longer or shorter, across bars
 {const ov=document.getElementById('ov');let hd=null;const au=ovAuto(ov,()=>!!hd&&!hd.tap);ov.addEventListener('touchmove',e=>{if(hd)e.preventDefault()},{passive:false});const P=(b,x,y)=>{const g=ovGeo[b];return g?{x:x+g.x-L,y:y+g.sy-TT}:null};
@@ -3234,7 +3235,7 @@ const ovAuto=(ov,on)=>{let y=null,t=null;return{move(e){y=e.clientY;if(!t)t=setI
    let best=null,bd=1e9;for(const k in ovIt){const b=+k,I=ovIt[b],g=ovGeo[b];if(!g||b<S.a.b)continue;const cands=I.its.map(it=>({T:it.T,x:it.x-8})).concat([{T:I.BL,x:I.R-8}]);
      cands.forEach(c=>{if(b===S.a.b&&c.T<=S.a.T+EPS)return;if(c.T<EPS&&b>S.a.b)return;const px=c.x+g.x-L,py=g.sy+2*SP,d=Math.abs(px-q.x)+Math.abs(py-q.y)*3;if(d<bd){bd=d;best={b,T:c.T}}})}   // snap to where notes start or end, in any bar after the start
    const x=(S.n.sp||[]).find(z=>z.t===S.t);if(x&&best&&(x.db!==best.b-S.a.b||Math.abs(x.T-best.T)>EPS)){x.T=best.T;x.db=best.b-S.a.b;editBar.classList.remove('on');openOverview()}},true);
- const end=e=>{au.stop();if(!hd)return;e.stopPropagation();hd=null;ovDrag.used=true;openOverview();ovSpEdit()};ov.addEventListener('pointerup',end,true);ov.addEventListener('pointercancel',end,true)}
+ const end=e=>{au.stop();if(!hd)return;e.stopPropagation();hd=null;ovDrag.used=performance.now();openOverview();ovSpEdit()};ov.addEventListener('pointerup',end,true);ov.addEventListener('pointercancel',end,true)}
 function ovSpEdit(){if(!ovOn||!selSpan){return}let g=null,gb=null;for(const b in ovSpH)for(const x of ovSpH[b])if(!g&&x.S.n===selSpan.n&&x.S.t===selSpan.t){g=x;gb=+b}const svg=document.getElementById('ovsvg');if(!g||!svg||!ovGeo[gb]){editBar.classList.remove('on');return}
   ['cut','copy','paste','rmbar','insbar'].forEach(n=>editBar.querySelector(`[data-e="${n}"]`).style.display='none');editBar.querySelector('[data-e="clear"]').style.display='';
   const G=ovGeo[gb],m=svg.getScreenCTM(),x=m.a*((g.x1+g.x2)/2+G.x-L)+m.e,y=m.d*(g.y+G.sy-TT)+m.f-16,w=editBar.offsetWidth||90;editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,x))+'px';editBar.style.top=Math.max(60,y)+'px';editBar.classList.add('on')}
@@ -3263,7 +3264,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
      const it=ovItem(bi,d.j,q.x),A=d.anchor,before=bi<A.b||(bi===A.b&&it.T<A.T);   // stretch from where you started to where your finger is
      const J=ovStaff(bi,q),r0=V.indexOf(d.j),r1=V.indexOf(J),st=V.slice(Math.min(r0,r1),Math.max(r0,r1)+1);   // and from the instrument you started on to the one under your finger
      ovSel=before?{j:st[0],a:{b:bi,T:it.T},z:d.anchorZ}:{j:st[0],a:A,z:(bi>d.anchorZ.b||(bi===d.anchorZ.b&&it.E>d.anchorZ.T))?{b:bi,T:it.E}:d.anchorZ};if(st.length>1)ovSel.st=st;drawOvSel()}});
- const end=e=>{if(!d)return;clearTimeout(d.t);const dd=d;d=null;if(!dd.lvl)return;ovDrag.used=true;if(dd.lvl<0)return;
+ const end=e=>{if(!d)return;clearTimeout(d.t);const dd=d;d=null;if(!dd.lvl)return;ovDrag.used=performance.now();if(dd.lvl<0)return;
    placeOvEdit()};
  ov.addEventListener('pointerup',end);ov.addEventListener('pointercancel',end);}
 {const area=document.getElementById('scoreArea');let d0=0,ratio=1;
@@ -3277,7 +3278,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
    if(e.touches.length===1&&!pinching){bars[cur]={notes,tups};snap0={m:model(),cur,h:hist.length,sel,rng,ovSel,selSpan,selVolta,csSel,clefSel}}
    if(e.touches.length===2&&!pinching){pinching=true;noTapT=Infinity;d0=dist(e.touches);ratio=1;
    if(press){clearTimeout(press.timer);clearTimeout(press.timer2);clearTimeout(press.gt);if(press.csd)clearTimeout(press.csd.ht)}
-   try{const pc=new PointerEvent('pointercancel',{bubbles:true});sc.dispatchEvent(pc);document.getElementById('ov').dispatchEvent(new PointerEvent('pointercancel',{bubbles:true}))}catch(_){}ovDrag.used=false;
+   try{const pc=new PointerEvent('pointercancel',{bubbles:true});sc.dispatchEvent(pc);document.getElementById('ov').dispatchEvent(new PointerEvent('pointercancel',{bubbles:true}))}catch(_){}ovDrag.used=0;
    press=null;ghost(null);vdLive=null;editBar.classList.remove('on');
    const S=snap0;if(S){if(model()!==S.m){applySnap({m:S.m,cur:S.cur});hist.length=S.h;fut=[];sel=null;rng=null}else{sel=S.sel;rng=S.rng}ovSel=S.ovSel;selSpan=S.selSpan;selVolta=S.selVolta;csSel=S.csSel;clefSel=S.clefSel}
    if(ovOn){drawOvSel();editBar.classList.remove('on')}else render()}},{passive:true});
@@ -3292,7 +3293,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797628964';
+const APPV='1797632237';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
