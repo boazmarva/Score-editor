@@ -81,6 +81,11 @@ body.padHidden .shbtn,body.ovmode .shbtn{}
 .ovtitle{display:block;width:100%;border:0;background:none;text-align:center;font:400 24px Georgia,'Times New Roman',serif;color:#111;padding:10px 8px 2px;outline:none;border-radius:10px}
 .ovtitle:focus{background:rgba(120,120,128,.1)}
 .ovtitle::placeholder{color:rgba(60,60,67,.35)}
+.tmed{position:fixed;z-index:70;width:260px;box-sizing:border-box;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.08);padding:10px 12px 12px;font:600 15px -apple-system,system-ui,sans-serif}
+.tmed .tmr{display:flex;align-items:center;gap:6px}.tmed .tmn{font:28px Bravura;line-height:1;margin-top:-8px}.tmed .tmeq{font:bold 18px Georgia,serif}
+.tmed input[type=text]{flex:1;min-width:0;height:36px;border:0;border-radius:9px;background:rgba(43,108,214,.1);outline:2px solid rgba(43,108,214,.55);font:bold 19px Georgia,serif;padding:0 8px;color:#111}
+.tmed .tmok{height:36px;padding:0 12px;border:0;border-radius:9px;background:#2b6cd6;color:#fff;font:600 15px -apple-system,system-ui,sans-serif}
+.tmed .tmrg{width:100%;margin:12px 0 2px}.tmed .tmrm{width:100%;margin-top:8px;height:36px;border:0;border-radius:9px;background:rgba(255,59,48,.1);color:#d70015;font:600 14px -apple-system,system-ui,sans-serif}
 .ovinf{display:block;width:100%;box-sizing:border-box;border:0;background:none;outline:none;border-radius:8px;padding:2px 8px;font:400 13px Georgia,'Times New Roman',serif;color:#111;min-width:0}.ovinf:focus{background:rgba(120,120,128,.1)}.ovinf::placeholder{color:rgba(60,60,67,.22)}
 .ovsub{text-align:center;font-size:15px;font-style:italic}.ovcred{display:flex;justify-content:space-between;gap:8px;margin:2px 0 -2px}.ovcred>div{flex:1;min-width:0}.ovcred>div:last-child .ovinf{text-align:right}.ovcopy{text-align:center;font-size:11px;margin:4px 0 12px}   /* subtitle under the title; lyricist left, composer and arranger right; copyright at the bottom */
 .ovtoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:30;background:#1c1c1e;color:#fff;font:500 14px -apple-system,system-ui,sans-serif;padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box}   /* long messages wrap instead of running off the screen */
@@ -99,7 +104,7 @@ body.ovmode #sc{visibility:hidden}
 .nextchip svg{width:34px;height:44px;overflow:visible}
 /* Keypad: a floating Liquid Glass-style panel (iOS 26), 44pt+ round keys, room for more keys */
 .pad .kwide{grid-column:span 2;grid-auto-flow:column;gap:2px;font:600 13px -apple-system,system-ui,sans-serif;color:#1c1c1e;padding:0 4px;line-height:1.1}.pad .kwide svg{width:30px;height:40px}
-.csin{position:fixed;z-index:12;display:none;font:16px Georgia,serif;padding:3px 6px;border:2px solid #2b6cd6;border-radius:6px;background:#fff;color:#000;width:92px;outline:none}.csin.on{display:block}.csq{position:fixed;z-index:12;left:8px;right:8px;display:none;gap:6px;padding:6px;background:#1c1c1e;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);-webkit-overflow-scrolling:touch;scrollbar-width:none}.csq.on{display:flex}.csr{display:flex;gap:5px;overflow-x:auto;flex:1;scrollbar-width:none;-webkit-overflow-scrolling:touch}.csr::-webkit-scrollbar{display:none}.csq button{flex:0 0 auto;min-width:36px;height:34px;border:0;border-radius:8px;background:#3a3a3c;color:#fff;font:500 15px Georgia,serif;padding:0 9px;touch-action:manipulation}.csq button.d{background:#2b6cd6;font-family:-apple-system,system-ui,sans-serif}.csq button.n{font-family:-apple-system,system-ui,sans-serif}.pad .pg2{display:none}.pad.p2>*{display:none}.pad.p2>.pg2{display:grid}.pad.p2>.pgrab{display:block}.pad.p2>span.pg2{display:block;min-height:56px}
+.csin{position:fixed;z-index:12;display:none;font:16px Georgia,serif;padding:3px 6px;border:2px solid #2b6cd6;border-radius:6px;background:#fff;color:#000;width:92px;outline:none}.csin.on{display:block}.csq{position:fixed;z-index:12;left:8px;right:8px;display:none;gap:6px;padding:6px;background:#1c1c1e;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);-webkit-overflow-scrolling:touch;scrollbar-width:none}.csq.on{display:flex}.csr{display:flex;gap:5px;overflow-x:auto;flex:1;scrollbar-width:none;-webkit-overflow-scrolling:touch}.csr::-webkit-scrollbar{display:none}.csq button{flex:0 0 auto;min-width:36px;height:34px;border:0;border-radius:8px;background:#3a3a3c;color:#fff;font:500 15px Georgia,serif;padding:0 9px;touch-action:manipulation}.csq button.d{background:#2b6cd6;font-family:-apple-system,system-ui,sans-serif}.csq button.n{font-family:-apple-system,system-ui,sans-serif}.pad .pg2,.pad .pg3{display:none}.pad.p3>*{display:none}.pad.p3>.pg3{display:grid}.pad.p3>.pgrab{display:block}.pad.p3>span.pg3{display:block;min-height:56px}.pad.p2>*{display:none}.pad.p2>.pg2{display:grid}.pad.p2>.pgrab{display:block}.pad.p2>span.pg2{display:block;min-height:56px}
 .pdots{display:flex;justify-content:center;align-items:center;gap:6px;margin:-2px 0 6px}.pdots span{font:600 12px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.6);margin-left:4px}.pdots i{width:6px;height:6px;border-radius:50%;background:rgba(60,60,67,.25)}.pdots i.on{background:rgba(60,60,67,.7)}
 .pad{touch-action:none;margin:10px 12px 8px;padding:10px;border-radius:30px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
   background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
@@ -249,8 +254,9 @@ body.padHidden #iHint.ihint{height:0;opacity:0;padding-top:0;padding-bottom:0;ma
   <button class="k pg2" id="kGl" aria-label="Glissando"><svg viewBox="0 0 30 40"><circle cx="6" cy="28" r="3" fill="currentColor"/><circle cx="24" cy="12" r="3" fill="currentColor"/><path d="M8.5 25.5 L21.5 14.5" stroke="currentColor" stroke-width="1.4"/></svg></button>
   <button class="k pg2" id="kV1" aria-label="1st ending"><svg viewBox="0 0 30 40"><path d="M5 30V12H27" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="9" y="24" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="currentColor">1.</text></svg></button>
   <button class="k pg2" id="kV2" aria-label="2nd ending"><svg viewBox="0 0 30 40"><path d="M5 30V12H27" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="9" y="24" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="currentColor">2.</text></svg></button>
+  <button class="k pg3" id="kTempo" aria-label="Tempo change" data-tip="Tempo change (at the selected note)"><svg viewBox="0 0 30 40"><text x="6" y="26" font-family="Bravura" font-size="24" fill="currentColor">\uECA5</text><text x="14" y="25" font-family="Georgia,serif" font-weight="bold" font-size="10" fill="currentColor">=</text></svg></button><span class="pg3" style="grid-column:span 5"></span><span class="pg3" style="grid-column:span 6"></span>
 </div>
-<div class="pdots" id="pDots"><i class="on"></i><i></i><span id="pTitle">Note input</span></div>
+<div class="pdots" id="pDots"><i class="on"></i><i></i><i></i><span id="pTitle">Note input</span></div>
 <div class="ihint" id="iHint" role="button" aria-label="Instruments"><svg viewBox="0 0 12 8" width="12" height="8"><path d="M1 7l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Swipe up for instruments</div>
 <script>
 {
@@ -288,6 +294,10 @@ const startSign=(x,ya,yb,d1,d2,c='#000')=>`<rect x="${x}" y="${ya-.5}" width="3"
 const blPad=()=>{const t=OV_BARE?({repStart:'normal',repBoth:'repEnd'}[blT(cur)]||blT(cur)):blT(cur);return{normal:0,double:3,final:4,repEnd:10,repStart:16,repBoth:22}[t]};
 const tsAt=i=>{for(let j=i;j>=0;j--)if(sig[j]&&sig[j].ts)return sig[j].ts;return[4,4]};
 const keyAt=i=>{for(let j=i;j>=0;j--)if(sig[j]&&sig[j].key!==undefined)return sig[j].key;return 0};
+// tempo marks: the piece's tempo (TEMPO) at the start of bar 1, and tempo changes: sig[b].tm={T,v} (one a bar, at beat T)
+const tmList=b=>{const r=[];if(b===0)r.push({T:0,v:TEMPO,base:1});const t=sig[b]&&sig[b].tm;if(t&&!(b===0&&t.T<1e-9))r.push({T:t.T,v:t.v});return r};
+const tempoBefore=(b,T)=>{for(let j=b;j>=0;j--){const t=sig[j]&&sig[j].tm;if(t&&(j<b||t.T<=T+1e-9))return t.v}return TEMPO};   // the tempo in force at a point (score order)
+let tmSel=null;   // the selected tempo mark {b,T}
 let MIN=false;const minAt=i=>{for(let j=i;j>=0;j--)if(sig[j]&&sig[j].key!==undefined)return !!sig[j].min;return false};   // a minor key: same signature as its relative major
 const tsChg=i=>i===0||(!(i===1&&pickup)&&String(tsAt(i))!==String(tsAt(i-1))),keyChg=i=>i>0&&!(i===1&&pickup)&&keyAt(i)!==keyAt(i-1);
 const clefChg=i=>i>0&&!(i===1&&pickup)&&clefAt(stf,i)!==clefAt(stf,i-1);
@@ -684,7 +694,12 @@ function startPlay2(fromBar=cur,fromBeat=0,seqO){
   stopPlay();bars[cur]={notes,tups};const c=actx(),bus=c.createGain();bus.connect(c.destination);
   const spb=60/TEMPO,from=fromBar,seq=seqO||playOrder(from),nb=seq.length,offs=[0];for(let i=0;i<nb;i++)offs.push(offs[i]+barLen(seq[i]));
   const shift=j=>j===0&&pickup?fullLen(0)-pickup:0,swB=(j,t)=>swingT(shift(j)+t)-shift(j);   // swing by where the beat falls in a full bar
-  const off=fromBeat?swB(from,fromBeat):0,t0=c.currentTime+.12-off*spb;  // start part-way into the bar
+  const off=fromBeat?swB(from,fromBeat):0,tS=c.currentTime+.12;  // start part-way into the bar
+  // the tempo along the way: the one in force where it starts, then each tempo change it meets (in playing order, so repeats too)
+  const KN=[{a:off,s:0,spb:60/tempoBefore(from,fromBeat||0)}];{const ev=[];for(let i=0;i<nb;i++){const t=sig[seq[i]]&&sig[seq[i]].tm;if(t&&!(seq[i]===0&&t.T<EPS))ev.push({a:offs[i]+swB(seq[i],t.T),spb:60/t.v})}
+    ev.forEach(e=>{const k=KN[KN.length-1];if(e.a<=off+EPS){if(e.a>=off-EPS||k===KN[0]&&e.a>=0)k.spb=e.spb;return}KN.push({a:e.a,s:k.s+(e.a-k.a)*k.spb,spb:e.spb})})}
+  const TM=a=>{let k=KN[0];for(const q of KN)if(q.a<=a+EPS)k=q;else break;return tS+k.s+(a-k.a)*k.spb},   // beats (along the playing order) → seconds
+    AT=t=>{const sec=t-tS;let k=KN[0];for(const q of KN)if(q.s<=sec)k=q;else break;return k.a+(sec-k.s)/k.spb};   // seconds → beats
   const sched=()=>{const D=!!IN().perc,HM=new Map();let hho=D?hhUpTo(from,new Map()):false;for(let i=0;i<nb;i++){const bi=seq[i];ctx(bi);if(D){HM.clear();hho=hhBar(bars[bi].notes||[],hho,HM)}(bars[bi].notes||[]).forEach(n=>{if(!n.rest){const inTup=(bars[bi].tups||[]).some(u=>inT(n,u)),sw=inTup?(T=>T):swingT;
     const sb=inTup?((j,t)=>t):swB;const tf=tiedFrom(bi,n);if(tf&&(tf[0]===bi||seq[i-1]===tf[0]))return;   // held from the note before
     let a=offs[i]+sb(bi,n.T),ei=i,eb=bi,en=n,z=offs[i]+sb(bi,n.T+n.d);
@@ -693,19 +708,19 @@ function startPlay2(fromBar=cur,fromBeat=0,seqO){
       {const cum=b=>{let t=0;for(let k=0;k<b;k++)t+=barLen(k);return t},P=cum(bi)+n.T;let lv=1;   // hairpins move the volume one dynamic level and it stays there (like Sibelius, when no dynamic follows)
        sp.filter(S=>S.t!=='sl').map(S=>({k:S.t==='cr'?1.35:1/1.35,A:cum(S.a.b)+S.a.T,Z:cum(S.z.b)+S.z.T})).sort((x,y)=>x.A-y.A).forEach(h=>{if(P>=h.Z-EPS)lv*=h.k;else if(P>=h.A-EPS)lv*=Math.pow(h.k,(P-h.A)/Math.max(EPS,h.Z-h.A))});
        vel*=Math.max(.35,Math.min(2,lv))}
-      const L=(z-a)*spb*(slurred?1.02:A.st?.45:A.te?1:.92);
-      if(A.tr&&heads(n).length===1){const m1=midiOf(n.p,altOf(n)),m2=midiOf(n.p-1,keyAlt(n.p-1)),st=.07;for(let q=0,k=0;q<L-.02;q+=st,k++)voiceAt(k%2?m2:m1,t0+a*spb+q,Math.min(st,L-q),bus,vel)}
+      const L=(TM(z)-TM(a))*(slurred?1.02:A.st?.45:A.te?1:.92);
+      if(A.tr&&heads(n).length===1){const m1=midiOf(n.p,altOf(n)),m2=midiOf(n.p-1,keyAlt(n.p-1)),st=.07;for(let q=0,k=0;q<L-.02;q+=st,k++)voiceAt(k%2?m2:m1,TM(a)+q,Math.min(st,L-q),bus,vel)}
       else{const g=sp.find(S=>S.t==='gl'&&S.n===n);if(g&&heads(n).length===1){const B=STV()[stf].b[g.z.b],zn=B&&((g.z.b===cur&&stf===stf?bars[g.z.b]:B).notes||[]).find(m=>!m.rest&&Math.abs(m.T-g.z.T)<EPS);
-          const m1=midiOf(n.p,altOf(n)),cz=CLEF;if(zn){ctx(g.z.b);const m2=midiOf(zn.p,altOf(zn));ctx(bi);const st=Math.max(1,Math.abs(m2-m1)),d=L/(st+1);for(let q=0;q<=st;q++)voiceAt(m1+Math.sign(m2-m1)*q*(q<st?1:1),t0+a*spb+q*d,d*1.05,bus,vel);return}}
-        heads(n).forEach(h=>voiceAt(snd(n,h,HM),t0+a*spb,L,bus,vel))}}}})}};sched();others().forEach(j=>withStaff(j,sched));ctx(cur);
+          const m1=midiOf(n.p,altOf(n)),cz=CLEF;if(zn){ctx(g.z.b);const m2=midiOf(zn.p,altOf(zn));ctx(bi);const st=Math.max(1,Math.abs(m2-m1)),d=L/(st+1);for(let q=0;q<=st;q++)voiceAt(m1+Math.sign(m2-m1)*q*(q<st?1:1),TM(a)+q*d,d*1.05,bus,vel);return}}
+        heads(n).forEach(h=>voiceAt(snd(n,h,HM),TM(a),L,bus,vel))}}}})}};sched();others().forEach(j=>withStaff(j,sched));ctx(cur);
   for(let i=0;i<nb;i++){const bi=seq[i],L=((sig[bi]&&sig[bi].cs)||[]).filter(c=>c.T<barLen(bi)-EPS);L.forEach((c,k)=>{const e=k+1<L.length?L[k+1].T:barLen(bi);if(e<=off-offs[i]+EPS&&i===0)return;const ns=csNotes(c.t);if(!ns)return;   // chord symbols: soft piano chords underneath
-    let a=offs[i]+swB(bi,c.T),z=offs[i]+swB(bi,e);if(z<=off+EPS)return;if(a<off)a=off;ns.forEach((m,j)=>pianoAt(m,t0+a*spb+j*.012,(z-a)*spb+(k+1<L.length?.05:.6),bus,j?.22:.28))})}
+    let a=offs[i]+swB(bi,c.T),z=offs[i]+swB(bi,e);if(z<=off+EPS)return;if(a<off)a=off;ns.forEach((m,j)=>pianoAt(m,TM(a)+j*.012,(TM(z)-TM(a))+(k+1<L.length?.05:.6),bus,j?.22:.28))})}
   if(METRO){const click=(t,acc)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:1320;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.45:.28,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(bus);o.start(t);o.stop(t+.06)};
     for(let i=0;i<nb;i++){const bi=seq[i],[tn,td]=tsAt(bi),bt=(td>=8&&tn%3===0&&tn>3?3:1)*4/td,sh=shift(bi),L=barLen(bi);   // the metronome: every beat (6/8, 9/8, 12/8: the dotted beats), louder on the bar's first; a pickup bar counts from where it starts in a full bar
-      for(let k=Math.ceil((sh-EPS)/bt);k*bt-sh<L-EPS;k++){const a=offs[i]+swB(bi,k*bt-sh);if(a<off-EPS)continue;click(t0+a*spb,k===0)}}}
+      for(let k=Math.ceil((sh-EPS)/bt);k*bt-sh<L-EPS;k++){const a=offs[i]+swB(bi,k*bt-sh);if(a<off-EPS)continue;click(TM(a),k===0)}}}
   const b=document.getElementById('bPlay');b.innerHTML=STOP_IC;b.setAttribute('aria-label','Stop');b.classList.add('on');
-  playing={bus,raf:0,seq,pos:(dt=0)=>{const T=unswingT((c.currentTime+dt-t0)/spb);let k=0;while(k+1<nb&&offs[k+1]<=T+EPS)k++;return{k,beat:Math.max(0,T-offs[k])}}};   // pos: where the music is now (for carrying on from there)
-  const step=()=>{if(!playing)return;const T=unswingT((c.currentTime-t0)/spb);if(T>=offs[nb]){stopPlay(true);return}const bAt=()=>{let k=0;while(k+1<nb&&offs[k+1]<=T+EPS)k++;return k};
+  playing={bus,raf:0,seq,pos:(dt=0)=>{const T=unswingT(AT(c.currentTime+dt));let k=0;while(k+1<nb&&offs[k+1]<=T+EPS)k++;return{k,beat:Math.max(0,T-offs[k])}}};   // pos: where the music is now (for carrying on from there)
+  const step=()=>{if(!playing)return;const T=unswingT(AT(c.currentTime));if(T>=offs[nb]){stopPlay(true);return}const bAt=()=>{let k=0;while(k+1<nb&&offs[k+1]<=T+EPS)k++;return k};
     if(ovOn){const k=bAt();ovPlayhead(seq[k],T-offs[k])}
     else if(T>=0){const k=bAt(),bi=seq[k];if(bi!==cur){bars[cur]={notes,tups};cur=bi;({notes,tups}=bars[cur]);sel=null;rng=null;render()}
       const pos=T-offs[k],its=items;let a=its[0],z=null;for(const it of its){if(it.T<=pos+EPS)a=it;else{z=it;break}}
@@ -935,6 +950,11 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
      let x1=first?(OV_BARE?L+4:X0-6):L,x2=R-(last&&v===1?6:0);if(active&&!OV_BARE&&vdLive){if(vdLive.left&&first)x1=Math.max(L-6,Math.min(R-14,vdLive.x));if(!vdLive.left&&last)x2=Math.max(x1+14,Math.min(R+6,vdLive.x))}   // while you drag an end, it follows your finger
       const vc=active&&selVolta&&voltaGroup(cur).includes(selVolta.b)?'#2b6cd6':'#000';o+=`<path d="M${x1} ${first?yb+16:yb}V${yb}H${x2}${last&&v===1?'v16':''}" fill="none" stroke="${vc}" stroke-width="${vc==='#000'?1.2:2}"/>`;if(active&&!OV_BARE)vHit={x1,x2,y:yb,v,last};if(OV_BARE&&active)ovV[cur]={x1,x2,y:yb};   // ovV: each bar's ending bracket in the full score (bar coordinates)
      if(first)o+=`<text x="${x1+5}" y="${yb+13}" font-family="Georgia,serif" font-weight="bold" font-size="12" fill="${vc}">${v}.</text>`}}
+  // tempo marks (♩ = 120) over the top staff, above everything else there: tap = select (blue), hold = edit
+  if(stf===VIS()[0]){const ms=tmList(cur);if(ms.length){const ty=Math.min(y(0)-(OV_BARE?58:36),EXT.t-8);   /* (full score: above the green play cursor's handle) */
+    ms.forEach(m=>{const x=Math.max(OV_BARE?L+2:X0-14,csXAt(its,m.T)-8),on=tmSel&&tmSel.b===cur&&Math.abs(tmSel.T-m.T)<EPS,c=on?'#2b6cd6':'#111',sw=m.base&&SWING?44:0;
+      o+=`<g data-tempo="1" data-tb="${cur}" data-tt="${m.T}">${sw?`<text x="${x}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="${c}">Swing</text>`:''}<text x="${x+sw}" y="${ty}" font-family="Bravura" font-size="24" fill="${c}">\uECA5</text><text data-tval="1" x="${x+sw+13}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="${c}">= ${m.v}</text><rect x="${x-6}" y="${ty-24}" width="${sw+78}" height="32" fill="transparent"/></g>`});
+    EXT.t=Math.min(EXT.t,ty-24)}}
   // triplet mark: just the 3 by the beam when one beam covers the whole group; otherwise a bracket with the 3 above the group
   {const groups=new Map();its.forEach(it=>{if(it.tup){if(!groups.has(it.tup))groups.set(it.tup,[]);groups.get(it.tup).push(it)}});
    groups.forEach(g=>{const x1=g[0].x-7,x2=g[g.length-1].x+7,mx=(x1+x2)/2,ns=g.filter(it=>!it.rest);
@@ -1487,6 +1507,7 @@ function buildXML(){const DIV=5040,S=STV(),nb=STV()[0].b.length,TY={4:'whole',2:
         if(b===0&&NSt>1)x+=`<staves>${NSt}</staves>`;js.forEach((j,k)=>{if(clC[k])x+=clefX(clefAt(j,b),I.perc,I.c8,NSt>1?k+1:0)});
         if(b===0&&(dd||cc)){const oc=Math.floor(cc/12),c2=cc-12*oc,d2=dd-7*oc;x+=`<transpose><diatonic>${-d2}</diatonic><chromatic>${-c2}</chromatic>${oc?`<octave-change>${-oc}</octave-change>`:''}</transpose>`}x+='</attributes>\n'}
       if(b===0&&pi===0){x+=`<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${TEMPO}</per-minute></metronome></direction-type><sound tempo="${TEMPO}"/></direction>\n`;if(SWING)x+='<direction placement="above"><direction-type><words font-weight="bold">Swing</words></direction-type></direction>\n'}
+      {const t=sig[b]&&sig[b].tm;if(pi===0&&t&&!(b===0&&t.T<EPS))x+=`<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${t.v}</per-minute></metronome></direction-type>${t.T>EPS?`<offset>${Math.round(t.T*DIV)}</offset>`:''}<sound tempo="${t.v}"/></direction>\n`}   // a tempo change
       js.forEach((j,k)=>{if(k)x+=`<backup><duration>${Math.round(L*DIV)}</duration></backup>\n`;const B=S[j].b[b]||{notes:[],tups:[]},cl=clefAt(j,b),voice=k*4+1,stx=NSt>1?`<staff>${k+1}</staff>`:'',tps=B.tups||[];
         const tupAt=T=>tps.find(u=>T>=u.T-EPS&&T<u.T+u.span-EPS);
         const ns=(B.notes||[]).filter(n=>n.T<L-EPS).slice().sort((a,c)=>a.T-c.T),ev=[];let t=0;   // ev: copies (the score itself is never touched)
@@ -1599,7 +1620,7 @@ var importXML=async function(text){const doc=new DOMParser().parseFromString(tex
   let sp=doc.querySelector('score-partwise');if(!sp){if(doc.querySelector('score-timewise'))throw new Error('this layout of MusicXML (timewise) isn\'t supported');throw new Error('not MusicXML')}
   const Q=(el,q)=>el&&el.querySelector(q),TX=(el,q)=>{const e=Q(el,q);return e?e.textContent.trim():''},N=(el,q,d=0)=>{const t=TX(el,q);return t===''?d:+t},kids=(el,tag)=>[...el.children].filter(c=>c.tagName===tag);
   const skip={voices:0,lyrics:0,dyn:0,grace:0,words:0,staves:0},STEP={C:0,D:1,E:2,F:3,G:4,A:5,B:6},SEMI0=[0,2,4,5,7,9,11];
-  const sig={},blines={},INFO2={};let title=TX(doc,'work > work-title')||TX(doc,'movement-title'),tempo=0,pickup=0;
+  const sig={},blines={},INFO2={};let tmNow=0,title=TX(doc,'work > work-title')||TX(doc,'movement-title'),tempo=0,pickup=0;
   doc.querySelectorAll('identification > creator').forEach(c=>{const t=c.getAttribute('type'),v=c.textContent.trim();if(!v)return;if(t==='composer')INFO2.comp=v;else if(t==='lyricist'||t==='poet')INFO2.lyr=v;else if(t==='arranger')INFO2.arr=v});
   {const r=TX(doc,'identification > rights');if(r)INFO2.copy=r}
   doc.querySelectorAll('credit').forEach(c=>{const ty=TX(c,'credit-type'),w=[...c.querySelectorAll('credit-words')].map(e=>e.textContent.trim()).join(' ').trim();if(!w)return;
@@ -1619,7 +1640,8 @@ var importXML=async function(text){const doc=new DOMParser().parseFromString(tex
     const [myD,myC]=dispOf(I,false);let div=1,trD=0,trC=0,fifW=0,clefs={1:I.clef,2:12};const defClef=k=>I.grand?(k?12:0):I.clef;
     const vOf={},open={sl:{},gl:{},wedge:null},TIE=[false,false];
     for(let b=0;b<nM;b++){const xm=ms[b];const out=pt.st.map(()=>({notes:[],tups:[]}));pt.st.forEach((S,k)=>S.push(out[k]));if(!xm)continue;
-      let pos=0,mlen=0,last=null;const voiceSeen={};const pend=[];   // pend: hairpins waiting for their first note
+      let pos=0,mlen=0,last=null;const voiceSeen={};const pend=[];
+      const tmGot=(v,T)=>{if(pi!==keyPart||!v)return;if(!tempo&&b===0&&T<EPS){tempo=v;tmNow=v;return}if(v===(tmNow||100))return;sig[b]=sig[b]||{};sig[b].tm={T:Math.max(0,T),v};tmNow=v};   // the first is the piece's tempo, then each change   // pend: hairpins waiting for their first note
       const els=[...xm.children];
       // the voice kept on each staff: the first one met there
       els.forEach(e=>{if(e.tagName==='note'&&!Q(e,'grace')){const st=N(e,'staff',1),v=TX(e,'voice')||'1';if(voiceSeen[st]===undefined)voiceSeen[st]=v}});
@@ -1638,9 +1660,10 @@ var importXML=async function(text){const doc=new DOMParser().parseFromString(tex
             const T=Math.max(0,pos+N(e,'offset')/div);sig[b]=sig[b]||{};(sig[b].cs=sig[b].cs||[]).push({T,t:r+(ra>0?'#':ra<0?'b':'')+sfx+(kt?'':deg)+(bs?'/'+bs+(ba>0?'#':ba<0?'b':''):'')})}continue}
         if(tg==='direction'){const st=N(e,'staff',1);e.querySelectorAll('direction-type > *').forEach(dt=>{const n2=dt.tagName;
             if(n2==='wedge'){const ty=dt.getAttribute('type'),num=dt.getAttribute('number')||'1',T=pos+N(e,'offset')/div;if(ty==='crescendo'||ty==='diminuendo'){pend.push({t:ty==='crescendo'?'cr':'dc',num,T,st})}else if(ty==='stop'){const o=open.sl['w'+num];if(o){(o.n.sp=o.n.sp||[]).push({t:o.t,db:b-o.b,T:Math.max(0,T)});delete open.sl['w'+num]}}}
-            else if(n2==='metronome'){const pm=N(dt,'per-minute'),bu=TX(dt,'beat-unit'),dot=!!Q(dt,'beat-unit-dot');if(pm&&!tempo)tempo=Math.round(pm*({whole:4,half:2,quarter:1,eighth:.5,'16th':.25})[bu||'quarter']*(dot?1.5:1))}
+            else if(n2==='metronome'){const pm=N(dt,'per-minute'),bu=TX(dt,'beat-unit'),dot=!!Q(dt,'beat-unit-dot');if(pm)tmGot(Math.round(pm*({whole:4,half:2,quarter:1,eighth:.5,'16th':.25})[bu||'quarter']*(dot?1.5:1)),pos+N(e,'offset')/div)}
             else if(n2==='dynamics')skip.dyn++;else if(n2==='words'&&dt.textContent.trim())skip.words++});
-          const sd=Q(e,'sound');if(sd&&sd.getAttribute('tempo')&&!tempo)tempo=Math.round(+sd.getAttribute('tempo'));continue}
+          const sd=Q(e,'sound');if(sd&&sd.getAttribute('tempo')&&!Q(e,'metronome'))tmGot(Math.round(+sd.getAttribute('tempo')),pos+N(e,'offset')/div);continue}
+        if(tg==='sound'&&e.getAttribute('tempo')){tmGot(Math.round(+e.getAttribute('tempo')),pos);continue}
         if(tg==='barline'){const loc=e.getAttribute('location')||'right',bs=TX(e,'bar-style'),rp=Q(e,'repeat'),en=Q(e,'ending');
           if(loc==='left'&&rp&&rp.getAttribute('direction')==='forward'&&b>0)blines[b-1]=blines[b-1]==='repEnd'?'repBoth':'repStart';
           if(loc==='right'){if(rp&&rp.getAttribute('direction')==='backward')blines[b]=blines[b]==='repStart'?'repBoth':'repEnd';else if(bs==='light-light')blines[b]='double';else if(bs==='light-heavy'&&b<nM-1)blines[b]='final'}
@@ -1836,15 +1859,39 @@ const pmenu=document.createElement('div');pmenu.className='tmenu pmenu';document
  // a finger moving on a menu never moves the page behind it (only a slider, or a menu's own list when it scrolls, moves)
  setTimeout(()=>[menu,pmenu,...document.querySelectorAll('.ivm')].filter(Boolean).forEach(m=>m.addEventListener('touchmove',e=>{if(!e.target.closest('input[type=range]'))e.preventDefault()},{passive:false})),0);
  ['pointerdown','pointermove','pointerup','touchstart','touchmove','click'].forEach(t=>mback.addEventListener(t,e=>{e.preventDefault();e.stopPropagation();if(t==='pointerdown')ms().forEach(m=>m.classList.remove('open','on'))},{passive:false}))}
-// the tempo mark in the full score is edited like text: tap it, type the number, done
-function editTempo(){const t=document.querySelector('[data-tval]'),svg=document.getElementById('ovsvg');if(!t||!svg||document.getElementById('tempoEd'))return;
-  const r=t.getBoundingClientRect(),k=svg.getScreenCTM().a,inp=document.createElement('input');inp.id='tempoEd';inp.type='text';inp.inputMode='numeric';inp.enterKeyHint='done';inp.value=TEMPO;inp.setAttribute('aria-label','Tempo');
-  const fs=Math.max(13,12*k);Object.assign(inp.style,{position:'fixed',left:(r.left+r.width*.32)+'px',top:(r.top+r.height/2-fs*.8)+'px',width:Math.max(46,fs*3)+'px',height:(fs*1.6)+'px',font:`bold ${fs}px Georgia,'Times New Roman',serif`,border:'0',borderRadius:'6px',background:'rgba(43,108,214,.12)',outline:'2px solid rgba(43,108,214,.6)',padding:'0 4px',zIndex:60,color:'#111'});
-  t.style.visibility='hidden';document.body.appendChild(inp);inp.focus();inp.select();let done=false;
-  const fin=ok=>{if(done)return;done=true;const v=Math.round(parseFloat(inp.value));inp.remove();t.style.visibility='';
-    if(ok&&isFinite(v)&&v!==TEMPO){TEMPO=Math.max(1,Math.min(500,v));tempoMark();if(playing)playOn();else render();ovToast('Tempo ♩ = '+TEMPO)}};
-  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape')fin(false)});inp.addEventListener('blur',()=>fin(true))}
-const tempoMark=()=>document.querySelectorAll('[data-tval]').forEach(t=>{t.textContent='= '+TEMPO});   // the full score's tempo mark follows the menu
+const tempoMark=()=>document.querySelectorAll('[data-tempo][data-tb="0"][data-tt="0"] [data-tval]').forEach(t=>{t.textContent='= '+TEMPO});   // the first tempo mark follows the menu
+const tmPaint=()=>document.querySelectorAll('[data-tempo]').forEach(g=>{const on=tmSel&&+g.dataset.tb===tmSel.b&&Math.abs(+g.dataset.tt-tmSel.T)<1e-9;g.querySelectorAll('text').forEach(t=>t.setAttribute('fill',on?'#2b6cd6':'#111'))});
+// editing a tempo mark: the number (typed) and a scale (1–500), like the tempo menu; a change in the middle of the piece can be removed
+let tmEd=null;
+function openTempoEd(b,T,focusNow){closeTempoEd();const base=b===0&&T<1e-9,now=()=>base?TEMPO:(sig[b]&&sig[b].tm?sig[b].tm.v:TEMPO),v0=now();
+  const el=document.createElement('div');el.id='tempoEd';el.className='tmed';
+  el.innerHTML=`<div class="tmr"><span class="tmn">\uECA5</span><span class="tmeq">=</span><input type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" value="${v0}" aria-label="Tempo"><button class="tmok">Done</button></div><input class="tmrg" type="range" min="1" max="500" step="1" value="${v0}" aria-label="Tempo scale">${base?'':'<button class="tmrm">Remove tempo change</button>'}`;
+  document.body.appendChild(el);
+  const mk=[...document.querySelectorAll(`[data-tempo][data-tb="${b}"]`)].find(g=>Math.abs(+g.dataset.tt-T)<1e-9),r=mk?mk.getBoundingClientRect():{left:20,bottom:120,top:100},w=el.offsetWidth||260;
+  el.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left-10))+'px';el.style.top=Math.max(54,Math.min(innerHeight-200,r.bottom+8))+'px';
+  const num=el.querySelector('input[type=text]'),rg=el.querySelector('.tmrg');
+  const apply=v=>{v=Math.round(v);if(!isFinite(v))return;v=Math.max(1,Math.min(500,v));if(base)TEMPO=v;else{sig[b]=sig[b]||{};sig[b].tm={T,v}}
+    document.querySelectorAll(`[data-tempo][data-tb="${b}"]`).forEach(g=>{if(Math.abs(+g.dataset.tt-T)<1e-9){const tv=g.querySelector('[data-tval]');if(tv)tv.textContent='= '+v}});if(playing)playOnSoon()};
+  num.addEventListener('input',()=>{const v=parseFloat(num.value);if(isFinite(v)&&v>=1){rg.value=Math.min(500,v);apply(v)}});
+  rg.addEventListener('input',()=>{num.value=rg.value;apply(+rg.value)});
+  num.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();closeTempoEd()}});
+  el.querySelector('.tmok').addEventListener('click',()=>closeTempoEd());
+  const rm=el.querySelector('.tmrm');if(rm)rm.addEventListener('click',()=>{if(sig[b]){delete sig[b].tm;if(!Object.keys(sig[b]).length)delete sig[b]}tmSel=null;closeTempoEd();ovToast('Tempo change removed');if(playing)playOn()});
+  tmEd={el,num,pend:!focusNow};if(focusNow){num.focus();num.select()}}
+function tempoFocus(){if(tmEd&&tmEd.pend){tmEd.pend=false;tmEd.num.focus();tmEd.num.select()}}   // (the phone opens its keyboard only from a finger lifting)
+function closeTempoEd(){if(!tmEd)return;const e=tmEd;tmEd=null;e.el.remove();render()}
+// touching a tempo mark (bar view or full score): a tap selects it, a hold edits it; nothing else happens with that touch
+{let g=null,noClk=0;const hit=(x,y)=>{for(const el of document.querySelectorAll('#sc [data-tempo],#ovsvg [data-tempo]')){const r=el.getBoundingClientRect();if(r.width&&x>=r.left-4&&x<=r.right+4&&y>=r.top-4&&y<=r.bottom+4)return el}return null};
+ document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#tempoEd'))return;
+   if(tmEd){closeTempoEd();e.stopPropagation();e.preventDefault();noClk=performance.now();return}   // a tap outside the editor closes it (and does nothing else)
+   const el=hit(e.clientX,e.clientY);if(!el){if(tmSel){tmSel=null;tmPaint()}return}
+   e.stopPropagation();e.preventDefault();const b=+el.dataset.tb,T=+el.dataset.tt;g={b,T,x:e.clientX,y:e.clientY,held:false};g.t=setTimeout(()=>{if(!g)return;g.held=true;tmSel={b,T};tmPaint();openTempoEd(b,T,false)},450)},true);
+ document.addEventListener('pointermove',e=>{if(g){e.stopPropagation();if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>10&&!g.held){clearTimeout(g.t);g=null}}},true);
+ const up=e=>{if(!g){tempoFocus();return}e.stopPropagation();clearTimeout(g.t);const o=g;g=null;noClk=performance.now();if(o.held){tempoFocus();return}
+   tmSel={b:o.b,T:o.T};sel=null;rng=null;if(ovOn&&ovSel){ovSel=null;drawOvSel()}tmPaint();if(!ovOn)render()};
+ document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',()=>{if(g){clearTimeout(g.t);g=null}},true);
+ document.addEventListener('touchend',()=>tempoFocus(),true);
+ document.addEventListener('click',e=>{if(performance.now()-noClk<450&&!(e.target.closest&&e.target.closest('#tempoEd'))){e.stopImmediatePropagation();e.preventDefault()}},true)}
 function playOn(){if(!playing||!playing.pos)return;const L=.12,c=actx(),p=playing.pos(L),S=playing.seq.slice(p.k);if(!S.length)return;   // (the new start is 0.12s ahead: it picks up from where the music will be then)
   const old=playing.bus;playing.bus=c.createGain();try{const t=c.currentTime+L;old.gain.setValueAtTime(1,t-.012);old.gain.linearRampToValueAtTime(0,t+.008);setTimeout(()=>{try{old.disconnect()}catch(_){}},500)}catch(_){}   // what's playing goes on until the new tempo takes over: no gap
   startPlay(S[0],p.beat,S)}   // the playback settings changed while it plays: it goes on from right where it is, no jump back
@@ -1871,6 +1918,10 @@ document.addEventListener('pointerdown',e=>{if(pmenu.classList.contains('open')&
 document.getElementById('bUndo').addEventListener('click',undo);document.getElementById('bRedo').addEventListener('click',redo);
 document.getElementById('keyBtn').addEventListener('click',e=>{e.stopPropagation();openKeys()});
 document.getElementById('bLib').addEventListener('click',()=>libOpen());
+document.getElementById('kTempo').addEventListener('click',()=>{let b=cur,T=0;
+  if(ovOn&&ovSel){b=ovSel.a.b;T=ovSel.a.T}else if(sel&&!ovOn){T=sel.T}else if(rng&&!ovOn){T=rng.T0}
+  if(!(b===0&&T<1e-9)){const t=sig[b]&&sig[b].tm;if(!t||Math.abs(t.T-T)>1e-9){sig[b]=sig[b]||{};sig[b].tm={T,v:tempoBefore(b,T)}}}   // (a new mark starts at the tempo in force there)
+  tmSel={b,T};sel=null;rng=null;if(ovOn){ovSel=null;openOverview()}else render();openTempoEd(b,T,true)});
 document.getElementById('bRew').addEventListener('click',()=>{const was=!!playing;stopPlay();playFrom={bar:0,beat:0};stopAt=null;   // back to the very start (if it was playing, it plays on from there)
   if(ovOn){const ov=document.getElementById('ov');openOverview();if(ov)ov.scrollTop=0;if(was)startPlay(0,0);return}
   if(cur!==0){bars[cur]={notes,tups};cur=0;({notes,tups}=bars[0]);sel=null;rng=null;render()}if(was)startPlay(0,0)});
@@ -1880,14 +1931,14 @@ document.getElementById('bRew').addEventListener('click',()=>{const was=!!playin
  const lab=()=>{const on=!document.getElementById('nextChip').classList.contains('empty'),L=q.children[3];L.firstChild.textContent=on?'Taps write this':'Taps select';L.lastChild.textContent=on?'Tap circle to select instead':'Tap circle to write again'};   // says what a tap on the staff does, and how to switch
  new MutationObserver(()=>{lab();fit()}).observe(document.getElementById('nextChip'),{attributes:true,attributeFilter:['class']});
  const place=()=>{const pad=document.getElementById('pad'),a=abs(kShort),b=abs(kLong),pr=abs(pad);
-   const vis=!(pad.classList.contains('p2')||!a.w||document.body.classList.contains('padHidden'));q.style.opacity=vis?'1':'0';document.getElementById('nextChip').style.pointerEvents=vis?'auto':'none';q.children[0].style.pointerEvents=q.children[2].style.pointerEvents=vis?'auto':'none';if(!vis)return;q.style.left=a.x+'px';   /* fades in and out; keeps its place while hidden */q.style.width=(b.x+b.w-a.x)+'px';q.style.top=(abs(document.querySelector('.nextwrap')).y+KBL.cB)+'px';
+   const vis=!(pad.classList.contains('p2')||pad.classList.contains('p3')||!a.w||document.body.classList.contains('padHidden'));q.style.opacity=vis?'1':'0';document.getElementById('nextChip').style.pointerEvents=vis?'auto':'none';q.children[0].style.pointerEvents=q.children[2].style.pointerEvents=vis?'auto':'none';if(!vis)return;q.style.left=a.x+'px';   /* fades in and out; keeps its place while hidden */q.style.width=(b.x+b.w-a.x)+'px';q.style.top=(abs(document.querySelector('.nextwrap')).y+KBL.cB)+'px';
    const [l,t,r]=q.children;l.style.left=(a.w/2)+'px';r.style.left=(b.x+b.w/2-a.x)+'px';q.children[3].style.left=(b.x+b.w/2-a.x+15)+'px';lab();t.style.left=((a.w/2+b.x+b.w/2-a.x)/2)+'px';fit()};
  const fit=()=>{const L=q.children[3],ur=document.querySelector('.ur');L.style.transform='';if(!ur)return;const u=ur.getBoundingClientRect(),l=L.getBoundingClientRect(),room=u.left-18-l.left;   // keeps clear of undo/redo (a touch smaller if it must)
    if(u.width&&l.width>room&&room>60){L.style.transformOrigin='left center';L.style.transform=`scale(${room/l.width})`}};
  [[kShort,0],[kLong,2]].forEach(([k,i])=>{const fl=()=>{const a=q.children[i];a.classList.add('hit');clearTimeout(a._t);a._t=setTimeout(()=>a.classList.remove('hit'),150)};k.addEventListener('pointerdown',fl);q.children[i].addEventListener('pointerdown',fl)});   /* flashes the moment the finger touches (key or arrow) */   // the arrow over the pressed key flashes blue
  place();window.__qplace=place;addEventListener('resize',place);new MutationObserver(place).observe(document.getElementById('pad'),{attributes:true,attributeFilter:['class','style']});setInterval(place,1000)}
 // ===== Search: type what you're looking for (like Sibelius's Command Search). Tap a result: it's done or opened, and its button glows so you learn where it lives =====
-{const P1=1,P2=2;const page=n=>{const pad=document.getElementById('pad'),on2=pad.classList.contains('p2');if((n===P2)!==on2)document.getElementById('pDots').click()};
+{const P1=1,P2=2,P3=3;const page=n=>{if(window.padGo)window.padGo(n-1)};
  const glow=ids=>setTimeout(()=>ids.forEach(id=>{const el=document.getElementById(id);if(!el)return;el.classList.remove('glow');void el.offsetWidth;el.classList.add('glow');setTimeout(()=>el.classList.remove('glow'),3200)}),260);
  const K=(name,where,keys,ids,pg,act)=>({name,where,keys:(name+' '+keys).toLowerCase(),ids,pg,act});
  const IDX=[
@@ -1928,7 +1979,9 @@ document.getElementById('bRew').addEventListener('click',()=>{const was=!!playin
   K('Insert / remove a bar','Hold a note → menu','insert bar add bar empty bar remove bar delete bar measure new',[],0,()=>ovToast('Hold a note: blue selection — then Insert bar or Remove bar')),
   K('Open a bar from the full score','Double tap it','double tap open bar zoom in go to bar jump'),
   K('Play from a spot','Drag the green cursor (full score) · stop leaves it there','play from here cursor start position green resume continue stop'),
-  K('Shift','Next to the keys','shift move notes later earlier nudge time',['bShift'])];
+  K('Shift','Next to the keys','shift move notes later earlier nudge time',['bShift']),
+  K('Tempo change','Tempo page of the keypad','tempo change speed bpm faster slower metronome mark ritardando accelerando middle',['kTempo'],P3),
+  K('Edit the tempo mark','Hold the ♩ = mark','tempo mark edit number bpm change speed',[])];
  const el=document.createElement('div');el.className='srch';el.innerHTML='<div class="sbox"><div class="srow"><input type="search" placeholder="Search — e.g. barline, trill, tempo" enterkeyhint="search" autocomplete="off"><button class="sx">Cancel</button></div><div class="sres"></div></div>';document.body.appendChild(el);
  const inp=el.querySelector('input'),res=el.querySelector('.sres');let found=[];
  // search: plain words work ("change key", "how do i delete a bar", "make it faster") — little words are ignored, words match by their start,
@@ -1984,19 +2037,21 @@ function padShow(on){const pad=document.getElementById('pad'),B=document.body;if
  d.addEventListener('pointerup',e=>{if(y0===null)return;const dy=e.clientY-y0;y0=null;if(document.body.classList.contains('padHidden')&&dy<20){e.stopPropagation();padShow(true)}},true);
  d.addEventListener('click',e=>{if(document.body.classList.contains('padHidden'))e.stopImmediatePropagation()},true)}
 {const pad=document.getElementById('pad'),dots=document.getElementById('pDots');let f=null;   // the keypad has pages: swipe it sideways (notes ⟷ articulations)
- const go=n=>{const was=pad.classList.contains('p2');if(was===(n===1))return;pad.style.transition='transform .14s,opacity .14s';pad.style.transform=`translateX(${n===1?-24:24}px)`;pad.style.opacity='0';
-   setTimeout(()=>{pad.classList.toggle('p2',n===1);dots.children[0].classList.toggle('on',n!==1);dots.children[1].classList.toggle('on',n===1);document.getElementById('pTitle').textContent=n===1?'Articulations & more':'Note input';pad.style.transition='none';pad.style.transform=`translateX(${n===1?24:-24}px)`;void pad.offsetWidth;pad.style.transition='transform .18s,opacity .18s';pad.style.transform='';pad.style.opacity=''},140)};
+ const pgOf=()=>pad.classList.contains('p3')?2:pad.classList.contains('p2')?1:0;   // three pages: notes · articulations & more · tempo
+ const go=n=>{n=Math.max(0,Math.min(2,n));const was=pgOf();if(was===n)return;const d=n>was?1:-1;pad.style.transition='transform .14s,opacity .14s';pad.style.transform=`translateX(${-d*24}px)`;pad.style.opacity='0';
+   setTimeout(()=>{pad.classList.toggle('p2',n===1);pad.classList.toggle('p3',n===2);[0,1,2].forEach(k=>dots.children[k].classList.toggle('on',k===n));document.getElementById('pTitle').textContent=padTitle();pad.style.transition='none';pad.style.transform=`translateX(${d*24}px)`;void pad.offsetWidth;pad.style.transition='transform .18s,opacity .18s';pad.style.transform='';pad.style.opacity=''},140)};
+ window.padGo=go;
  pad.addEventListener('pointerdown',e=>{f={x:e.clientX,y:e.clientY}},true);
  pad.addEventListener('pointermove',e=>{if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;},true);   // dragging it down: it follows
  pad.addEventListener('pointerup',e=>{if(!f)return;if(tdActive){f=null;return}const dx=e.clientX-f.x,dy=e.clientY-f.y,v=f.v;f=null;
    if(dy>Math.abs(dx))return;   // (up and down: the swipe handler further down)
-   if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5){go(dx<0?1:0);padSwiped=performance.now()}},true);
+   if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5){go(pgOf()+(dx<0?1:-1));padSwiped=performance.now()}},true);
  pad.addEventListener('pointercancel',()=>{if(f&&f.v){pad.style.transition='transform .2s,opacity .2s';pad.style.transform='';pad.style.opacity=''}f=null},true);
  {let t0=null;pad.addEventListener('touchstart',e=>{t0=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()}:null},{capture:true,passive:true});
   pad.addEventListener('touchend',e=>{if(!t0)return;const c=e.changedTouches[0],dx=c.clientX-t0.x,dy=c.clientY-t0.y,s0=t0.t;t0=null;if(tdActive||noteDrag)return;
-    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5)setTimeout(()=>{if(padSwiped<s0){go(dx<0?1:0);padSwiped=performance.now()}},40)},true);   // (only if the pointer version didn't already turn the page)
+    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5)setTimeout(()=>{if(padSwiped<s0){go(pgOf()+(dx<0?1:-1));padSwiped=performance.now()}},40)},true);   // (only if the pointer version didn't already turn the page)
   pad.addEventListener('touchcancel',()=>{t0=null},true)}
- dots.addEventListener('click',()=>go(pad.classList.contains('p2')?0:1))}
+ dots.addEventListener('click',()=>go((pgOf()+1)%3))}
 document.getElementById('pGrab').addEventListener('click',e=>{e.stopPropagation();padShow(false)});
 document.getElementById('kGrab').addEventListener('click',e=>{e.stopPropagation();if(window.__kbHide)window.__kbHide()});
 let padSwiped=0;document.getElementById('pad').addEventListener('click',e=>{if(performance.now()-padSwiped<300){e.stopPropagation();e.preventDefault()}},true);   // a swipe isn't a key press
@@ -2128,7 +2183,7 @@ const KBI={abc:'<svg viewBox="0 0 20 14"><text x="10" y="11" text-anchor="middle
   pno:'<svg viewBox="0 0 20 14"><rect x="1" y="1" width="18" height="12" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 1v12M13 1v12" stroke="currentColor" stroke-width="1"/><rect x="5" y="1" width="4" height="7" fill="currentColor"/><rect x="11" y="1" width="4" height="7" fill="currentColor"/></svg>',
   gtr:'<svg viewBox="0 0 20 14"><rect x="1" y="2" width="18" height="10" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 2v10M10 2v10M15 2v10" stroke="currentColor" stroke-width=".9"/><path d="M1 5.3h18M1 8.7h18" stroke="currentColor" stroke-width=".7"/></svg>'};
 const KBN={abc:'Letters',pno:'Piano',gtr:'Guitar'};
-function padTitle(){return document.getElementById('pad').classList.contains('p2')?'Articulations & more':'Note input'}
+function padTitle(){const c=document.getElementById('pad').classList;return c.contains('p3')?'Tempo':c.contains('p2')?'Articulations & more':'Note input'}
 // from the keypad up: the keys (letters, piano or neck) with ◀▲▼▶ · ABC and Shift · the blue circle with undo/redo. y: px below the keypad line's top (up is negative)
 const neckH=()=>neckTune().length*13+12;   // the guitar neck's height: its strings, and the fret numbers over them
 function kbLayout(m){const B=document.body,kw=Math.min(34,(innerWidth-166)/7),H=KBOFF?0:m==='pno'?44:m==='gtr'?neckH():kw,udT=14-kw/2;
@@ -2709,7 +2764,7 @@ function buildScore(){ovV={};ovSpH={};ovHpH={};ovIt={};
   OVOFF=staffGaps(bars.map((_,i)=>i));   // the staves of the full score: far enough apart for everything in the score
   const GH=staffY(VV[NS-1])-TT;   // from the top staff to the bottom one
   const ext=(row,arr)=>{let lo=0,hi=8;row.forEach(i=>((arr[i]&&arr[i].notes)||[]).forEach(n=>{if(!n.rest){lo=Math.min(lo,n.p-(n.p>4?7:0));hi=Math.max(hi,n.p+(n.p<=4?7:0))}}));return{above:Math.max(34,(0-lo)*SP/2+22),below:Math.max(26,(hi-8)*SP/2+20)}};
-  const sysY=[];let yAcc=TOPY-40;ovCuts=[];systems.forEach((row,si)=>{const S=STV(),e=ext(row,S[VV[0]].b);ovCuts.push(yAcc);if(!si&&TEMPO)yAcc+=36;yAcc+=e.above;sysY.push(yAcc);yAcc+=4*SP+GH+ext(row,S[VV[NS-1]].b).below});
+  const sysY=[];let yAcc=TOPY-40;ovCuts=[];systems.forEach((row,si)=>{const S=STV(),e=ext(row,S[VV[0]].b);ovCuts.push(yAcc);if(row.some(i=>tmList(i).length))yAcc+=46;yAcc+=e.above;sysY.push(yAcc);yAcc+=4*SP+GH+ext(row,S[VV[NS-1]].b).below});
   let o='',hits='';ovGeo=[];
   systems.forEach((row,si)=>{
     const isPk=i=>i===0&&pickup,rf=row.filter(i=>!isPk(i)),mean=rf.length?rf.reduce((a,i)=>a+nat[i],0)/rf.length:70;
@@ -2727,7 +2782,6 @@ function buildScore(){ovV={};ovSpH={};ovHpH={};ovIt={};
        {for(let m=0;m<Math.abs(keyF);m++)o+=G(keyF>0?0xE262:0xE260,x0+38+m*9,yj(ksP(m,keyF>0,CLEF)))}
        if(preT(row))o+=tsSvg(x0+40+kw,yj);
        if(NS>1&&t.k===0)o+=`<text x="${x0-(INSTR[t.pt.inst].grand?14:10)}" y="${yj(INSTR[t.pt.inst].grand&&t.pt.st.length>1?10:5)}" text-anchor="end" font-family="-apple-system,system-ui,sans-serif" font-size="10" fill="#333">${escH(first?IN().n:IN().s)}</text>`}))});   // full names on the first line, short ones after (as in Sibelius)
-    if(first&&TEMPO){const ty=sy+(staffY(VV[0])-TT)-(((sig[row[0]]&&sig[row[0]].cs)||[]).length?62:54);o+=`<text x="${x0}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="${tempoSel?'#2b6cd6':'#111'}" data-tm="1">${SWING?'Swing':''}</text><text x="${x0+(SWING?44:0)}" y="${ty}" font-family="Bravura" font-size="24" fill="${tempoSel?'#2b6cd6':'#111'}" data-tm="1">\uECA5</text><text x="${x0+(SWING?44:0)+13}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="${tempoSel?'#2b6cd6':'#111'}" data-tm="1" data-tval="1">= ${TEMPO}</text><rect data-tempo="1" x="${x0-8}" y="${ty-24}" width="${(SWING?44:0)+82}" height="34" fill="transparent"/>`}   /* tap or hold the tempo mark: the tempo menu */   // the tempo mark over the first bar
     o+=`<line x1="${x0}" x2="${x0}" y1="${yy(0)}" y2="${yy(8)+GH}" stroke="#000" stroke-width="1.4"/>`+groupMarks(x0,j=>sy+staffY(j)-TT);
     if(row[0]>0)o+=`<text x="${x0}" y="${yy(0)-12}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="11" fill="#444">${row[0]+(pickup?0:1)}</text>`;
     row.forEach(i=>{const w=wOf(i);OV_ROW0=i===row[0];OV_ROWEND=i===row[row.length-1];const b=drawBare(i,L+w+10);OV_ROW0=OV_ROWEND=false;
@@ -2796,8 +2850,7 @@ let ovHeld=0,ovTouchUp=-1e9;var scQuiet=0;
 document.getElementById('ov').addEventListener('click',e=>{if(ovDrag.used){ovDrag.used=false;return}if(performance.now()<(ovDrag.noTap||0))return;
   if(performance.now()-ovTouchUp<700&&e.target.closest&&e.target.closest('#ovsvg')){const E={target:e.target,clientX:e.clientX,clientY:e.clientY};clearTimeout(ovHeld);ovHeld=setTimeout(()=>{ovHeld=0;if(ovOn)ovTapAct(E)},150);return}   // a tap on the music waits 0.15s (a quick double tap's second tap comes sooner): then the bar opens and this tap never happens. A slower double tap still opens it, taking this tap back
   ovTapAct(e)});
-var tempoSel=false;const tempoPaint=()=>document.querySelectorAll('[data-tm]').forEach(t=>t.setAttribute('fill',tempoSel?'#2b6cd6':'#111'));
-function ovTapAct(e){if(e.target&&e.target.closest&&e.target.closest('[data-tempo]')){tempoSel=true;tempoPaint();return}if(tempoSel){tempoSel=false;tempoPaint()}   // the tempo mark is an element like the others: a tap selects it (blue), holding it edits it
+function ovTapAct(e){
   if(selVolta||selSpan){selVolta=null;selSpan=null;editBar.classList.remove('on');openOverview();return}
   if(ovPaste&&clip){const r=e.target.closest('rect[data-b]');if(r){const i=+r.dataset.b,q=ovPt(e),j=ovStaff(i,q),it=ovItem(i,j,q.x);ovSel={j,a:{b:i,T:it.T},z:{b:i,T:it.E}};drawOvSel();placeOvEdit();return}   // picking where to paste
     ovPaste=false;ovSel=null;drawOvSel();editBar.classList.remove('on');return}
@@ -2814,7 +2867,6 @@ function ovTapAct(e){if(e.target&&e.target.closest&&e.target.closest('[data-temp
   if(b.dataset.add){if(addHeld){addHeld=false;return}addBars(1);return}   // stays in the full score
   closeOverview(+b.dataset.b)}
 const ovDrag={used:false};
-{let ht=0;const ov=document.getElementById('ov');ov.addEventListener('pointerdown',e=>{clearTimeout(ht);if(e.target.closest&&e.target.closest('[data-tempo]'))ht=setTimeout(()=>{ovDrag.used=true;editTempo()},450)},true);['pointerup','pointercancel','pointermove'].forEach(t=>ov.addEventListener(t,e=>{if(t!=='pointermove'||Math.abs(e.movementY||0)>6)clearTimeout(ht)},true))}   // holding the tempo mark opens it too
 // a quick double tap on a bar in the full score opens that bar, straight away, and takes back whatever the first tap did (no note is left behind).
 // Watched on the touches themselves (an iPhone may hold back or drop the second tap's click)
 {const ov=document.getElementById('ov');let s0=null,t1=null,dblT=0;
@@ -2971,7 +3023,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797593306';
+const APPV='1797596542';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
