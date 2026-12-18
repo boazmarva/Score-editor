@@ -40,7 +40,7 @@ body.ovmode:not(.padHidden) .ov{bottom:var(--kbR,94px);-webkit-mask-image:linear
 .ud .k{width:auto;height:auto;padding:0;border-radius:0;align-self:stretch;background:#e3e3e8;display:flex;align-items:center;justify-content:center}.ud .k:active:not(:disabled){transform:none;background:#c7c7cc}
 #kLeft,#kRight{align-self:center;height:34px}.ud .k{background:#d8d8de;color:#3a3a3c}#kUp,#kDown{background:#c8ccd6}.ud #kUp:active:not(:disabled),.ud #kDown:active:not(:disabled){background:#b3b8c4}   /* ▲ ▼ a shade darker than ◀ ▶ */.ud .k:disabled{color:#a5a5ab}#kLeft{border-radius:10px 0 0 10px}#kRight{border-radius:0 10px 10px 0}#kUp{border-radius:10px 10px 0 0;box-shadow:inset 0 -1px 0 rgba(0,0,0,.07)}#kDown{border-radius:0 0 10px 10px}
 .kbbtn{position:absolute;left:0;bottom:calc(100% + var(--pillB,8px));z-index:5;height:26px;padding:0 10px 0 8px;border:0;border-radius:13px;background:#e3e3e8;color:#3a3a3c;font:600 12.5px -apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:5px;touch-action:manipulation;-webkit-user-select:none;user-select:none}.kbbtn svg{width:20px;height:14px}.kbbtn:disabled{opacity:.35}   /* note keys: letters / piano / guitar neck */
-body.kboff .tw{display:none}   /* the note keys swiped away */
+body.kboff .tw{display:none}body.kboff .shbtn{right:auto;left:var(--shL,104px)}   /* the note keys swiped away */
 .tw .pk{display:none;grid-column:1/-1;position:relative;height:44px}body.kbpno .tw .twk{display:none}body.kbpno .tw .pk{display:block}   /* one octave of piano in the letter keys' place (a little taller) */
 .pk button{position:absolute;top:0;padding:0;border:0;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .pk .w{bottom:0;background:#fff;border-radius:0 0 7px 7px;box-shadow:inset 0 0 0 1px #c7c7cc;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font:600 10px -apple-system,system-ui,sans-serif;color:#8e8e93}
@@ -1837,7 +1837,9 @@ function padTitle(){return document.getElementById('pad').classList.contains('p2
 // from the keypad up: the keys (letters, piano or neck) with ◀▲▼▶ · ABC and Shift · the blue circle with undo/redo. y: px below the keypad line's top (up is negative)
 const neckH=()=>neckTune().length*13+12;   // the guitar neck's height: its strings, and the fret numbers over them
 function kbLayout(m){const B=document.body,kw=Math.min(34,(innerWidth-166)/7),H=KBOFF?0:m==='pno'?44:m==='gtr'?neckH():kw,udT=14-kw/2;
-  const shB=udT-6,pillB=(42-H<udT-4?42-H:udT)-6,cB=pillB-26-6,urB=shB-26-10,R=Math.ceil(-Math.min(cB-46,urB-38))+4,set=(k,v)=>{if(B.style.getPropertyValue(k)!==v)B.style.setProperty(k,v)};   // left: keys, switch, circle · right: arrows, Shift, undo/redo
+  const set=(k,v)=>{if(B.style.getPropertyValue(k)!==v)B.style.setProperty(k,v)};let shB=udT-6,pillB=(42-H<udT-4?42-H:udT)-6,cB=pillB-26-6,urB=shB-26-10;
+  if(KBOFF){const rc=42-kw/2;pillB=shB=rc+13;cB=udT-6;urB=cB-4;const w=(document.getElementById('bKb')||{}).offsetWidth||96;set('--shL',(w+8)+'px')}   // keys swiped away: Show keys and Shift go down into their row (beside the arrows), the circle and undo/redo sit right on it — the menu gets shorter
+  const R=Math.ceil(-Math.min(cB-46,urB-38))+4;   // left: keys, switch, circle · right: arrows, Shift, undo/redo
   set('--pillB',(-pillB)+'px');set('--shB',(-shB)+'px');set('--urB',(-urB)+'px');set('--kbR',R+'px');if(KBL.cB!==cB){KBL.cB=cB;if(window.__qplace)requestAnimationFrame(()=>window.__qplace())}}
 function kbSync(){const bt=document.getElementById('bKb');if(!bt)return;const m=kbMode(),B=document.body,D=!!IN().perc;kbLayout(m);B.classList.toggle('kboff',KBOFF);
   if(kbSync._m!==m){kbSync._m=m;B.classList.toggle('kbpno',m==='pno');B.classList.toggle('kbgtr',m==='gtr')}
@@ -2619,7 +2621,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797553177';
+const APPV='1797553354';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
