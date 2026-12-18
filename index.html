@@ -1910,10 +1910,34 @@ document.getElementById('bRew').addEventListener('click',()=>{const was=!!playin
   K('Instruments','Swipe up under the keypad','instrument instruments piano guitar violin add staff part sound',[],0,()=>openInst()),
   K('Zoom out (full score)','Pinch the score','zoom out full score overview all bars page pinch',[],0,()=>openOverview()),
   K('Select, copy, paste, delete','Hold a note','select selection copy paste cut delete remove insert add empty bar blue',[],0,()=>ovToast('Hold a note: blue selection — then Copy, Paste, Cut, Delete, Insert bar, Remove bar')),
-  K('Update app','Top left','update refresh version',['bUpd'])];
+  K('Update app','Top left','update refresh version',['bUpd']),
+  K('Open / close hi-hat','Drum set · the o key','open hi hat hihat closed close cymbal drums o plus',['kNat']),
+  K('Title, composer, lyricist…','Top of the full score','title name composer lyricist arranger subtitle copyright credits heading words author',[],0,()=>openOverview()),
+  K('Piano / ABC / guitar keys','Swipe the keys sideways','piano keyboard keys guitar neck fretboard frets abc letters switch kind',['bKb']),
+  K('Hide or show the keys','Swipe down / up on the keys','hide show keys keypad menu smaller space swipe down up away',['kGrab']),
+  K('Delete a note','Select it → the bin key','delete note remove erase bin trash',['kRest']),
+  K('Insert / remove a bar','Hold a note → menu','insert bar add bar empty bar remove bar delete bar measure new',[],0,()=>ovToast('Hold a note: blue selection — then Insert bar or Remove bar')),
+  K('Open a bar from the full score','Double tap it','double tap open bar zoom in go to bar jump'),
+  K('Play from a spot','Drag the green cursor (full score) · stop leaves it there','play from here cursor start position green resume continue stop'),
+  K('Shift','Next to the keys','shift move notes later earlier nudge time',['bShift'])];
  const el=document.createElement('div');el.className='srch';el.innerHTML='<div class="sbox"><div class="srow"><input type="search" placeholder="Search — e.g. barline, trill, tempo" enterkeyhint="search" autocomplete="off"><button class="sx">Cancel</button></div><div class="sres"></div></div>';document.body.appendChild(el);
  const inp=el.querySelector('input'),res=el.querySelector('.sres');let found=[];
- const find=q=>{q=q.trim().toLowerCase();if(!q)return[];const ws=q.split(/\s+/);return IDX.map(it=>{let sc=0;for(const w of ws){if(!it.keys.includes(w))return null;sc+=it.name.toLowerCase().startsWith(w)?3:it.name.toLowerCase().includes(w)?2:1}return[sc,it]}).filter(Boolean).sort((a,b)=>b[0]-a[0]).map(x=>x[1])};
+ // search: plain words work ("change key", "how do i delete a bar", "make it faster") — little words are ignored, words match by their start,
+ // by their stem (deleting → delete), with one typo, or through a word that means the same
+ const STOP=new Set('how do does i to the a an my me can could you where is are it its in on of for set put use want wanna turn get change changing switch this that please with what which way want there some any be will would should please there'.split(' '));
+ const SYN={remove:'delete',erase:'delete',rid:'delete',clear:'delete',bin:'delete',faster:'tempo',slower:'tempo',speed:'tempo',bpm:'tempo',fast:'tempo',slow:'tempo',click:'metronome',count:'metronome',
+   transpose:'key',scale:'key',signature:'signature',meter:'time',beats:'time',undo:'undo',back:'undo',save:'save',load:'open',import:'open',share:'export',print:'pdf',send:'export',
+   instrument:'instrument',part:'instrument',staff:'instrument',voice:'instrument',louder:'accent',softer:'hairpin',crescendo:'hairpin',cresc:'hairpin',dim:'hairpin',diminuendo:'hairpin',
+   beginning:'beginning',start:'beginning',rewind:'beginning',restart:'beginning',bar:'bar',measure:'bar',measures:'bar',zoom:'zoom',overview:'zoom',whole:'zoom',page:'zoom',
+   note:'note',notes:'note',rest:'rest',triplet:'tuplet',triplets:'tuplet',tie:'tie',slur:'slur',chord:'chord',chords:'chord',lyric:'lyric',title:'title',composer:'title',name:'title'};
+ const stem=w=>w.replace(/(ing|ed|es|s)$/,'').replace(/(.)\1$/,'$1');
+ const near=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return e+(a.length-i)+(b.length-j)<=1};
+ const wm=(w,kt)=>kt.some(k=>k===w||(w.length>=4&&stem(k)===stem(w)))?1:kt.some(k=>(w.length>=2&&k.startsWith(w))||(w.length>=4&&w.startsWith(k)&&k.length>=4))?.9:w.length>=5&&kt.some(k=>k.length>=4&&near(w,k))?.6:0;   // 1: a real match · .6: one typo
+ const find=q=>{q=q.trim().toLowerCase().replace(/[^\p{L}\p{N}#♭♯/\s.-]/gu,' ');if(!q)return[];let ws=q.split(/\s+/).filter(Boolean);const core=ws.filter(w=>!STOP.has(w));if(core.length)ws=core;
+   return IDX.map(it=>{const kt=it.keys.split(/[^\p{L}\p{N}#♭♯/]+/u).filter(Boolean),nm=it.name.toLowerCase();let hit=0,sc=0;
+     for(const w of ws){const alt=SYN[w],m=Math.max(wm(w,kt),alt?wm(alt,kt):0);if(m){hit+=m;sc+=nm.startsWith(w)?3:nm.includes(w)||(alt&&nm.includes(alt))?2:1}}
+     return hit?[hit*10+sc-(it.name.length/100),it,hit]:null}).filter(Boolean).filter((x,_,A)=>x[2]===Math.max(...A.map(y=>y[2])))   // the ones matching the most words
+     .sort((a,b)=>b[0]-a[0]).slice(0,8).map(x=>x[1])};
  const show=()=>{found=find(inp.value);res.innerHTML=!inp.value.trim()?'':found.length?found.map((it,i)=>`<button data-i="${i}">${it.name}${it.where?`<span>${it.where}</span>`:''}</button>`).join(''):'<div class="snone">Nothing found</div>'};
  const close=()=>{el.classList.remove('on');inp.blur()};
  const go=list=>{close();if(!list.length)return;const pg=list.find(it=>it.pg)?.pg;if(pg)page(pg);const one=list.length===1||list.every(it=>it.act===list[0].act)?list[0]:null;if(one&&one.act)setTimeout(one.act,250);glow([...new Set(list.flatMap(it=>it.ids))])};
@@ -2676,7 +2700,7 @@ function buildScore(){ovV={};ovSpH={};ovHpH={};ovIt={};
   OVOFF=staffGaps(bars.map((_,i)=>i));   // the staves of the full score: far enough apart for everything in the score
   const GH=staffY(VV[NS-1])-TT;   // from the top staff to the bottom one
   const ext=(row,arr)=>{let lo=0,hi=8;row.forEach(i=>((arr[i]&&arr[i].notes)||[]).forEach(n=>{if(!n.rest){lo=Math.min(lo,n.p-(n.p>4?7:0));hi=Math.max(hi,n.p+(n.p<=4?7:0))}}));return{above:Math.max(34,(0-lo)*SP/2+22),below:Math.max(26,(hi-8)*SP/2+20)}};
-  const sysY=[];let yAcc=TOPY-40;ovCuts=[];systems.forEach((row,si)=>{const S=STV(),e=ext(row,S[VV[0]].b);ovCuts.push(yAcc);if(!si&&TEMPO)yAcc+=18;yAcc+=e.above;sysY.push(yAcc);yAcc+=4*SP+GH+ext(row,S[VV[NS-1]].b).below});
+  const sysY=[];let yAcc=TOPY-40;ovCuts=[];systems.forEach((row,si)=>{const S=STV(),e=ext(row,S[VV[0]].b);ovCuts.push(yAcc);if(!si&&TEMPO)yAcc+=36;yAcc+=e.above;sysY.push(yAcc);yAcc+=4*SP+GH+ext(row,S[VV[NS-1]].b).below});
   let o='',hits='';ovGeo=[];
   systems.forEach((row,si)=>{
     const isPk=i=>i===0&&pickup,rf=row.filter(i=>!isPk(i)),mean=rf.length?rf.reduce((a,i)=>a+nat[i],0)/rf.length:70;
@@ -2694,7 +2718,7 @@ function buildScore(){ovV={};ovSpH={};ovHpH={};ovIt={};
        {for(let m=0;m<Math.abs(keyF);m++)o+=G(keyF>0?0xE262:0xE260,x0+38+m*9,yj(ksP(m,keyF>0,CLEF)))}
        if(preT(row))o+=tsSvg(x0+40+kw,yj);
        if(NS>1&&t.k===0)o+=`<text x="${x0-(INSTR[t.pt.inst].grand?14:10)}" y="${yj(INSTR[t.pt.inst].grand&&t.pt.st.length>1?10:5)}" text-anchor="end" font-family="-apple-system,system-ui,sans-serif" font-size="10" fill="#333">${escH(first?IN().n:IN().s)}</text>`}))});   // full names on the first line, short ones after (as in Sibelius)
-    if(first&&TEMPO){const ty=sy+(staffY(VV[0])-TT)-(((sig[row[0]]&&sig[row[0]].cs)||[]).length?40:22);o+=`<text x="${x0}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="#111">${SWING?'Swing':''}</text><text x="${x0+(SWING?44:0)}" y="${ty}" font-family="Bravura" font-size="24" fill="#111">\uECA5</text><text x="${x0+(SWING?44:0)+13}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="#111">= ${TEMPO}</text>`}   // the tempo mark over the first bar
+    if(first&&TEMPO){const ty=sy+(staffY(VV[0])-TT)-(((sig[row[0]]&&sig[row[0]].cs)||[]).length?62:54);o+=`<text x="${x0}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="#111">${SWING?'Swing':''}</text><text x="${x0+(SWING?44:0)}" y="${ty}" font-family="Bravura" font-size="24" fill="#111">\uECA5</text><text x="${x0+(SWING?44:0)+13}" y="${ty}" font-family="Georgia,'Times New Roman',serif" font-size="12" font-weight="bold" fill="#111">= ${TEMPO}</text>`}   // the tempo mark over the first bar
     o+=`<line x1="${x0}" x2="${x0}" y1="${yy(0)}" y2="${yy(8)+GH}" stroke="#000" stroke-width="1.4"/>`+groupMarks(x0,j=>sy+staffY(j)-TT);
     if(row[0]>0)o+=`<text x="${x0}" y="${yy(0)-12}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="11" fill="#444">${row[0]+(pickup?0:1)}</text>`;
     row.forEach(i=>{const w=wOf(i);OV_ROW0=i===row[0];OV_ROWEND=i===row[row.length-1];const b=drawBare(i,L+w+10);OV_ROW0=OV_ROWEND=false;
@@ -2936,7 +2960,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797591679';
+const APPV='1797592709';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
