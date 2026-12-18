@@ -1982,10 +1982,13 @@ function hmEdit(){const el=hmSel&&document.querySelector(`${ovOn?'#ovsvg':'#sc'}
    e.stopPropagation();e.preventDefault();const b=+el.dataset.hb,t=el.dataset.ht,j=+el.dataset.hj,T=+el.dataset.hq,fn=t==='fe'?fmNote(b,j,T):null,ho=(t==='fe'?fn&&fn.fo:((sig[b]||{}).ho||{})[t])||{x:0,y:0},sv=el.ownerSVGElement,vb=sv&&sv.viewBox&&sv.viewBox.baseVal,rw=sv&&sv.getBoundingClientRect().width;g={b,t,j,T,fn,k:el.dataset.hk,x:e.clientX,y:e.clientY,el,ox:ho.x,oy:ho.y,kk:vb&&vb.width&&rw?vb.width/rw:1,moved:false}},true);   // (score units per screen pixel)
  // drag: it follows your finger (and stays where you let go)
  document.addEventListener('pointermove',e=>{if(!g)return;e.stopPropagation();if(!g.moved&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<6)return;g.moved=true;editBar.classList.remove('on');
-   g.nx=Math.max(-160,Math.min(160,Math.round(g.ox+(e.clientX-g.x)*g.kk)));g.ny=Math.max(-70,Math.min(40,Math.round(g.oy+(e.clientY-g.y)*g.kk)));g.el.setAttribute('transform',`translate(${g.nx},${g.ny})`)},true);
+   g.tb=ovOn&&g.t!=='fe'?ovBarAt(e.clientX,e.clientY):null;const fr=g.tb!==null&&g.tb!==g.b;   // full score: over another bar (any line) — it goes there when you let go
+   g.nx=Math.round(g.ox+(e.clientX-g.x)*g.kk);g.ny=Math.round(g.oy+(e.clientY-g.y)*g.kk);if(!fr){g.nx=Math.max(-160,Math.min(160,g.nx));g.ny=Math.max(-70,Math.min(40,g.ny))}g.el.setAttribute('transform',`translate(${g.nx},${g.ny})`)},true);
  document.addEventListener('touchmove',e=>{if(g)e.preventDefault()},{capture:true,passive:false});   // (no page scroll while dragging it)
  const fin=e=>{if(!g)return;e.stopPropagation();const o=g;g=null;
    if(o.moved&&o.t==='fe'&&o.fn){if(o.nx||o.ny)o.fn.fo={x:o.nx,y:o.ny};else delete o.fn.fo}
+   else if(o.moved&&o.tb!=null&&o.tb!==o.b&&sig[o.b]){const S=sig[o.b],v=S[o.t];delete S[o.t];if(S.ho){delete S.ho[o.t];if(!Object.keys(S.ho).length)delete S.ho}if(!Object.keys(S).length)delete sig[o.b];   // moved to another bar: there, in its usual place
+     const D=sig[o.tb]=sig[o.tb]||{};D[o.t]=v;if(D.ho){delete D.ho[o.t];if(!Object.keys(D.ho).length)delete D.ho}o.b=o.tb;o.k=o.tb+':'+o.t;if(playing)playOn()}
    else if(o.moved&&sig[o.b]){const S=sig[o.b];S.ho=S.ho||{};if(o.nx||o.ny)S.ho[o.t]={x:o.nx,y:o.ny};else delete S.ho[o.t];if(!Object.keys(S.ho).length)delete S.ho}
    hmSel={b:o.b,t:o.t,j:o.j,T:o.T,k:o.k};sel=null;rng=null;tmSel=null;selSpan=null;selTie=null;selVolta=null;csSel=null;clefSel=false;
    if(ovOn){if(ovSel){ovSel=null;drawOvSel()}openOverview()}else render();hmEdit()};
@@ -3062,6 +3065,9 @@ const ovDrag={used:false};
 // Selecting in the full score, like the blue selection in a bar: hold = the note (or rest) under your finger, keep holding =
 // the bar, keep holding = that instrument's whole part. Drag sideways to stretch it. Then Cut · Copy · Paste.
 // Hold and drag up/down still moves a bar to another line.
+// the bar under the finger in the full score (on any line), or null
+const ovBarAt=(cx,cy)=>{const svg=document.getElementById('ovsvg');if(!svg||!ovGeo)return null;const q=ovPt({clientX:cx,clientY:cy});let best=null,bd=1e9;
+  ovGeo.forEach((g,i)=>{if(!g||q.x<g.x||q.x>=g.x+g.w)return;const d=Math.abs(q.y-(g.sy-20));if(d<bd){bd=d;best=i}});return bd<140?best:null};
 const ovPt=e=>{const svg=document.getElementById('ovsvg'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
 const ovStaff=(i,q)=>{const V=VIS(),y=q.y-ovGeo[i].sy;let k=0,bd=1e9;V.forEach((j,r)=>{const d=Math.abs(y-(staffY(j)-TT+2*SP));if(d<bd){bd=d;k=r}});return V[k]};   // the staff nearest the finger
 function ovItem(i,j,qx){const L0=ovGeo[i].x-L,its=(OVIT[i]&&OVIT[i][j])||[];let best=its[0];for(const it of its){if(qx>=L0+it.x0-2)best=it}return best||{T:0,E:barLen(i)}}
@@ -3207,7 +3213,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797605727';
+const APPV='1797606045';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
