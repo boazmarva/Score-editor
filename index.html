@@ -2485,7 +2485,6 @@ function closeOverview(to){
 }
 let ovHeld=0,ovTouchUp=-1e9;var scQuiet=0;
 document.getElementById('ov').addEventListener('click',e=>{if(ovDrag.used){ovDrag.used=false;return}if(performance.now()<(ovDrag.noTap||0))return;
-  if(performance.now()-ovTouchUp<700&&e.target.closest&&e.target.closest('#ovsvg')){const E={target:e.target,clientX:e.clientX,clientY:e.clientY};clearTimeout(ovHeld);ovHeld=setTimeout(()=>{ovHeld=0;if(ovOn)ovTapAct(E)},230);return}   // a tap on the music waits a moment: if a second tap follows, it was a double tap (that bar opens) and this one never happens
   ovTapAct(e)});
 function ovTapAct(e){
   if(selVolta||selSpan){selVolta=null;selSpan=null;editBar.classList.remove('on');openOverview();return}
@@ -2636,8 +2635,11 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
 {const area=document.getElementById('scoreArea');let d0=0,ratio=1;
  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
  // a pinch is only a pinch: whatever the first finger started (a tap, a hold, a selection, a drag) is taken back
- let snap0=null;
- area.addEventListener('touchstart',e=>{if(e.touches.length===1&&!pinching&&!ovOn&&sc.style.transform&&sc.style.transform.startsWith('scale')){sc.style.transform='none'}   /* never left shrunk */
+ let snap0=null;const heard=new WeakSet(),hear=el=>{if(el&&el.addEventListener&&!heard.has(el)){heard.add(el);el.addEventListener('touchmove',pmove,{passive:false});el.addEventListener('touchend',pend);el.addEventListener('touchcancel',endP)}};   // a finger's spot may be redrawn under it (the first touch can redraw the music): then its touches reach only that old element, so it listens too
+ addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;if(pinching&&e.isPrimary){pinching=false;noTapT=0;sc.style.transition='transform .2s';sc.style.transform='none';sc.style.opacity='1'}hear(e.target)},true);   // (before anything redraws; and a new first finger means any old pinch is over)
+ area.addEventListener('touchstart',e=>{if(pinching&&e.touches.length===1){pinching=false;noTapT=0;sc.style.transition='transform .2s';sc.style.transform='none';sc.style.opacity='1'}   /* a pinch whose end got lost: over now (only one finger is down) */
+   for(const t of e.changedTouches)hear(t.target);
+   if(e.touches.length===1&&!pinching&&!ovOn&&sc.style.transform&&sc.style.transform.startsWith('scale')){sc.style.transform='none'}   /* never left shrunk */
    if(e.touches.length===1&&!pinching){bars[cur]={notes,tups};snap0={m:model(),cur,h:hist.length,sel,rng,ovSel,selSpan,selVolta,csSel,clefSel}}
    if(e.touches.length===2&&!pinching){pinching=true;noTapT=Infinity;d0=dist(e.touches);ratio=1;
    if(press){clearTimeout(press.timer);clearTimeout(press.timer2);clearTimeout(press.gt);if(press.csd)clearTimeout(press.csd.ht)}
@@ -2647,15 +2649,16 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
    if(ovOn){drawOvSel();editBar.classList.remove('on')}else render()}},{passive:true});
  const endP=e=>{if(!pinching||e.touches.length)return;pinching=false;noTapT=performance.now()+450;sc.style.transition='transform .2s';sc.style.transform='none';sc.style.opacity='1'};area.addEventListener('touchcancel',endP);document.addEventListener('touchcancel',endP);   // the system cancelled the pinch: put the bar back to full size
  document.addEventListener('touchend',e=>{if(!e.touches.length&&pinching){endP(e)}});   // (fingers lifted anywhere: the pinch is over)
- area.addEventListener('touchmove',e=>{if(!pinching||e.touches.length<2)return;e.preventDefault();ratio=dist(e.touches)/d0;
-   if(!ovOn){sc.style.transition='none';sc.style.transform=`scale(${Math.max(.5,Math.min(1,ratio))})`}},{passive:false});
- area.addEventListener('touchend',e=>{if(!pinching||e.touches.length)return;pinching=false;sc.style.transition='transform .2s';sc.style.transform='none';
-   noTapT=performance.now()+450;if(!ovOn&&ratio<.8)openOverview();else if(ovOn&&ratio>1.25)closeOverview();});
+ function pmove(e){if(!pinching||e.touches.length<2)return;if(e.cancelable)e.preventDefault();ratio=dist(e.touches)/d0;
+   if(!ovOn){sc.style.transition='none';sc.style.transform=`scale(${Math.max(.5,Math.min(1,ratio))})`}}
+ function pend(e){if(!pinching||e.touches.length)return;pinching=false;sc.style.transition='transform .2s';sc.style.transform='none';
+   noTapT=performance.now()+450;if(!ovOn&&ratio<.8)openOverview();else if(ovOn&&ratio>1.25)closeOverview()}
+ area.addEventListener('touchmove',pmove,{passive:false});area.addEventListener('touchend',pend);
  document.addEventListener('click',e=>{if(performance.now()<noTapT){e.stopPropagation();e.preventDefault()}},true);   // no taps from the fingers of a pinch
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797557219';
+const APPV='1797557636';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
