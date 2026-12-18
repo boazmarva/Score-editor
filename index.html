@@ -1885,13 +1885,14 @@ function keysUp(){return !KBOFF&&!document.body.classList.contains('padHidden')}
    setTimeout(()=>{KBOFF=true;try{localStorage.setItem('kbOff','1')}catch(_){}tw.style.transition=tw.style.transform=tw.style.opacity='';if(ovOn)keys();else render()},160)};
  const show=()=>{KBOFF=false;try{localStorage.setItem('kbOff','0')}catch(_){}if(ovOn)keys();else render()};
  document.addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length!==1||document.body.classList.contains('padHidden')){s0=null;return}
-   const up=keysUp();s0=up?(area(t.clientX,t.clientY)?{x:t.clientX,y:t.clientY,t:performance.now(),dn:1}:null):(KBOFF&&where(t.clientX,t.clientY)&&!(e.target.closest&&e.target.closest('#pad'))?{x:t.clientX,y:t.clientY,t:performance.now(),up:1}:null)},{capture:true,passive:true});
+   s0=area(t.clientX,t.clientY)?{x:t.clientX,y:t.clientY,t:performance.now(),st:keysUp()?0:1,onPad:!!(e.target.closest&&e.target.closest('#pad'))}:null},{capture:true,passive:true});   // st 0: all up · st 1: keys down, keypad up
  document.addEventListener('touchmove',e=>{if(!s0||e.touches.length!==1)return;const t=e.touches[0];s0.dy=t.clientY-s0.y;s0.dx=t.clientX-s0.x;
-   if(!s0.go&&Math.hypot(s0.dx,s0.dy)>8){if(performance.now()-s0.t>350||tdActive){s0=null;return}s0.go=1}   // a swipe starts right away (a press-and-hold that then slides is a menu, not a swipe)
-   if(s0.go&&s0.dn&&s0.dy>8&&s0.dy>Math.abs(s0.dx)*1.2){twSwipeT=performance.now();tw.style.transition='none';tw.style.transform=`translateY(${s0.dy*.6}px)`;tw.style.opacity=String(Math.max(.25,1-s0.dy/160))}},{capture:true,passive:true});   // the keys follow your finger
+   if(!s0.go&&Math.hypot(s0.dx,s0.dy)>8){if(performance.now()-s0.t>350){s0=null;return}s0.go=1}   // a swipe starts right away (a press-and-hold that then slides is a menu, not a swipe)
+   if(s0.go&&s0.st===0&&s0.dy>8&&s0.dy>Math.abs(s0.dx)*1.2){twSwipeT=performance.now();tw.style.transition='none';tw.style.transform=`translateY(${s0.dy*.6}px)`;tw.style.opacity=String(Math.max(.25,1-s0.dy/160))}},{capture:true,passive:true});   // the keys follow your finger
  const end=c=>{if(!s0)return;const o=s0;s0=null;const dy=c?c.clientY-o.y:(o.dy||0),dx=c?c.clientX-o.x:(o.dx||0);
-   if(o.go&&!tdActive&&o.dn&&dy>36&&dy>Math.abs(dx)*1.2){padSwiped=performance.now();hide();return}
-   if(o.go&&!tdActive&&o.up&&dy<-36&&-dy>Math.abs(dx)*1.2){twSwipeT=performance.now();show();return}
+   const ey=c?c.clientY:o.y+dy,stay=area(c?c.clientX:o.x,ey);   // (a key dragged up onto the music is a drop, not a swipe)
+   if(o.go&&dy>36&&dy>Math.abs(dx)*1.2&&!tdActive){padSwiped=performance.now();if(o.st===0)hide();else if(!o.onPad)padShow(false);return}   // down: keys first, then the keypad
+   if(o.go&&dy<-36&&-dy>Math.abs(dx)*1.2&&o.st===1&&(stay||!tdActive)){twSwipeT=performance.now();show();return}   // up: the keys come back
    if(tw.style.transform)back()};
  document.addEventListener('touchend',e=>end(e.changedTouches[0]),{capture:true,passive:true});
  document.addEventListener('touchcancel',()=>end(null),{capture:true,passive:true})}
@@ -2618,7 +2619,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797552684';
+const APPV='1797553177';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
