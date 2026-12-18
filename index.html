@@ -81,6 +81,8 @@ body.padHidden .shbtn,body.ovmode .shbtn{}
 .ovtitle{display:block;width:100%;border:0;background:none;text-align:center;font:400 24px Georgia,'Times New Roman',serif;color:#111;padding:10px 8px 2px;outline:none;border-radius:10px}
 .ovtitle:focus{background:rgba(120,120,128,.1)}
 .ovtitle::placeholder{color:rgba(60,60,67,.35)}
+.ovinf{display:block;width:100%;box-sizing:border-box;border:0;background:none;outline:none;border-radius:8px;padding:2px 8px;font:400 13px Georgia,'Times New Roman',serif;color:#111;min-width:0}.ovinf:focus{background:rgba(120,120,128,.1)}.ovinf::placeholder{color:rgba(60,60,67,.22)}
+.ovsub{text-align:center;font-size:15px;font-style:italic}.ovcred{display:flex;justify-content:space-between;gap:8px;margin:2px 0 -2px}.ovcred>div{flex:1;min-width:0}.ovcred>div:last-child .ovinf{text-align:right}.ovcopy{text-align:center;font-size:11px;margin:4px 0 12px}   /* subtitle under the title; lyricist left, composer and arranger right; copyright at the bottom */
 .ovtoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:30;background:#1c1c1e;color:#fff;font:500 14px -apple-system,system-ui,sans-serif;padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box}   /* long messages wrap instead of running off the screen */
 .ovtoast.on{opacity:.92}
 .ovhint{text-align:center;font:13px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.5);margin-top:10px}
@@ -261,7 +263,8 @@ const SP=10,L=10,EPS=1e-9,TT=80,TB=TT+4*SP+46;let TOP=TT;let VBW0=260,OV_BARE=fa
 // accidental; otherwise it follows the key (so changing key changes those notes too).
 let keyF=0,X0=L+76;
 // time signature: TSn/TSd. Bar length in quarter notes = TSn*4/TSd. Compound meters (6/8, 9/8, 12/8) beat in dotted quarters.
-let TSn=4,TSd=4,title='',breaks=null; // breaks: bar numbers (0-based) that start a new line in the full score; null = 4 bars a line
+let TSn=4,TSd=4,title='',INFO={},breaks=null;   // INFO: the other words on the first page, as in Sibelius: sub(title), comp(oser), lyr(icist), arr(anger), copy(right)
+ // breaks: bar numbers (0-based) that start a new line in the full score; null = 4 bars a line
 // pickup: length of an upbeat bar 1 (0 = none). BL() is the length of the bar being worked on; barLen(i) of any bar.
 let pickup=0,cur=0;
 // time and key signature changes: sig[bar] = {ts:[n,d], key:k}; a change holds until the next one. TSn/TSd/keyF are
@@ -595,13 +598,13 @@ function restPieces(){bars[cur]={notes,tups};const c0=cur,ts0=[TSn,TSd];
       const ps=pc.map(c=>({T:c.pos,d:c.v,rest:true}));br.notes.splice(i,1,...ps);
       if(sel===n){sel=ps[0];selHd={n:sel,h:0}}if(keys.cs===n)keys.cs=ps[0]}}))}
   finally{cur=c0;[TSn,TSd]=ts0;({notes,tups}=bars[cur])}}
-const model=()=>{bars[cur]={notes,tups};return JSON.stringify({parts,act:stf,concert:CONCERT,sig,blines,title,breaks,pickup,tempo:TEMPO,swing:SWING})};
+const model=()=>{bars[cur]={notes,tups};return JSON.stringify({parts,act:stf,concert:CONCERT,sig,blines,title,info:INFO,breaks,pickup,tempo:TEMPO,swing:SWING})};
 const selState=()=>({b:cur,j:stf,i:sel?notes.indexOf(sel):-1,h:selHd&&selHd.n===sel?selHd.h:0,r:rng?{T0:rng.T0,T1:rng.T1,st:rng.st?rng.st.slice():undefined,x:rng.x?{...rng.x}:undefined}:null,ov:ovOn&&ovSel?JSON.parse(JSON.stringify(ovSel)):null});
 function putSel(s){if(!s)return;if(s.j===stf&&s.b!==cur&&bars[s.b]){bars[cur]={notes,tups};cur=s.b;({notes,tups}=bars[cur])}
   if(s.j===stf&&s.b===cur){if(s.i>=0&&notes[s.i]){sel=notes[s.i];selHd={n:sel,h:s.h||0}}if(s.r){rng={T0:s.r.T0,T1:s.r.T1};if(s.r.st)rng.st=s.r.st.slice();if(s.r.x)rng.x={...s.r.x}}}if(s.ov&&ovOn)ovSel=JSON.parse(JSON.stringify(s.ov))}
 function markShift(sn0,s0){if(snap===sn0)return;sn0.s=s0;snap.sh=true;snap.s=selState()}   // a Shift move: undo/redo put the selection back where it was
 function track(){const m=model();if(!snap){snap={m,cur,s0:selState()};return}if(m!==snap.m){hist.push(snap);if(hist.length>300)hist.shift();fut=[];snap={m,cur,s0:selState()}}else{snap.cur=cur;snap.s0=selState()}}   // s0: where the selection last was while the music looked like this (undo brings it back)
-function applySnap(e){const o=JSON.parse(e.m);parts=o.parts;CONCERT=!!o.concert;stf=Math.min(o.act||0,NST()-1);bars=STV()[stf].b;loadBank();sig=o.sig||{};blines=o.blines||{};title=o.title||'';breaks=o.breaks||null;pickup=o.pickup||0;TEMPO=o.tempo||100;SWING=!!o.swing;cur=Math.min(e.cur,bars.length-1);({notes,tups}=bars[cur]);sel=null;rng=null;snap=e}
+function applySnap(e){const o=JSON.parse(e.m);parts=o.parts;CONCERT=!!o.concert;stf=Math.min(o.act||0,NST()-1);bars=STV()[stf].b;loadBank();sig=o.sig||{};blines=o.blines||{};title=o.title||'';INFO=o.info||{};breaks=o.breaks||null;pickup=o.pickup||0;TEMPO=o.tempo||100;SWING=!!o.swing;cur=Math.min(e.cur,bars.length-1);({notes,tups}=bars[cur]);sel=null;rng=null;snap=e}
 function undo(){if(!hist.length)return;if(lastTap&&performance.now()-lastTap.t<8000&&lastTap.fix===undefined)lastTap.undone=true;const was=snap;fut.push({m:snap.m,cur,s:selState(),sh:was.sh});applySnap(hist.pop());putSel(was.sh?snap.s:snap.s0);render();if(ovOn)openOverview()}   // the selection goes back to where it last was
 function redo(){if(!fut.length)return;const s=selState();hist.push({m:snap.m,cur,s,s0:s,sh:snap.sh});const e=fut.pop();applySnap(e);putSel(e.s);render();if(ovOn)openOverview()}   // (and redo puts it where it was when you undid)
 // ===== sound: sampled grand piano (Salamander, one sample every minor third, repitched in between) =====
@@ -2469,6 +2472,7 @@ function buildScore(){ovV={};ovSpH={};ovHpH={};ovIt={};
   return `<svg id="ovsvg" viewBox="0 0 ${PW} ${yAcc+10}" xmlns="http://www.w3.org/2000/svg">${o}${hits}${ph}${curs}</svg>`;
 }
 const beatX=(i,b)=>{const g=ovGeo[i],so=isStartT(blines[i-1])?16:0;return g.x+12+so+(b/barLen(i))*(g.w-22-so)};            // position of a beat within a bar of the full score
+const inf=(k,ph,c)=>`<input class="ovinf ${c}" data-k="${k}" value="${escH(INFO[k]||'')}" placeholder="${ph}" aria-label="${ph}" enterkeyhint="done">`;   // subtitle, composer, lyricist, arranger, copyright: placed where Sibelius puts them
 function ovPlayhead(i,b){const el=document.getElementById('ovph'),g=ovGeo[i];if(!el||!g)return;const x=beatX(i,Math.max(0,b));
   el.setAttribute('x1',x);el.setAttribute('x2',x);el.setAttribute('y1',g.sy-26);el.setAttribute('y2',g.sy+4*SP+22+(staffY(VIS()[VIS().length-1])-TT));el.setAttribute('opacity','1');
   const pc=document.getElementById('pcur');if(pc)pc.style.opacity='.35'}
@@ -2494,9 +2498,10 @@ addEventListener('pointerdown',e=>{const o=document.getElementById('ov');ovTouch
 function openOverview(){
   if(!ovOn){stopPlay();ovOn=true}
   const ov=document.getElementById('ov'),sc0=ov.scrollTop;
-  const keepT=ovTouchT;stopPlay();OVBUILD=true;ov.innerHTML=`<input class="ovtitle" id="ovTitle" value="${escH(title)}" placeholder="Untitled Score" aria-label="Title" enterkeyhint="done">`+buildScore()+'<button class="ovadd" data-add="1" aria-label="New bar">+ New bar</button>';
+  const keepT=ovTouchT;stopPlay();OVBUILD=true;ov.innerHTML=`<input class="ovtitle" id="ovTitle" value="${escH(title)}" placeholder="Untitled Score" aria-label="Title" enterkeyhint="done">`+inf('sub','Subtitle','ovsub')+`<div class="ovcred"><div>${inf('lyr','Lyricist','')}</div><div>${inf('comp','Composer','')}${inf('arr','Arranger','')}</div></div>`+buildScore()+'<button class="ovadd" data-add="1" aria-label="New bar">+ New bar</button>'+inf('copy','Copyright','ovcopy');
   OVBUILD=false;
   if(keepT&&!keepT.isConnected){const k=document.createElement('div');k.id='ovKeep';k.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.appendChild(keepT);k.appendChild(sv);ov.appendChild(k)}   // (see ovTouchT)
+  ov.querySelectorAll('.ovinf').forEach(x=>{x.addEventListener('change',()=>{const v=x.value.trim();if(v)INFO[x.dataset.k]=v;else delete INFO[x.dataset.k];INFO={...INFO};render()});x.addEventListener('keydown',e=>{if(e.key==='Enter')x.blur()})});
   const ti=document.getElementById('ovTitle');ti.addEventListener('change',()=>{title=ti.value.trim();render()});ti.addEventListener('keydown',e=>{if(e.key==='Enter')ti.blur()});
   ov.classList.add('show');document.body.classList.add('ovmode');ov.scrollTop=sc0;
   if(ovSel&&ovSel.z.b>=bars.length)ovSel=null;drawOvSel();placeOvEdit();
@@ -2689,7 +2694,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797561112';
+const APPV='1797562173';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
