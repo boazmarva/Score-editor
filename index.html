@@ -188,15 +188,17 @@ body.padHidden .ov{padding-bottom:calc(env(safe-area-inset-bottom) + 44px)}   /*
 .phint{position:fixed;transform:translateX(-50%);z-index:30;background:rgba(28,28,30,.82);color:#fff;font:500 13px -apple-system,system-ui,sans-serif;padding:6px 11px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}.phint.on{opacity:1}
 .kmenu .kg span{font-size:10px;color:rgba(60,60,67,.6);white-space:nowrap}
 .ovmv{position:fixed;z-index:9;display:none;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translateX(-50%)}.ovmv.on{display:flex}body.padHidden .ovmv{display:none!important}.ovmv button{background:none;border:0;color:#fff;font:500 15px -apple-system,system-ui,sans-serif;padding:10px 14px;touch-action:manipulation;white-space:nowrap;display:flex;align-items:center;gap:6px}.ovmv button+button{border-left:1px solid rgba(255,255,255,.18)}.ovmv button:active{background:rgba(255,255,255,.12)}.ovmv button svg{width:14px;height:14px}
-.editbar{position:fixed;z-index:9;display:flex;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;background:#1c1c1e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
+.editbar{position:fixed;z-index:9;display:flex;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;background:#fff;border-radius:11px;box-shadow:0 2px 10px rgba(0,0,0,.1),0 0 0 .5px rgba(0,0,0,.12);transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .12s}
 .editbar.on{opacity:1;pointer-events:auto}
 .editbar [data-e="insbar"],.editbar [data-e="rmbar"],.editbar [data-e="shift"]{display:none!important}.editbar [data-e="more"]{font-size:20px;line-height:1;padding:6px 16px 10px}   /* one short bar: the rest is under ⋯ */
-.edmore{position:fixed;z-index:10;display:none;flex-direction:column;min-width:200px;background:#1c1c1e;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);overflow:hidden;transform:translateX(-50%)}.edmore.on{display:flex}
-.edmore button{background:none;border:0;color:#fff;font:500 16px -apple-system,system-ui,sans-serif;padding:12px 16px;text-align:left;white-space:nowrap;display:flex;align-items:center;gap:8px}.edmore button+button{border-top:1px solid rgba(255,255,255,.14)}.edmore button:active{background:rgba(255,255,255,.12)}.edmore svg{width:14px;height:14px}
-.editbar button{background:none;border:0;color:#fff;font:500 15px -apple-system,system-ui,sans-serif;padding:10px 14px;touch-action:manipulation;white-space:nowrap}
-.editbar button+button{border-left:1px solid rgba(255,255,255,.18)}
-.editbar button:active{background:rgba(255,255,255,.12)}
-.editbar::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#1c1c1e}
+.edmore{position:fixed;z-index:10;display:none;flex-direction:column;min-width:200px;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.1);overflow:hidden;transform:translateX(-50%)}.edmore.on{display:flex}
+.edmore button{background:none;border:0;color:#1c1c1e;font:500 16px -apple-system,system-ui,sans-serif;padding:12px 16px;text-align:left;white-space:nowrap;display:flex;align-items:center;gap:8px}.edmore button+button{border-top:1px solid rgba(60,60,67,.14)}.edmore button:active{background:rgba(0,0,0,.06)}.edmore svg{width:14px;height:14px}
+.editbar button{background:none;border:0;color:#1c1c1e;font:500 15px -apple-system,system-ui,sans-serif;padding:10px 14px;touch-action:manipulation;white-space:nowrap}
+.editbar button+button{border-left:1px solid rgba(60,60,67,.14)}
+.editbar button:active{background:rgba(0,0,0,.06)}
+.editbar.dock{transform:translate(0,-50%)!important}.editbar.dock button{padding:9px 10px;font-size:14.5px}.editbar.dock [data-e="more"]{padding:5px 12px 9px}.editbar.dock::after{display:none}   /* docked above the keypad, in the row of the blue circle: it never covers the music */
+body.edDock .qchg,body.edDock .qchg *{opacity:0!important;pointer-events:none!important}
+.editbar::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
 .isheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#f2f2f7;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding:8px 16px max(20px,env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.9,.25,1);touch-action:none;max-width:520px;margin:0 auto}
 .isheet.open{transform:translateY(0)}
 .isheet .grab{width:38px;height:5px;border-radius:3px;background:#c7c7cc;margin:0 auto 12px}
@@ -1046,6 +1048,11 @@ const icon0=v=>`<text x="15" y="31" text-anchor="middle" font-family="Bravura" f
 // Blue selection → Cut · Copy · Paste (paste replaces the selection). A selected note or rest → Paste starts there.
 // What's pasted overwrites the bar from that point; anything that would run past the barline is left out.
 let clip=null,spMode=false;const editBar=document.getElementById('editBar');
+// the Cut / Copy / Paste / Delete bar sits in the row above the keypad (where the blue circle is), whatever it's for — never over the music
+{const dock=()=>{const on=editBar.classList.contains('on'),u=document.getElementById('bUndo').getBoundingClientRect(),ok=on&&u.width>0&&!document.body.classList.contains('padHidden');
+   document.body.classList.toggle('edDock',ok);editBar.classList.toggle('dock',ok);if(!ok)return;
+   const L='10px',T=Math.round(u.top+u.height/2)+'px',M=Math.max(120,Math.round(u.left-20))+'px';if(editBar.style.left!==L)editBar.style.left=L;if(editBar.style.top!==T)editBar.style.top=T;if(editBar.style.maxWidth!==M)editBar.style.maxWidth=M};
+ new MutationObserver(dock).observe(editBar,{attributes:true,attributeFilter:['class','style']});addEventListener('resize',dock)}
 // remove bars a..z from every staff. A time/key signature or clef set inside them carries over to the bar after, so the music after keeps its meter, key and clef.
 function removeBars(a,z){bars[cur]={notes,tups};const n=z-a+1,all=n>=bars.length;
   if(all){STV().forEach(t=>{t.b.splice(0,t.b.length,{notes:[],tups:[]});if(t.pt.cl)t.pt.cl[t.k]={}});sig={};blines={};breaks=null;pickup=0;cur=0;({notes,tups}=bars[0]);sel=null;rng=null;ovSel=null;playFrom={bar:0,beat:0};return}
@@ -1097,7 +1104,7 @@ const barOf=(j,bi)=>j===stf&&bi===cur?(bars[cur]={notes,tups}):STV()[j].b[bi];
 let COPYF=null;const CFN={notes:'notes',rhythm:'the rhythm',cs:'chord symbols',art:'articulations',lines:'lines'};
 function grab(j,bi,A,Z){const g=grab0(j,bi,A,Z),f=COPYF,br=barOf(j,bi);if(!f)return g;g.f=f;
   if(f==='notes'||f==='rhythm'){g.cs=undefined;g.notes.forEach(m=>{delete m.art;if(f==='rhythm'&&!m.rest)m.rs=1})}
-  else{const src=br.notes.filter(m=>!m.rest&&m.T>=A-EPS&&m.T<Z-EPS);g.notes=[];g.tups=[];if(f!=='cs')g.cs=undefined;
+  else{const src=br.notes.filter(m=>!m.rest&&m.T>=A-EPS&&m.T<Z-EPS);g.notes=[];g.tups=[];g.cs=f==='cs'?csGrab(bi,A,Z):undefined;
     if(f==='art')g.arts=src.filter(m=>m.art&&Object.keys(m.art).length).map(m=>({T:m.T-A,art:{...m.art}}));
     if(f==='lines')g.lines=src.flatMap(m=>(m.sp||[]).map(x=>({t:x.t,T:m.T-A,db:x.db||0,zT:x.db?x.T:x.T-A})))}
   return g}
@@ -1111,7 +1118,7 @@ function clearIn(br,A,Z){br.notes=br.notes.filter(m=>m.T+m.d<=A+EPS||m.T>=Z-EPS)
 // put one piece into bar bi of staff j from beat P (what doesn't fit before the barline is left out)
 function put(seg,j,bi,P){while(bi>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));const br=barOf(j,bi),bl=barLen(bi),Z=Math.min(bl,P+seg.len);
   if(seg.f==='cs'||seg.f==='art'||seg.f==='lines'){   // only that: the notes there stay as they are
-    if(seg.f==='cs'&&seg.cs&&j===VIS()[0]){csClear(bi,P,Z);const add=seg.cs.filter(c=>P+c.T<Z-EPS).map(c=>({...c,T:P+c.T}));if(add.length){const L=csList(bi);L.push(...add);L.sort((a,b)=>a.T-b.T)}}
+    if(seg.f==='cs'&&seg.cs){csClear(bi,P,Z);const add=seg.cs.filter(c=>P+c.T<Z-EPS).map(c=>({...c,T:P+c.T}));if(add.length){const L=csList(bi);L.push(...add);L.sort((a,b)=>a.T-b.T)}}
     const at=T=>br.notes.find(n=>!n.rest&&Math.abs(n.T-T)<EPS);
     if(seg.f==='art')(seg.arts||[]).forEach(a=>{const n=at(P+a.T);if(n)n.art=Object.assign(n.art||{},a.art)});
     if(seg.f==='lines')(seg.lines||[]).forEach(L=>{const n=at(P+L.T);if(!n)return;while(bi+L.db>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));n.sp=(n.sp||[]).filter(x=>x.t!==L.t);n.sp.push({t:L.t,db:L.db,T:Math.min(L.db?L.zT:P+L.zT,barLen(bi+L.db))})});
@@ -3174,7 +3181,7 @@ function edMoreItems(){const av=k=>{const b=editBar.querySelector(`[data-e="${k}
 function edMoreSync(){const m=editBar.querySelector('[data-e="more"]');if(!m)return;const v=edMoreItems().length?'':'none';if(m.style.display!==v)m.style.display=v;if(!editBar.classList.contains('on'))edMoreClose()}
 function edMoreClose(){edMore.classList.remove('on')}
 function edMoreToggle(){if(edMore.classList.contains('on')){edMoreClose();return}const it=edMoreItems();if(!it.length)return;edMore.innerHTML=it.map(([k,t])=>`<button data-m="${k}">${t}</button>`).join('');edMore.classList.add('on');
-  const r=editBar.getBoundingClientRect(),w=edMore.offsetWidth,h=edMore.offsetHeight;edMore.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,r.left+r.width/2))+'px';edMore.style.top=(r.bottom+8+h<innerHeight-8?r.bottom+8:Math.max(8,r.top-8-h))+'px'}
+  const r=editBar.getBoundingClientRect(),w=edMore.offsetWidth,h=edMore.offsetHeight;edMore.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,r.left+r.width/2))+'px';edMore.style.top=(!editBar.classList.contains('dock')&&r.bottom+8+h<innerHeight-8?r.bottom+8:Math.max(8,r.top-8-h))+'px'}   /* (docked: the list opens upward) */
 edMore.addEventListener('pointerdown',e=>e.stopPropagation());
 edMore.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const k=b.dataset.m;
   if(k==='copyf'){edMore.innerHTML=[['notes','Notes'],['rhythm','Rhythm (as slashes)'],['cs','Chord symbols'],['art','Articulations'],['lines','Lines']].map(([f,t])=>`<button data-m="f:${f}">${t}</button>`).join('');return}   // what to copy
@@ -3286,7 +3293,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797626662';
+const APPV='1797628279';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
