@@ -3183,7 +3183,7 @@ document.getElementById('ov').addEventListener('scroll',placeOvMv,{passive:true}
 // ⋯ in the edit bar: Insert bar · Remove bar(s) · Shift… · To line above / below (whichever can be done here)
 const edMore=document.createElement('div');edMore.className='edmore';document.body.appendChild(edMore);
 const UPI='<svg viewBox="0 0 20 20"><path d="M5 12l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',DNI='<svg viewBox="0 0 20 20"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function edMoreItems(){const av=k=>{const b=editBar.querySelector(`[data-e="${k}"]`);return b&&b.style.display!=='none'},it=[];
+function edMoreItems(){const av=k=>{const b=editBar.querySelector(`[data-e="${k}"]`);return b&&b.style.display!=='none'},it=[];if(!av('copy'))return it;   // (only for music you selected: a selected line, mark, tie or ending has just Delete)
   if(av('copy'))it.push(['copyf','Copy only…']);if(av('insbar'))it.push(['insbar','Insert bar']);if(av('rmbar'))it.push(['rmbar',editBar.querySelector('[data-e="rmbar"]').textContent]);if(av('shift'))it.push(['shift','Shift…']);
   const c=ovOn&&editBar.classList.contains('on')?mvCan():null;if(c&&c.up)it.push(['up',UPI+'To line above']);if(c&&c.down)it.push(['down',DNI+'To line below']);return it}
 function edMoreSync(){const m=editBar.querySelector('[data-e="more"]');if(!m)return;const v=edMoreItems().length?'':'none';if(m.style.display!==v)m.style.display=v;if(!editBar.classList.contains('on'))edMoreClose()}
@@ -3302,7 +3302,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797632793';
+const APPV='1797633203';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
