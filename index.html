@@ -642,7 +642,7 @@ function tone(m,len=.7){try{if(IN().perc)len=Math.max(len,1.2);const c=actx(),t=
 const SEMI=[0,2,4,5,7,9,11];
 const midiOf=(p,alt)=>{if(IN().perc)return drumAt(p).m;const dia=38-(p+CLEF),l=((dia%7)+7)%7;return 12*(Math.floor(dia/7)+1)+SEMI[l]+alt-dispOf(IN(),CONCERT)[1]};   // what it really sounds (a written D on B♭ clarinet sounds C)
 // ===== playback: plays from the bar you're on to the end, turning the bars as it goes =====
-let TEMPO=100,SWING=false,playing=null;
+let TEMPO=100,SWING=false,playing=null,METRO=false;try{METRO=localStorage.getItem('metro')==='1'}catch(_){}   // METRO: a click on every beat while it plays (your choice on this phone, not part of the score)
 // swung eighths, as jazz players do it: each beat's eighths are played long–short. The swing ratio (long : short) is not a
 // fixed triplet 2:1 — measurements of jazz drummers (Friberg & Sundström) show it is wider at slow tempos and gets
 // straighter as the tempo goes up. So: about 2.2:1 at ♩=100, 1.9:1 at 150, 1.6:1 at 200. Notes inside a triplet or other
@@ -689,6 +689,9 @@ function startPlay2(fromBar=cur,fromBeat=0){
         heads(n).forEach(h=>voiceAt(snd(n,h,HM),t0+a*spb,L,bus,vel))}}}})}};sched();others().forEach(j=>withStaff(j,sched));ctx(cur);
   for(let i=0;i<nb;i++){const bi=seq[i],L=((sig[bi]&&sig[bi].cs)||[]).filter(c=>c.T<barLen(bi)-EPS);L.forEach((c,k)=>{const e=k+1<L.length?L[k+1].T:barLen(bi);if(e<=off-offs[i]+EPS&&i===0)return;const ns=csNotes(c.t);if(!ns)return;   // chord symbols: soft piano chords underneath
     let a=offs[i]+swB(bi,c.T),z=offs[i]+swB(bi,e);if(z<=off+EPS)return;if(a<off)a=off;ns.forEach((m,j)=>pianoAt(m,t0+a*spb+j*.012,(z-a)*spb+(k+1<L.length?.05:.6),bus,j?.22:.28))})}
+  if(METRO){const click=(t,acc)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:1320;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.45:.28,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(bus);o.start(t);o.stop(t+.06)};
+    for(let i=0;i<nb;i++){const bi=seq[i],[tn,td]=tsAt(bi),bt=(td>=8&&tn%3===0&&tn>3?3:1)*4/td,sh=shift(bi),L=barLen(bi);   // the metronome: every beat (6/8, 9/8, 12/8: the dotted beats), louder on the bar's first; a pickup bar counts from where it starts in a full bar
+      for(let k=Math.ceil((sh-EPS)/bt);k*bt-sh<L-EPS;k++){const a=offs[i]+swB(bi,k*bt-sh);if(a<off-EPS)continue;click(t0+a*spb,k===0)}}}
   const b=document.getElementById('bPlay');b.innerHTML=STOP_IC;b.setAttribute('aria-label','Stop');b.classList.add('on');
   playing={bus,raf:0};
   const step=()=>{if(!playing)return;const T=unswingT((c.currentTime-t0)/spb);if(T>=offs[nb]){stopPlay(true);return}const bAt=()=>{let k=0;while(k+1<nb&&offs[k+1]<=T+EPS)k++;return k};
@@ -1582,18 +1585,20 @@ const pmenu=document.createElement('div');pmenu.className='tmenu pmenu';document
 function drawPmenu(){pmenu.innerHTML=`<div class="kh">Playback</div>
   <div class="prow"><span class="pl">♩ =</span><button data-t="-5">−</button><b>${TEMPO}</b><button data-t="5">+</button></div>
   <input type="range" min="1" max="500" step="1" value="${TEMPO}" aria-label="Tempo">
-  <div class="pseg"><button data-s="0" class="${SWING?'':'on'}">Straight</button><button data-s="1" class="${SWING?'on':''}">Swing</button></div>`;
+  <div class="pseg"><button data-s="0" class="${SWING?'':'on'}">Straight</button><button data-s="1" class="${SWING?'on':''}">Swing</button></div>
+  <div class="pseg" style="margin-top:8px"><button data-m="0" class="${METRO?'':'on'}" style="white-space:nowrap">No metronome</button><button data-m="1" class="${METRO?'on':''}" style="white-space:nowrap">Metronome</button></div>`;
   pmenu.querySelector('input').oninput=e=>{TEMPO=+e.target.value;pmenu.querySelector('b').textContent=TEMPO}}
 function openPmenu(){drawPmenu();const r=document.getElementById('bPlay').getBoundingClientRect();pmenu.style.left='50%';pmenu.style.marginLeft='-130px';pmenu.style.width='260px';pmenu.style.bottom='auto';pmenu.style.top=(r.bottom+10)+'px';pmenu.style.transformOrigin='50% 0';pmenu.classList.add('open')}
 pmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.t){TEMPO=Math.max(1,Math.min(500,TEMPO+ +b.dataset.t));drawPmenu()}
   if(b.dataset.s!==undefined){SWING=b.dataset.s==='1';drawPmenu()}
+  if(b.dataset.m!==undefined){METRO=b.dataset.m==='1';try{localStorage.setItem('metro',METRO?'1':'0')}catch(_){}drawPmenu()}
   if(playing)startPlay()});
 document.addEventListener('pointerdown',e=>{if(pmenu.classList.contains('open')&&!pmenu.contains(e.target)&&!e.target.closest('#bPlay'))pmenu.classList.remove('open')},true);
 {const pb=document.getElementById('bPlay');let ht=null,long=false;
  pb.addEventListener('pointerdown',()=>{long=false;ht=setTimeout(()=>{long=true;openPmenu()},450)});
  pb.addEventListener('pointerup',()=>clearTimeout(ht));pb.addEventListener('pointerleave',()=>clearTimeout(ht));pb.addEventListener('contextmenu',e=>e.preventDefault());
- const hint=document.createElement('div');hint.className='phint';hint.textContent='Hold ▶ for tempo & swing';document.body.appendChild(hint);let hT=0;
+ const hint=document.createElement('div');hint.className='phint';hint.textContent='Hold ▶ for tempo, swing & metronome';document.body.appendChild(hint);let hT=0;
  pb.addEventListener('click',()=>{if(long)return;if(playing)stopPlay();else{if(ovOn)startPlay(playFrom.bar,playFrom.beat);else startPlay();   // pressing play: a little reminder under the button
    const r=pb.getBoundingClientRect();hint.style.left=(r.left+r.width/2)+'px';hint.style.top=(r.bottom+6)+'px';hint.classList.add('on');clearTimeout(hT);hT=setTimeout(()=>hint.classList.remove('on'),2600)}});}
 document.getElementById('bUndo').addEventListener('click',undo);document.getElementById('bRedo').addEventListener('click',redo);
@@ -1634,7 +1639,7 @@ document.getElementById('bLib').addEventListener('click',()=>libOpen());
   K('Previous / next note','Arrows','left right previous next move selection',['kLeft','kRight']),
   K('Undo / redo','','undo redo back mistake',['bUndo','bRedo']),
   K('Play','Top','play listen playback hear stop',['bPlay']),
-  K('Tempo & swing','Hold ▶','tempo speed bpm metronome swing straight jazz feel',['bPlay'],0,()=>openPmenu()),
+  K('Tempo, swing & metronome','Hold ▶','tempo speed bpm metronome click beat swing straight jazz feel',['bPlay'],0,()=>openPmenu()),
   K('Record (sing or play)','Top · 🎤','record sing microphone mic voice audio transcribe',['bMic']),
   K('Recording settings & voice test','Hold 🎤','recording settings snap key exact pitch voice test tuning',['bMic'],0,()=>openRec()),
   K('Time signature','Key button','time signature meter 4/4 3/4 6/8 custom',['keyBtn'],0,()=>openKeys()),
@@ -2659,7 +2664,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797557965';
+const APPV='1797559006';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
