@@ -1894,6 +1894,7 @@ function keysUp(){return !KBOFF&&!document.body.classList.contains('padHidden')}
  const menuUp=()=>!!document.querySelector('.lenm.on,.ivm.on,.kmenu.open,.tmenu.open,.shstep.on,.isheet.open');
  const area=(x,y)=>{if(gone()){const r=vis(document.getElementById('pDots'));return!!r&&y>=r.top-40}
    const rs=[vis(tw),vis(document.getElementById('bKb')),vis(document.getElementById('bShift')),vis(nw),vis(pad),vis(document.getElementById('pDots'))].filter(Boolean);if(!rs.length)return false;return y>=Math.min(...rs.map(r=>r.top))-6};
+ window.__inMenu=area;
  const back=()=>{[tw,pad].forEach(e=>{if(e.style.transform){e.style.transition='transform .18s,opacity .18s';e.style.transform='';e.style.opacity=''}});pad._dy=0};
  const hide=()=>{tw.style.transition='transform .16s,opacity .16s';tw.style.transform='translateY(40px)';tw.style.opacity='0';
    setTimeout(()=>{KBOFF=true;try{localStorage.setItem('kbOff','1')}catch(_){}tw.style.transition=tw.style.transform=tw.style.opacity='';if(ovOn)keys();else render()},160)};
@@ -2381,7 +2382,7 @@ function goBar(dir,quiet){
   cur=to;({notes,tups}=bars[cur]);sel=null;rng=null;clefSel=false;arm={rest:false,tup:0,alt:arm.lock?arm.alt:null,lock:!!arm.lock};render();
 }
 {let sw=null;const area=document.getElementById('scoreArea');   // swipes on the empty page around the bar work too
- area.addEventListener('pointerdown',e=>{if(e.target===area&&!ovOn){sw={x:e.clientX,y:e.clientY,on:false,t:performance.now()};try{area.setPointerCapture(e.pointerId)}catch(_){}}});
+ area.addEventListener('pointerdown',e=>{if(window.__inMenu&&window.__inMenu(e.clientX,e.clientY))return;   /* (the menu's own swipes: not the music's) */if(e.target===area&&!ovOn){sw={x:e.clientX,y:e.clientY,on:false,t:performance.now()};try{area.setPointerCapture(e.pointerId)}catch(_){}}});
  area.addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(!sw.on&&!sw.up&&Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.3)sw.on=true;if(!sw.on&&!sw.up&&dy<-14&&-dy>Math.abs(dx)*1.3)sw.up=true;if(sw.on)swipeMove(dx);if(sw.up)instDrag(dy)});
  area.addEventListener('pointerup',e=>{if(!sw)return;const on=sw.on,up=sw.up,dx=e.clientX-sw.x,dy=e.clientY-sw.y,t=sw.t;sw=null;if(on){area.dataset.swiped='1';swipeEnd(dx)}if(up){area.dataset.swiped='1';instEnd(dy,dy/Math.max(1,performance.now()-t))}});
  area.addEventListener('pointercancel',()=>{if(!sw)return;const g=sw;sw=null;if(g.on)swipeEnd(0);if(g.up)instEnd(0,0)});}
@@ -2636,7 +2637,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797555940';
+const APPV='1797556288';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
