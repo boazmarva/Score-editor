@@ -2245,7 +2245,7 @@ function grow(T0,T1,st){const BR=(st||[stf]).map(j=>barOf(j,cur)||{notes:[],tups
 const rngSt=()=>rng&&rng.st&&rng.st.length>1?rng.st.filter(j=>VIS().includes(j)):null;
 function staffNear(y){let k=stf,bd=1e9;VIS().forEach(j=>{const d=Math.abs(y-(staffY(j)+2*SP));if(d<bd){bd=d;k=j}});return k}
 sc.addEventListener('pointerdown',e=>{
-  e.preventDefault();if(!e.isPrimary||pinching)return;stopPlay();try{sc.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();if(!e.isPrimary||pinching||performance.now()<scQuiet)return;stopPlay();   // (scQuiet: a bar just opened by a double tap — an extra fast tap doesn't write in it)try{sc.setPointerCapture(e.pointerId)}catch(_){}
   {const q=hitAt(e).q,h=hpHit.find(h=>Math.abs(q.x-h.x)<16&&Math.abs(q.y-h.y)<16);if(h){selSpan={n:h.S.n,t:h.S.t};sel=null;rng=null;press={hp:h.S};render();return}   // the end of a hairpin: drag it
    const g=spHit.find(g=>q.x>=g.x1-6&&q.x<=g.x2+6&&Math.abs(q.y-g.y)<14);if(g){selSpan={n:g.S.n,t:g.S.t};sel=null;rng=null;press={spTap:1};render();return}   // tap a slur / hairpin: it's selected (Delete removes it)
    if(vHit&&q.x>=vHit.x1-6&&q.x<=vHit.x2+18&&Math.abs(q.y-vHit.y)<16){selVolta={b:cur};selSpan=null;sel=null;rng=null;{const g0=voltaGroup(cur);press={vd:{v:vHit.v,x1:vHit.x1,x2:vHit.x2,armed:true,sx:e.clientX,lPx:(()=>{const m=sc.getScreenCTM();return m.a*X0+m.e})(),rPx:(()=>{const m=sc.getScreenCTM();return Math.min(innerWidth,m.a*R+m.e)})(),left:g0[0]===cur&&Math.abs(q.x-vHit.x1)<Math.abs(q.x-vHit.x2)}}}render();return}   // an ending: selected; drag its end sideways to make it longer/shorter
@@ -2483,7 +2483,11 @@ function closeOverview(to){
   if(to!==undefined&&to!==cur){bars[cur]={notes,tups};cur=to;({notes,tups}=bars[cur]);sel=null;rng=null}
   render();try{sc.animate([{transform:'scale(.6)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})}catch(_){}
 }
+let ovHeld=0,ovTouchUp=-1e9;var scQuiet=0;
 document.getElementById('ov').addEventListener('click',e=>{if(ovDrag.used){ovDrag.used=false;return}if(performance.now()<(ovDrag.noTap||0))return;
+  if(performance.now()-ovTouchUp<700&&e.target.closest&&e.target.closest('#ovsvg')){const E={target:e.target,clientX:e.clientX,clientY:e.clientY};clearTimeout(ovHeld);ovHeld=setTimeout(()=>{ovHeld=0;if(ovOn)ovTapAct(E)},230);return}   // a tap on the music waits a moment: if a second tap follows, it was a double tap (that bar opens) and this one never happens
+  ovTapAct(e)});
+function ovTapAct(e){
   if(selVolta||selSpan){selVolta=null;selSpan=null;editBar.classList.remove('on');openOverview();return}
   if(ovPaste&&clip){const r=e.target.closest('rect[data-b]');if(r){const i=+r.dataset.b,q=ovPt(e),j=ovStaff(i,q),it=ovItem(i,j,q.x);ovSel={j,a:{b:i,T:it.T},z:{b:i,T:it.E}};drawOvSel();placeOvEdit();return}   // picking where to paste
     ovPaste=false;ovSel=null;drawOvSel();editBar.classList.remove('on');return}
@@ -2498,19 +2502,20 @@ document.getElementById('ov').addEventListener('click',e=>{if(ovDrag.used){ovDra
     OVBUILD=true;render();OVBUILD=false;const it=items.find(x=>Math.abs(x.T-ox.T)<EPS)||items[0];
     if(Math.abs(p-4)>14){sel=null;rng=null;render();return}tapOn(it,clampP(p),false);return}}const b=e.target.closest('[data-b],[data-add]');if(!b)return;
   if(b.dataset.add){if(addHeld){addHeld=false;return}addBars(1);return}   // stays in the full score
-  closeOverview(+b.dataset.b)});
+  closeOverview(+b.dataset.b)}
 const ovDrag={used:false};
 // a quick double tap on a bar in the full score opens that bar, straight away, and takes back whatever the first tap did (no note is left behind).
 // Watched on the touches themselves (an iPhone may hold back or drop the second tap's click)
 {const ov=document.getElementById('ov');let s0=null,t1=null,dblT=0;
  const barAt=(x,y)=>{const el=document.elementFromPoint(x,y),r=el&&el.closest&&el.closest('rect[data-b]');if(r)return +r.dataset.b;if(!document.getElementById('ovsvg'))return null;const q=ovPt({clientX:x,clientY:y});let bi=null;ovGeo.forEach((g,b)=>{if(g&&q.x>=g.x&&q.x<=g.x+g.w&&q.y>=g.sy-30&&q.y<=g.sy+80)bi=b});return bi};
  ov.addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length!==1||!ovOn||(e.target.closest&&e.target.closest('[data-add],button'))){s0=null;t1=null;return}
-   s0={x:t.clientX,y:t.clientY,t:performance.now(),m:model(),c:cur,h:hist.length,b:barAt(t.clientX,t.clientY)}},{capture:true,passive:true});
- ov.addEventListener('touchend',e=>{const s=s0;s0=null;if(!s||e.touches.length)return;const c=e.changedTouches[0],now=performance.now();
+   s0={x:t.clientX,y:t.clientY,t:e.timeStamp,m:model(),c:cur,h:hist.length,b:barAt(t.clientX,t.clientY)};
+   const L=t1;if(L&&ovHeld&&e.timeStamp-L.t<450&&Math.hypot(t.clientX-L.x,t.clientY-L.y)<40){clearTimeout(ovHeld);ovHeld=0}},{capture:true,passive:true});   // a second tap coming: the first one (still waiting) is dropped
+ ov.addEventListener('touchend',e=>{ovTouchUp=performance.now();const s=s0;s0=null;if(!s||e.touches.length)return;const c=e.changedTouches[0],now=e.timeStamp;
    if(now-s.t>350||Math.hypot(c.clientX-s.x,c.clientY-s.y)>12||s.b===null){t1=null;return}   // only quick taps on a bar count
    const L=t1;if(!(L&&now-L.t<450&&Math.hypot(c.clientX-L.x,c.clientY-L.y)<40)){t1={x:c.clientX,y:c.clientY,t:now,m:s.m,c:s.c,h:s.h,b:s.b};return}
-   t1=null;dblT=now;ovLastTap=null;if(e.cancelable)e.preventDefault();   // (no click from this tap)
-   if(model()!==L.m){applySnap({m:L.m,cur:L.c});hist.length=Math.min(hist.length,L.h);fut=[]}sel=null;rng=null;ovSel=null;closeOverview(L.b)},{capture:true,passive:false});
+   t1=null;dblT=performance.now();ovLastTap=null;clearTimeout(ovHeld);ovHeld=0;if(e.cancelable)e.preventDefault();   // (no click from this tap)
+   if(model()!==L.m){applySnap({m:L.m,cur:L.c});hist.length=Math.min(hist.length,L.h);fut=[]}sel=null;rng=null;ovSel=null;scQuiet=performance.now()+350;closeOverview(L.b)},{capture:true,passive:false});
  ov.addEventListener('touchcancel',()=>{s0=null},{capture:true});
  document.addEventListener('click',e=>{if(performance.now()-dblT<500){e.stopImmediatePropagation();e.preventDefault()}},true)}   // a late click from either tap doesn't land on the bar that just opened
 {const ov=document.getElementById('ov');let cd=null;
@@ -2650,7 +2655,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797556759';
+const APPV='1797557219';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
