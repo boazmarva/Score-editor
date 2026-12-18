@@ -1838,13 +1838,14 @@ function padTitle(){return document.getElementById('pad').classList.contains('p2
 const neckH=()=>neckTune().length*13+12;   // the guitar neck's height: its strings, and the fret numbers over them
 function kbLayout(m){const B=document.body,kw=Math.min(34,(innerWidth-166)/7),H=KBOFF?0:m==='pno'?44:m==='gtr'?neckH():kw,udT=14-kw/2;
   const set=(k,v)=>{if(B.style.getPropertyValue(k)!==v)B.style.setProperty(k,v)};let shB=udT-6,pillB=(42-H<udT-4?42-H:udT)-6,cB=pillB-26-6,urB=shB-26-10;
-  if(KBOFF){const rc=42-kw/2;pillB=shB=rc+13;cB=udT-6;urB=cB-4;const w=(document.getElementById('bKb')||{}).offsetWidth||96;set('--shL',(w+8)+'px')}   // keys swiped away: Show keys and Shift go down into their row (beside the arrows), the circle and undo/redo sit right on it — the menu gets shorter
+  if(KBOFF){const rc=42-kw/2;pillB=shB=rc+13;cB=udT-6;urB=cB-4;}   // keys swiped away: Show keys and Shift go down into their row (beside the arrows), the circle and undo/redo sit right on it — the menu gets shorter
   const R=Math.ceil(-Math.min(cB-46,urB-38))+4;   // left: keys, switch, circle · right: arrows, Shift, undo/redo
   set('--pillB',(-pillB)+'px');set('--shB',(-shB)+'px');set('--urB',(-urB)+'px');set('--kbR',R+'px');if(KBL.cB!==cB){KBL.cB=cB;if(window.__qplace)requestAnimationFrame(()=>window.__qplace())}}
 function kbSync(){const bt=document.getElementById('bKb');if(!bt)return;const m=kbMode(),B=document.body,D=!!IN().perc;kbLayout(m);B.classList.toggle('kboff',KBOFF);
   if(kbSync._m!==m){kbSync._m=m;B.classList.toggle('kbpno',m==='pno');B.classList.toggle('kbgtr',m==='gtr')}
   if(m==='gtr'){const h=neckH()+'px';if(B.style.getPropertyValue('--nkh')!==h)B.style.setProperty('--nkh',h)}   // (taller for more strings)
   bt.disabled=D&&!KBOFF;const w=KBOFF?'off':D?'abc':KBM;if(bt._w!==w){bt._w=w;bt.innerHTML=w==='off'?'<span>Show keys</span>':(w==='abc'?'':KBI[w])+`<span>${w==='abc'?'ABC':KBN[w]}</span>`;bt.setAttribute('aria-label',w==='off'?'Show the note keys':'Note keys: '+KBN[w].toLowerCase())}
+  if(KBOFF){const v=(bt.offsetWidth||96)+8+'px';if(B.style.getPropertyValue('--shL')!==v)B.style.setProperty('--shL',v)}   // Shift right after "Show keys" (measured once it says that)
   if(m==='pno')pkLight();if(m==='gtr')drawNeck()}
 function selMidis(){if(!sel||sel.rest||rng||sel.p===undefined)return[];return heads(sel).map(h=>midiOf(h.p,h.alt??keyAlt(h.p)))}
 function pkBuild(){const pk=document.getElementById('pk');if(pk._b)return;pk._b=1;let h='';const w=100/7;
@@ -1887,14 +1888,14 @@ function keysUp(){return !KBOFF&&!document.body.classList.contains('padHidden')}
    setTimeout(()=>{KBOFF=true;try{localStorage.setItem('kbOff','1')}catch(_){}tw.style.transition=tw.style.transform=tw.style.opacity='';if(ovOn)keys();else render()},160)};
  const show=()=>{KBOFF=false;try{localStorage.setItem('kbOff','0')}catch(_){}if(ovOn)keys();else render()};
  document.addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length!==1||document.body.classList.contains('padHidden')){s0=null;return}
-   s0=area(t.clientX,t.clientY)?{x:t.clientX,y:t.clientY,t:performance.now(),st:keysUp()?0:1,onPad:!!(e.target.closest&&e.target.closest('#pad'))}:null},{capture:true,passive:true});   // st 0: all up · st 1: keys down, keypad up
+   s0=area(t.clientX,t.clientY)?{x:t.clientX,y:t.clientY,t:performance.now(),st:keysUp()?0:1,onPad:!!(e.target.closest&&e.target.closest('#pad')),low:!!(e.target.closest&&e.target.closest('#iHint,#pDots'))}:null},{capture:true,passive:true});   // st 0: all up · st 1: keys down, keypad up
  document.addEventListener('touchmove',e=>{if(!s0||e.touches.length!==1)return;const t=e.touches[0];s0.dy=t.clientY-s0.y;s0.dx=t.clientX-s0.x;
    if(!s0.go&&Math.hypot(s0.dx,s0.dy)>8){if(performance.now()-s0.t>350){s0=null;return}s0.go=1}   // a swipe starts right away (a press-and-hold that then slides is a menu, not a swipe)
    if(s0.go&&s0.st===0&&s0.dy>8&&s0.dy>Math.abs(s0.dx)*1.2){twSwipeT=performance.now();tw.style.transition='none';tw.style.transform=`translateY(${s0.dy*.6}px)`;tw.style.opacity=String(Math.max(.25,1-s0.dy/160))}},{capture:true,passive:true});   // the keys follow your finger
  const end=c=>{if(!s0)return;const o=s0;s0=null;const dy=c?c.clientY-o.y:(o.dy||0),dx=c?c.clientX-o.x:(o.dx||0);
    const ey=c?c.clientY:o.y+dy,stay=area(c?c.clientX:o.x,ey);   // (a key dragged up onto the music is a drop, not a swipe)
    if(o.go&&dy>36&&dy>Math.abs(dx)*1.2&&!tdActive){padSwiped=performance.now();if(o.st===0)hide();else if(!o.onPad)padShow(false);return}   // down: keys first, then the keypad
-   if(o.go&&dy<-36&&-dy>Math.abs(dx)*1.2&&o.st===1&&(stay||!tdActive)){twSwipeT=performance.now();show();return}   // up: the keys come back
+   if(o.go&&dy<-36&&-dy>Math.abs(dx)*1.2&&o.st===1&&!o.low&&(stay||!tdActive)){twSwipeT=performance.now();show();return}   // up: the keys come back
    if(tw.style.transform)back()};
  document.addEventListener('touchend',e=>end(e.changedTouches[0]),{capture:true,passive:true});
  document.addEventListener('touchcancel',()=>end(null),{capture:true,passive:true})}
@@ -2621,7 +2622,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797553354';
+const APPV='1797553598';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
