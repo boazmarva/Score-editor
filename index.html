@@ -1860,11 +1860,13 @@ function kbGo(n,dir){const tw=document.getElementById('tw');if(n===KBM||IN().per
   tw._go=setTimeout(()=>{KBM=n;try{localStorage.setItem('kbMode',KBM)}catch(_){}if(ovOn)keys();else render();   // (full score: nothing to redraw — and playback keeps going)
     tw.style.transition='none';tw.style.transform=`translateX(${dir*24}px)`;void tw.offsetWidth;tw.style.transition='transform .18s,opacity .18s';tw.style.transform='';tw.style.opacity='';tw._go=setTimeout(()=>{tw.style.transition=''},200)},140)}
 {const tw=document.getElementById('tw');let h=null;
- tw.addEventListener('touchstart',e=>{const t=e.touches[0];h=e.touches.length===1?{x:t.clientX,y:t.clientY}:null},{passive:true});
- tw.addEventListener('touchmove',e=>{if(!h)return;const t=e.touches[0],dx=t.clientX-h.x,dy=t.clientY-h.y;if(!h.on&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2)h.on=1;if(h.on){twSwipeT=performance.now();if(e.cancelable)e.preventDefault()}},{passive:false});
- tw.addEventListener('touchend',e=>{if(!h)return;const o=h;h=null;if(!o.on)return;const c=e.changedTouches[0],dx=c.clientX-o.x,dy=c.clientY-o.y;twSwipeT=performance.now();
-   if(Math.abs(dx)<36||Math.abs(dx)<Math.abs(dy)*1.2)return;const j=KBO.indexOf(KBM)+(dx<0?1:-1);if(j>=0&&j<KBO.length)kbGo(KBO[j],dx<0?1:-1)});   // (no wrapping round, like the keypad)
- tw.addEventListener('touchcancel',()=>{h=null})}   // (full score: nothing to redraw — and playback keeps going)
+ const zone=(x,y)=>{if(KBOFF||document.body.classList.contains('padHidden'))return false;const R=e=>e&&e.getBoundingClientRect(),t=R(tw),u=R(document.querySelector('.ud')),k=R(document.getElementById('bKb')),p=R(document.getElementById('pad'));if(!t||!t.width)return false;   // the whole band: from the dots row down to the keypad, left of the arrows
+   return x<(u&&u.width?u.left-2:t.right+6)&&y>=Math.min(t.top,k&&k.width?k.top:t.top)-6&&y<=(p&&p.height?p.top:t.bottom+8)};
+ document.addEventListener('touchstart',e=>{const t=e.touches[0];h=e.touches.length===1&&zone(t.clientX,t.clientY)?{x:t.clientX,y:t.clientY}:null},{capture:true,passive:true});
+ document.addEventListener('touchmove',e=>{if(!h)return;const t=e.touches[0],dx=t.clientX-h.x,dy=t.clientY-h.y;if(!h.on&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2)h.on=1;if(h.on){twSwipeT=performance.now();if(e.cancelable)e.preventDefault()}},{capture:true,passive:false});
+ document.addEventListener('touchend',e=>{if(!h)return;const o=h;h=null;if(!o.on)return;const c=e.changedTouches[0],dx=c.clientX-o.x,dy=c.clientY-o.y;twSwipeT=performance.now();
+   if(Math.abs(dx)<36||Math.abs(dx)<Math.abs(dy)*1.2)return;const j=KBO.indexOf(KBM)+(dx<0?1:-1);if(j>=0&&j<KBO.length)kbGo(KBO[j],dx<0?1:-1)},{capture:true,passive:true});   // (no wrapping round, like the keypad)
+ document.addEventListener('touchcancel',()=>{h=null},{capture:true})}   // (full score: nothing to redraw — and playback keeps going)
 // the neck: high string on top (like tab), frets 0–12. Frets the instrument can't play are greyed; the selected note shows as a dot wherever it is on the neck
 const NECK={lw:12,c0:20,nb:12};
 function drawNeck(){const el=document.getElementById('neck');if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
@@ -2634,7 +2636,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797555595';
+const APPV='1797555940';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;busy=true;
