@@ -1211,7 +1211,7 @@ function keys(){parkShow();kbSync();
    document.getElementById('kBRp').classList.toggle('on',isRp({notes}));document.getElementById('kMR').classList.toggle('on',MRON);
    document.getElementById('kJump').classList.toggle('on',!!(sig[cur]&&['sg','co','tc','jp','fi'].some(f=>sig[cur][f])));
    {const k=document.getElementById('kFerm');k.disabled=!rng&&!sel&&!(ovOn&&ovSel);k.classList.toggle('on',!rng&&!!sel&&!!(sel.art&&sel.art.fe))}
-   {const ns=rng?notes.filter(n=>n.T<rng.T1-EPS&&n.T+n.d>rng.T0+EPS):notes;document.getElementById('kBSl').classList.toggle('on',ns.length>0&&ns.every(n=>n.hs==='bs'))}
+   {const ns=(rng?notes.filter(n=>n.T<rng.T1-EPS&&n.T+n.d>rng.T0+EPS):notes).filter(n=>!n.rest);document.getElementById('kBSl').classList.toggle('on',ns.length>0&&ns.every(n=>n.hs==='bs'))}
    {const k=document.getElementById('kRSl');k.disabled=!rng&&!(sel&&!sel.rest)&&!(ovOn&&ovSel);k.classList.toggle('on',!rng&&!!sel&&sel.hs==='sl')}
    const src=sel?(sel.rest?null:sel.art||{}):arm.art||{};ART.forEach(([a,id])=>{const k=document.getElementById(id);k.disabled=ovOn&&ovSel?false:rng?!rns.length:(!!sel&&!!sel.rest)||(!sel&&arm.rest);k.classList.toggle('on',rng?rns.length>0&&rns.every(m=>m.art&&m.art[a]):!!src&&!!src[a])})}
   // the blue icon above the keypad: exactly what your next tap will write
@@ -2353,14 +2353,14 @@ document.getElementById('kFerm').addEventListener('click',()=>{bars[cur]={notes,
   const ns=ovOn&&ovSel?ovNotes().map(x=>x.n):rng?notes.filter(m=>m.T>=rng.T0-EPS&&m.T<rng.T1-EPS):sel?[sel]:[];if(!ns.length)return;
   const all=ns.every(m=>m.art&&m.art.fe);ns.forEach(m=>{if(all){delete m.art.fe;delete m.fo;if(!Object.keys(m.art).length)delete m.art}else{m.art=m.art||{};m.art.fe=1}});
   ({notes,tups}=bars[cur]);render();if(ovOn&&ovSel)openOverview()});
-// beat slashes (lead sheets): one stemless slash per beat, in empty bars — tap again on a bar of them to empty it. Silent in playback.
+// beat slashes (lead sheets): one stemless slash per beat where there are notes (rests stay rests; an empty bar is all slashes) — tap again on a bar of them to empty it. Silent in playback.
 const beatU=b=>{const [n,d]=tsAt(b);return d===8&&n%3===0&&n>3?1.5:4/d};
 document.getElementById('kBSl').addEventListener('click',()=>{bars[cur]={notes,tups};
   // what it works on: the full-score selection, the blue range, the selected note or rest — or, with nothing selected, the whole bar
   const W=ovOn&&ovSel?ovSt().flatMap(j=>{const r=[];for(let b=ovSel.a.b;b<=ovSel.z.b;b++)r.push({j,b,T0:b===ovSel.a.b?ovSel.a.T:0,T1:b===ovSel.z.b?ovSel.z.T:barLen(b)});return r})
     :rng?[{j:stf,b:cur,T0:rng.T0,T1:rng.T1}]:sel?[{j:stf,b:cur,T0:sel.T,T1:sel.T+sel.d}]:[{j:stf,b:cur,T0:0,T1:barLen(cur)}];
   const inR=(n,w)=>n.T<w.T1-EPS&&n.T+n.d>w.T0+EPS;
-  const off=W.every(w=>{const br=barOf(w.j,w.b),ns=br?br.notes.filter(n=>inR(n,w)):[];return ns.length>0&&ns.every(n=>n.hs==='bs')});
+  const off=W.every(w=>{const br=barOf(w.j,w.b),ns=br?br.notes.filter(n=>inR(n,w)&&!n.rest):[];return ns.length>0&&ns.every(n=>n.hs==='bs')});
   W.forEach(w=>{const br=barOf(w.j,w.b);if(!br)return;br.tups=br.tups||[];
     if(off){   // tap again: the notes come back as they were (slashes put in an empty stretch just go)
       br.notes.filter(n=>n.hs==='bs'&&inR(n,w)).forEach(o=>{if(!br.notes.includes(o))return;const k=o.bk,T0=k?k.T0:o.T,T1=k?k.T1:o.T+o.d;
@@ -2369,11 +2369,15 @@ document.getElementById('kBSl').addEventListener('click',()=>{bars[cur]={notes,t
     let T0=w.T0,T1=w.T1,ch=true;while(ch){ch=false;   // a note or tuplet that's partly in it is taken whole
       br.notes.forEach(n=>{if(inR(n,{T0,T1})&&(n.T<T0-EPS||n.T+n.d>T1+EPS)){T0=Math.min(T0,n.T);T1=Math.max(T1,n.T+n.d);ch=true}});
       br.tups.forEach(u=>{if(u.T<T1-EPS&&u.T+u.span>T0+EPS&&(u.T<T0-EPS||u.T+u.span>T1+EPS)){T0=Math.min(T0,u.T);T1=Math.max(T1,u.T+u.span);ch=true}})}
-    const out=br.notes.filter(n=>inR(n,{T0,T1})),tu=br.tups.filter(u=>u.T>=T0-EPS&&u.T+u.span<=T1+EPS);
+    const tu=br.tups.filter(u=>u.T>=T0-EPS&&u.T+u.span<=T1+EPS),in0=br.notes.filter(n=>inR(n,{T0,T1})),inTu=n=>tu.some(u=>n.T>=u.T-EPS&&n.T<u.T+u.span-EPS);
+    const cv=[...in0.filter(n=>!n.rest).map(n=>[Math.max(T0,n.T),Math.min(T1,n.T+n.d)]),...tu.map(u=>[u.T,u.T+u.span])].sort((x,y)=>x[0]-y[0]),seg=[];
+    cv.forEach(([a,z])=>{const l=seg[seg.length-1];if(l&&a<=l[1]+EPS)l[1]=Math.max(l[1],z);else seg.push([a,z])});if(!seg.length)seg.push([T0,T1]);   /* slashes where there are notes; rests (and gaps) between them stay as they are — an empty stretch is all slashes */
+    const inS=n=>seg.some(([a,z])=>n.T>=a-EPS&&n.T<z-EPS),out=in0.filter(n=>!n.rest||inS(n)||inTu(n));
     const keep=[];out.forEach(n=>{if(n.hs==='bs'){if(n.bk)keep.push(...n.bk.notes)}else keep.push(n)});   // (slashes already there: what was under them)
     const pv=br.notes.filter(n=>!n.rest&&n.T+n.d<=T0+EPS).sort((a,c)=>c.T-a.T)[0],pt=!!(pv&&pv.tie&&Math.abs(pv.T+pv.d-T0)<EPS);if(pt)delete pv.tie;   // a tie into it: put back later
     br.notes=br.notes.filter(n=>!out.includes(n));br.tups=br.tups.filter(u=>!tu.includes(u));
-    const u=beatU(w.b),ns=[];let t=T0;while(t<T1-EPS){const nb=Math.min(T1,(Math.floor(t/u+EPS)+1)*u);ns.push({T:t,d:nb-t,p:4,hs:'bs'});t=nb}   // one slash per beat
+    const u=beatU(w.b),ns=[];
+    seg.forEach(([a,z])=>{let t=a;while(t<z-EPS){const nb=Math.min(z,(Math.floor(t/u+EPS)+1)*u);ns.push({T:t,d:nb-t,p:4,hs:'bs'});t=nb}});   // one slash per beat
     if(ns.length&&(keep.length||tu.length||pt))ns[0].bk={T0,T1,notes:JSON.parse(JSON.stringify(keep)),tups:JSON.parse(JSON.stringify(tu)),pt};
     br.notes.push(...ns);br.notes.sort((a,c)=>a.T-c.T)});
   ({notes,tups}=bars[cur]);sel=null;render();if(ovOn&&ovSel)openOverview()});
@@ -3322,7 +3326,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797712434';
+const APPV='1797712744';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
