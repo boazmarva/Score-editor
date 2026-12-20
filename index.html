@@ -1046,6 +1046,7 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
 const NOTE_GL={4:0xE1D2,2:0xE1D3,1:0xE1D5,.5:0xE1D7,.25:0xE1D9,.125:0xE1DB};
 const REST_GL={4:0xE4E3,2:0xE4E4,1:0xE4E5,.5:0xE4E6,.25:0xE4E7,.125:0xE4E8};
 const dotted=d=>VALS.some(v=>Math.abs(v*1.5-d)<EPS),base=d=>dotted(d)?d/1.5:d;
+const longOf=(n,end)=>{const d=n.d;if(dotted(d)&&n.T+d*2>end+EPS&&n.T+base(d)*2<=end+EPS&&!tupOf(n))return base(d)*2;return d*2};   // longer: twice as long — a dotted note with no room to double goes to the next plain value (dotted quarter → half)
 const DOT=`<circle cx="25" cy="27" r="2.2" fill="currentColor"/>`;
 const restIcon=v=>dotted(v)?restIcon0(v/1.5)+DOT.replace('27','16'):restIcon0(v);
 const restIcon0=v=>(v>=2?`<line x1="6" x2="24" y1="18" y2="18" stroke="currentColor" stroke-width="1.2"/>`:'')+`<text x="15" y="${v>=2?18:20}" text-anchor="middle" font-family="Bravura" font-size="40" fill="currentColor">${String.fromCodePoint(REST_GL[v])}</text>`;
@@ -1174,7 +1175,7 @@ function hhBar(ns,o,M){ns.filter(m=>!m.rest&&heads(m).some(h=>h.p===-1)).sort((x
 function hhUpTo(e,M){let o=false;for(let b=0;b<e&&b<bars.length;b++)o=hhBar((b===cur?notes:bars[b]&&bars[b].notes)||[],o,M);return o}
 function hhOpen(n){const M=new Map();hhUpTo(bars.length,M);return M.has(n)?M.get(n):!!(n.art&&n.art.op)}
 function keys(){parkShow();kbSync();
-  const t=sel&&tupOf(sel),m=t?t.wf:1,d=sel?sel.d:lastLen,sh=d/2,lg=d*2,end=t?t.T+t.span:BL(); // icons show written values
+  const t=sel&&tupOf(sel),m=t?t.wf:1,d=sel?sel.d:lastLen,sh=d/2,end=t?t.T+t.span:BL(),lg=sel?longOf(sel,end):d*2; // icons show written values
   const ic=(sel?sel.rest:arm.rest)?restIcon:icon; // rest selected (or a rest is next): the keys show rests
   {const vs=base(sh*m)>=.125-EPS?sh*m:d*m,vl=lg*m<=BL()+EPS?lg*m:d*m,rs=sel?sel.rest:arm.rest;kShort.firstChild.innerHTML=ic(vs);kLong.firstChild.innerHTML=ic(vl);
    const nm=v=>(dotted(v)?'Dotted ':'')+({4:'whole',2:'half',1:'quarter',.5:'8th',.25:'16th',.125:'32nd'}[base(v)]||'')+(rs?' rest':' note');   // held: says what the icon shows
@@ -2817,7 +2818,7 @@ let tdActive=false;
 kShort.addEventListener('click',()=>{if(!rng)armed=true;if(!sel&&!rng){if(base(lastLen/2)>=.125-EPS)lastLen/=2;keys();return}if(sel&&base(sel.d/2)>=.125-EPS)resize(sel,sel.d/2)}); // nothing selected: next notes get this length
 kTie.addEventListener('click',()=>{if(!sel||sel.rest||rng)return;if(sel.tie)delete sel.tie;else sel.tie=true;render()});
 kDot.addEventListener('click',()=>{if(!rng)armed=true;const f=d=>dotted(d)?d/1.5:d*1.5;if(!sel){if(!rng){lastLen=f(lastLen);keys()}return}if(tupOf(sel))return;const nd=f(sel.d);if(sel.T+nd<=BL()+EPS)resize(sel,nd)});
-kLong.addEventListener('click',()=>{if(!rng)armed=true;if(!sel&&!rng){if(lastLen*2<=Math.min(4,BL())+EPS)lastLen*=2;keys();return}if(sel&&sel.T+sel.d*2<=BL()+EPS)resize(sel,sel.d*2)});
+kLong.addEventListener('click',()=>{if(!rng)armed=true;if(!sel&&!rng){if(lastLen*2<=Math.min(4,BL())+EPS)lastLen*=2;keys();return}if(sel){const L=longOf(sel,BL());if(sel.T+L<=BL()+EPS)resize(sel,L)}});
 kRest.addEventListener('click',()=>{
   if(ovOn&&ovSel){ovEdit('clear');return}   // full score: the rest key clears the selection, like in a bar
   if(rng){const {T0,T1}=rng;clearRangeSt(T0,T1);rng=null;render();return} // kill the range
@@ -3333,7 +3334,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1797728342';
+const APPV='1797728684';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
