@@ -341,7 +341,7 @@ const secOf=it=>{const ps=[...new Set(it.hs.map(h=>h.p))].sort((a,b)=>a-b);retur
 const tsSvg=(x,yf)=>{const w=tsW(),line=(n,p)=>{const d=String(n),lw=18*d.length;return [...d].map((c,i)=>G(0xE080+ +c,x+(w-lw)/2+i*18,yf(p))).join('')};return line(TSn,2)+line(TSd,6)};
 const keyW=()=>Math.abs(keyF)*9+(keyF?6:0);
 let R=290,X1=280,ENDC=0,o0=''; // bar end moves out when a bar is too full to fit (the whole bar then zooms out a little)
-const VALS=[4,2,1,.5,.25,.125];
+const VALS=[4,2,1,.5,.25,.125,.0625];   // whole … 64th (a 64th can't be dotted)
 const sc=document.getElementById('sc'),kRest=document.getElementById('kRest'),kTie=document.getElementById('kTie'),kShort=document.getElementById('kShort'),kLong=document.getElementById('kLong'),kTrip=document.getElementById('kTrip'),kUp=document.getElementById('kUp'),kDot=document.getElementById('kDot'),kFlat=document.getElementById('kFlat'),kNat=document.getElementById('kNat'),kSharp=document.getElementById('kSharp'),kDown=document.getElementById('kDown');
 let bars=[null];
 // ===== instruments (as in Sibelius: clef, transposition, range, sound) =====
@@ -467,7 +467,7 @@ const isInt=x=>Math.abs(x-Math.round(x))<1e-6;
 // - Rests show each beat (half rests only on beats 1 or 3, no dotted rests); an empty bar gets a centred whole rest.
 // - Eighths and shorter are beamed by beat; two beats of plain eighths may join into a half-bar group. Rests break beams.
 // - Stems: up below the middle line, down on or above it; a beamed group follows the note farthest from the middle line.
-const VALS2=[{v:6,dot:1},{v:4},{v:3,dot:1},{v:2},{v:1.5,dot:1},{v:1},{v:.75,dot:1},{v:.5},{v:.375,dot:1},{v:.25},{v:.125}];
+const VALS2=[{v:6,dot:1},{v:4},{v:3,dot:1},{v:2},{v:1.5,dot:1},{v:1},{v:.75,dot:1},{v:.5},{v:.375,dot:1},{v:.25},{v:.1875,dot:1},{v:.125},{v:.0625}];
 function fits(pos,v,rest,dot){
   const bl=BL(),bt=beatLen();
   if(pos+v>bl+EPS)return false;
@@ -483,14 +483,14 @@ function fits(pos,v,rest,dot){
   if(cross&&!(pos<EPS&&isInt(v/bt)&&!COMPOUND()))return false;                // e.g. a dotted half on beat 1 of 4/4 is fine
   if(v>=4)return pos<EPS;
   if(v>=bt&&!COMPOUND()&&v>=2)return isInt(pos/bt);
-  return isInt(pos/(v>=1?.5:v>=.25?.25:.125));
+  return isInt(pos/(v>=1?.5:v>=.25?.25:v>=.125?.125:.0625));
 }
 function split(pos,len,rest){
   const out=[];let g=0;
-  while(len>EPS&&g++<64){const c=VALS2.find(c=>c.v<=len+EPS&&fits(pos,c.v,rest,c.dot))||{v:.125};out.push({pos,...c});pos+=c.v;len-=c.v}
+  while(len>EPS&&g++<64){const c=VALS2.find(c=>c.v<=len+EPS&&fits(pos,c.v,rest,c.dot))||{v:.0625};out.push({pos,...c});pos+=c.v;len-=c.v}
   return out;
 }
-const RW={6:20,4:16,3:20,2:14,1.5:18,1:12,.5:12,.25:14,.125:16};
+const RW={6:20,4:16,3:20,2:14,1.5:18,1:12,.5:12,.25:14,.125:16,.0625:18};
 // one staff's symbols (notes, rests, pieces), each with the least room it needs (_mw) and the room it would like (_id)
 function buildItems(notes,tups){
   const ns=[...notes].sort((a,b)=>a.T-b.T),tps=[...tups].sort((a,b)=>a.T-b.T);
@@ -550,7 +550,7 @@ function space(lists){
 }
 function layoutAll(){const A=buildItems(notes,tups),O=[];shownOthers().forEach(j=>withStaff(j,()=>O.push({j,its:buildItems(notes,tups)})));space([A,...O.map(x=>x.its)]);return{A,O}}
 const baseV=it=>it.dot?it.v/1.5:it.v;
-const flagsOf=v=>v===.5?1:v===.25?2:v===.125?3:0;
+const flagsOf=v=>v===.5?1:v===.25?2:v===.125?3:v===.0625?4:0;
 // beams group by beat: quarters in 2/4, 3/4, 4/4, 2/2; dotted quarters in 6/8, 9/8, 12/8; the 2+2+3 or 3+2 groups in 7/8, 5/8
 // in a pickup, beats count from where it sits in a full bar (a 1½-beat pickup in 4/4 starts on the and of 3)
 const bT=T=>T+(cur===0&&pickup?fullLen(0)-pickup:0);
@@ -579,7 +579,7 @@ function noteSvg(it,c,bm,selP){
   if(it.n&&it.n.hs){const {x,v}=it,HS=it.n.hs,yy=y(it.p);if(HS==='bs'){if(it.cont)return'';return G(0xE101,x-10.6,yy,` fill="${c}"`)}   // beat slash: no stem, one per beat
     const w=SLW(it),up=bm?bm.up:true;let o=G(v>=4?0xE102:v>=2?0xE103:0xE101,x-w/2,yy,` fill="${c}"`);if(it.dot)o+=G(0xE1E7,x+w/2+3,yy-SP/2,` fill="${c}"`);   // rhythm slash: the rhythm, with stem
     if(v<4){const sx=up?x+w/2-.8:x-w/2+.8,ey=bm?bm.yAt(sx):up?yy-36:yy+36;o+=`<line x1="${sx}" x2="${sx}" y1="${up?yy-8:yy+8}" y2="${ey}" stroke="${c}" stroke-width="1.2"/>`;
-      const f=flagsOf(baseV(it));if(!bm&&f)o+=G(up?[0,0xE240,0xE242,0xE244][f]:[0,0xE241,0xE243,0xE245][f],sx-.6,ey,` fill="${c}"`)}
+      const f=flagsOf(baseV(it));if(!bm&&f)o+=G(up?[0,0xE240,0xE242,0xE244,0xE246][f]:[0,0xE241,0xE243,0xE245,0xE247][f],sx-.6,ey,` fill="${c}"`)}
     return o}
   const {x,v}=it,ps=[...new Set((it.hs||[{p:it.p}]).map(h=>h.p))].sort((a,b)=>a-b),hi=ps[0],lo=ps[ps.length-1];let o='';
   const hc=p=>selP===undefined?c:p===selP?'#2b6cd6':'#000';
@@ -602,9 +602,9 @@ function noteSvg(it,c,bm,selP){
   if(PERC&&it.n&&it.n.art&&(it.n.art.op||it.n.art.cl)&&!it.cont&&!it.rest&&ps.includes(-1)){const top=up&&v<4?Math.min(y(hi),bm?bm.yAt(x+STEM_X):y(hi)-35):y(hi),cy=top-10-(it.n.art.tr?16:0);o+=it.n.art.op?`<circle cx="${x}" cy="${cy}" r="3.2" fill="none" stroke="${c}" stroke-width="1.3"/>`:`<path d="M${x-3.8} ${cy}h7.6M${x} ${cy-3.8}v7.6" fill="none" stroke="${c}" stroke-width="1.4"/>`}   // open hi-hat: a small o above it (it stays open until a +)
   if(it.n&&it.n.art&&it.n.art.fe&&!it.cont){const A=it.n.art,st=up&&v<4?(bm?bm.yAt(x+STEM_X):Math.min(y(hi)-35,y(4))):y(hi),ab=(v>=4||!up)?['st','te','ac'].filter(a=>A[a]).length*12:0;o+=fermSvg(it.n,x,Math.min(y(0)-8,st-10-ab)-(A.tr?22:0),ca)}
   if(v<4){const sx=up?x+STEM_X:x-STEM_X;let ey;
-    if(bm)ey=bm.yAt(sx);else{ey=up?y(hi)-35:y(lo)+35;if(up&&ey>y(4))ey=y(4);if(!up&&ey<y(4))ey=y(4)}
+    if(bm)ey=bm.yAt(sx);else{ey=up?y(hi)-35:y(lo)+35;if(up&&ey>y(4))ey=y(4);if(!up&&ey<y(4))ey=y(4);if(flagsOf(baseV(it))===4)ey+=up?-8:8}   /* (a 64th's flag needs a longer stem) */
     o+=`<line x1="${sx}" x2="${sx}" y1="${up?y(lo)-1.7:y(hi)+1.7}" y2="${ey}" stroke="${c}" stroke-width="1.2"/>`;
-    const f=flagsOf(baseV(it));if(!bm&&f)o+=G(up?[0,0xE240,0xE242,0xE244][f]:[0,0xE241,0xE243,0xE245][f],sx-.6,ey,` fill="${c}"`)}
+    const f=flagsOf(baseV(it));if(!bm&&f)o+=G(up?[0,0xE240,0xE242,0xE244,0xE246][f]:[0,0xE241,0xE243,0xE245,0xE247][f],sx-.6,ey,` fill="${c}"`)}
   return o;
 }
 // undo / redo: every change to the music (any bar, and the key) is remembered; undo also takes you to the bar it happened in
@@ -944,13 +944,13 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
     const tip=it=>up?y(pHi(it))-35:y(pLo(it))+35;let y1=tip(g[0]),y2=tip(g[g.length-1]);
     y2=y1+Math.max(-SP,Math.min(SP,y2-y1));
     const at=x=>y1+(y2-y1)*(x-x1)/((x2-x1)||1);
-    const need=g.map(it=>up?(y(pHi(it))-30)-at(sx(it)):at(sx(it))-(y(pLo(it))+30)),off=Math.min(0,...need);
+    const bx=g.some(it=>flagsOf(baseV(it))===4)?7:0,need=g.map(it=>up?(y(pHi(it))-30-bx)-at(sx(it)):at(sx(it))-(y(pLo(it))+30+bx)),off=Math.min(0,...need);   /* (four beams for 64ths: stems a bit longer) */
     y1+=up?off:-off;y2+=up?off:-off;
     const bm={up,yAt:x=>y1+(y2-y1)*(x-x1)/((x2-x1)||1)};g.forEach(it=>beamOf.set(it,bm));
     const c=active&&g.some(it=>it.n===sel)&&g.every(it=>it.n===sel)?SC:'#000';
     const th=5,dir=up?1:-1,poly=(a,b,yy)=>`<polygon points="${a},${bm.yAt(a)+yy} ${b},${bm.yAt(b)+yy} ${b},${bm.yAt(b)+yy+th*dir} ${a},${bm.yAt(a)+yy+th*dir}" fill="${c}"/>`;
     o+=poly(x1,x2,0);
-    for(let lvl=2;lvl<=3;lvl++){const yy=(lvl-1)*7.5*dir;   // secondary beams; a lone short note gets a stub toward its partner
+    for(let lvl=2;lvl<=4;lvl++){const yy=(lvl-1)*7.5*dir;   // secondary beams; a lone short note gets a stub toward its partner
       g.forEach((it,i)=>{if(flagsOf(baseV(it))<lvl)return;const nx=g[i+1],pv=g[i-1];
         if(nx&&flagsOf(baseV(nx))>=lvl)o+=poly(sx(it),sx(nx),yy);
         else if(!(pv&&flagsOf(baseV(pv))>=lvl))o+=nx?poly(sx(it),sx(it)+8,yy):poly(sx(it)-8,sx(it),yy)})}
@@ -963,7 +963,7 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
       // 2- and 4-bar repeats: the sign sits on the barline in the middle of the bars it fills, with the count above (on the bar screen: in each of its bars)
       const mid=N/2-1,x=!OV_BARE?it.x:I===mid?R:I===mid+1&&OV_ROW0?L:null,gl=N===2?0xE501:0xE502;o+=hk;
       if(x!==null)o+=G(gl,x,y(4),` text-anchor="middle" fill="${c}"`)+`<text x="${x}" y="${y(0)-13}" text-anchor="middle" font-family="Bravura" font-size="34" fill="${c}">${rpDig(N)}</text>`;if(x!==null)EXT.t=Math.min(EXT.t,y(0)-24);o+=hit+'</g>';return}
-    if(it.rest){const a=` text-anchor="middle"${active&&it.n&&it.n===sel?` fill="${SC}"`:''}`;const dv=it.v===1.5||it.v===3,bv=dv?it.v/1.5:it.v;o+=bv===4?G(0xE4E3,it.x,y(2),a):bv===2?G(0xE4E4,it.x,y(4),a):G({1:0xE4E5,.5:0xE4E6,.25:0xE4E7,.125:0xE4E8}[bv],it.x,y(4),a);if(dv)o+=G(0xE1E7,it.x+8,y(3),a);if(it.n&&it.n.art&&it.n.art.fe&&Math.abs(it.T-it.n.T)<EPS)o+=fermSvg(it.n,it.x,y(0)-8,active&&it.n===sel?SC:'#000');return}
+    if(it.rest){const a=` text-anchor="middle"${active&&it.n&&it.n===sel?` fill="${SC}"`:''}`;const dv=it.v===1.5||it.v===3,bv=dv?it.v/1.5:it.v;o+=bv===4?G(0xE4E3,it.x,y(2),a):bv===2?G(0xE4E4,it.x,y(4),a):G({1:0xE4E5,.5:0xE4E6,.25:0xE4E7,.125:0xE4E8,.0625:0xE4E9}[bv],it.x,y(4),a);if(dv)o+=G(0xE1E7,it.x+8,y(3),a);if(it.n&&it.n.art&&it.n.art.fe&&Math.abs(it.T-it.n.T)<EPS)o+=fermSvg(it.n,it.x,y(0)-8,active&&it.n===sel?SC:'#000');return}
     const csel=active&&it.n===sel&&heads(it.n).length>1,c=csel?(outR(it)?'#d0342c':'#000'):col(it);o+=noteSvg(it,c,beamOf.get(it),csel?curHead().p:undefined);
     if(it.n.hs==='bs')return;
     {const last=!it.tie&&!(its[i+1]&&its[i+1].n===it.n),up=(beamOf.get(it)?.up)??(Math.abs(pHi(it)-4)>Math.abs(pLo(it)-4)?pHi(it):pLo(it))>4,hp=[...new Set(heads(it.n).map(h=>h.p))].sort((a,b)=>a-b),K=hp.length,
@@ -1043,18 +1043,19 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
        const gw=g[0].tup.n>=10?12:7;EXT.t=Math.min(EXT.t,yy-6);o+=`<path d="M${x1} ${yy+5}V${yy}H${mx-gw}M${mx+gw} ${yy}H${x2}V${yy+5}" fill="none" stroke="#000" stroke-width="1"/>`+num(yy+5);if(active)tupHit.push({t:g[0].tup,x1,x2,y:yy})}})}
   return o}
 // keypad: the two length keys always show the next shorter and next longer value of the selected note
-const NOTE_GL={4:0xE1D2,2:0xE1D3,1:0xE1D5,.5:0xE1D7,.25:0xE1D9,.125:0xE1DB};
-const REST_GL={4:0xE4E3,2:0xE4E4,1:0xE4E5,.5:0xE4E6,.25:0xE4E7,.125:0xE4E8};
+const NOTE_GL={4:0xE1D2,2:0xE1D3,1:0xE1D5,.5:0xE1D7,.25:0xE1D9,.125:0xE1DB,.0625:0xE1DD};
+const REST_GL={4:0xE4E3,2:0xE4E4,1:0xE4E5,.5:0xE4E6,.25:0xE4E7,.125:0xE4E8,.0625:0xE4E9};
 const dotted=d=>VALS.some(v=>Math.abs(v*1.5-d)<EPS),base=d=>dotted(d)?d/1.5:d;
+const okV=v=>base(v)>=.0625-EPS&&!(dotted(v)&&base(v)<.125-EPS)&&Math.abs(v*16-Math.round(v*16))<1e-6;   // the shortest value is a 64th, and a 64th can't be dotted (nor can anything end off the 64th grid)
 const DOT=`<circle cx="25" cy="27" r="2.2" fill="currentColor"/>`;
 const restIcon=v=>dotted(v)?restIcon0(v/1.5)+DOT.replace('27','16'):restIcon0(v);
-const restIcon0=v=>(v>=2?`<line x1="6" x2="24" y1="18" y2="18" stroke="currentColor" stroke-width="1.2"/>`:'')+`<text x="15" y="${v>=2?18:20}" text-anchor="middle" font-family="Bravura" font-size="40" fill="currentColor">${String.fromCodePoint(REST_GL[v])}</text>`;
+const restIcon0=v=>(v>=2?`<line x1="6" x2="24" y1="18" y2="18" stroke="currentColor" stroke-width="1.2"/>`:'')+`<text x="15" y="${v>=2?18:v<.1?15:20}" text-anchor="middle" font-family="Bravura" font-size="${v<.1?31:40}" fill="currentColor">${String.fromCodePoint(REST_GL[v])}</text>`;
 const icon=v=>dotted(v)?icon0(v/1.5).replace('x="15"','x="13"')+DOT:icon0(v);
 const REST_KEY=document.getElementById('kRest').firstElementChild.innerHTML;
 const RESTS2_KEY=`<text x="9" y="21" text-anchor="middle" font-family="Bravura" font-size="30" fill="currentColor">\u{E4E5}</text><text x="22" y="21" text-anchor="middle" font-family="Bravura" font-size="30" fill="currentColor">\u{E4E6}</text>`,   // the key that switches to writing rests: ♩-rest and ♪-rest
  DEL_KEY=`<path d="M8.5 13.5h13M12.5 13.5v-2.6h5v2.6M10.3 13.5l1.3 15.2h6.8l1.3-15.2M13.6 17.5v7.6M16.4 17.5v7.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`,   // a note is selected: the key deletes it (a bin)
  NOTES2_KEY=`<text x="6" y="31" text-anchor="middle" font-family="Bravura" font-size="26" fill="currentColor">\u{E1D5}</text><text x="20" y="31" text-anchor="middle" font-family="Bravura" font-size="26" fill="currentColor">\u{E1D7}</text>`;   // ...and back to notes: ♩ and ♪
-const icon0=v=>`<text x="15" y="31" text-anchor="middle" font-family="Bravura" font-size="34" fill="currentColor">${String.fromCodePoint(NOTE_GL[v]||NOTE_GL[1])}</text>`;
+const icon0=v=>`<text x="15" y="${v<.1?33:31}" text-anchor="middle" font-family="Bravura" font-size="${v<.1?29:34}" fill="currentColor">${String.fromCodePoint(NOTE_GL[v]||NOTE_GL[1])}</text>`;
 // ===== cut / copy / paste =====
 // Blue selection → Cut · Copy · Paste (paste replaces the selection). A selected note or rest → Paste starts there.
 // What's pasted overwrites the bar from that point; anything that would run past the barline is left out.
@@ -1176,15 +1177,15 @@ function hhOpen(n){const M=new Map();hhUpTo(bars.length,M);return M.has(n)?M.get
 function keys(){parkShow();kbSync();
   const t=sel&&tupOf(sel),m=t?t.wf:1,d=sel?sel.d:lastLen,sh=d/2,lg=d*2,end=t?t.T+t.span:BL(); // icons show written values
   const ic=(sel?sel.rest:arm.rest)?restIcon:icon; // rest selected (or a rest is next): the keys show rests
-  {const vs=base(sh*m)>=.125-EPS?sh*m:d*m,vl=lg*m<=BL()+EPS?lg*m:d*m,rs=sel?sel.rest:arm.rest;kShort.firstChild.innerHTML=ic(vs);kLong.firstChild.innerHTML=ic(vl);
-   const nm=v=>(dotted(v)?'Dotted ':'')+({4:'whole',2:'half',1:'quarter',.5:'8th',.25:'16th',.125:'32nd'}[base(v)]||'')+(rs?' rest':' note');   // held: says what the icon shows
+  {const vs=okV(sh*m)?sh*m:d*m,vl=lg*m<=BL()+EPS?lg*m:d*m,rs=sel?sel.rest:arm.rest;kShort.firstChild.innerHTML=ic(vs);kLong.firstChild.innerHTML=ic(vl);
+   const nm=v=>(dotted(v)?'Dotted ':'')+({4:'whole',2:'half',1:'quarter',.5:'8th',.25:'16th',.125:'32nd',.0625:'64th'}[base(v)]||'')+(rs?' rest':' note');   // held: says what the icon shows
    kShort.dataset.tip=nm(vs).replace(/^./,c=>c.toUpperCase());kLong.dataset.tip=nm(vl).replace(/^./,c=>c.toUpperCase())}
-  kRest.disabled=false;kShort.disabled=!sel||base(sh*m)<.125-EPS;kLong.disabled=!sel||lg*m>4+EPS||sel.T+lg>end+EPS;
+  kRest.disabled=false;kShort.disabled=!sel||!okV(sh*m);kLong.disabled=!sel||lg*m>4+EPS||sel.T+lg>end+EPS;
   kTrip.disabled=!sel||(!t&&!canTrip(sel,3));
   if(rng){kRest.disabled=false;kShort.disabled=kLong.disabled=kTrip.disabled=true} // range selected: the rest key clears it
-  else if(!sel){kRest.disabled=kTrip.disabled=false;kShort.disabled=base(sh)<.125-EPS;kLong.disabled=lg>Math.min(4,BL())+EPS} // nothing selected: keys choose what the next tap writes
+  else if(!sel){kRest.disabled=kTrip.disabled=false;kShort.disabled=!okV(sh);kLong.disabled=lg>Math.min(4,BL())+EPS} // nothing selected: keys choose what the next tap writes
   // dot: adds or removes a dot (×1.5); the music after it slides along, as with the length keys
-  kDot.disabled=rng?true:sel?(!!t||(!dotted(sel.d)&&(sel.d>4||sel.T+sel.d*1.5>BL()+EPS))):(!dotted(lastLen)&&lastLen*1.5>BL()+EPS);
+  kDot.disabled=rng?true:sel?(!!t||(!dotted(sel.d)&&(sel.d>4||sel.d<.125-EPS||sel.T+sel.d*1.5>BL()+EPS))):(!dotted(lastLen)&&(lastLen*1.5>BL()+EPS||lastLen<.125-EPS));   /* a 64th can't be dotted */
   kDot.classList.toggle('on',!rng&&dotted(sel?sel.d:lastLen));
   // accidentals: on the selected note they set it (tap again to take it off); with nothing selected they apply to the next note
   const curA=sel?(sel.rest||curHead().alt===undefined?null:curHead().alt):arm.alt; // lit = an accidental you gave it
@@ -1813,7 +1814,7 @@ var importXML=async function(text){const doc=new DOMParser().parseFromString(tex
             art.querySelectorAll('slur,glissando,slide').forEach(x=>{const k=(x.tagName==='slur'?'s':'g')+(x.getAttribute('number')||'1')+':'+st,ty=x.getAttribute('type');
               if(ty==='start'){open.sl[k]={n,b,t:x.tagName==='slur'?'sl':'gl'}}else if(ty==='stop'&&open.sl[k]){const o=open.sl[k];if(o.n!==n)(o.n.sp=o.n.sp||[]).push({t:o.t,db:b-o.b,T});delete open.sl[k]}})}
           if(tmod){const an=N(tmod,'actual-notes',3),nn=N(tmod,'normal-notes',2),u0=tgt.tups.find(u=>T>=u.T-EPS&&T<u.T+u.span-EPS);
-            if(!u0){const nt=TX(tmod,'normal-type')||TX(e,'type'),wv=({whole:4,half:2,quarter:1,eighth:.5,'16th':.25,'32nd':.125})[nt]||dur*an/nn,unit=wv*nn/an;tgt.tups.push({T,span:unit*an,n:an,unit,wf:an/nn})}}
+            if(!u0){const nt=TX(tmod,'normal-type')||TX(e,'type'),wv=({whole:4,half:2,quarter:1,eighth:.5,'16th':.25,'32nd':.125,'64th':.0625})[nt]||dur*an/nn,unit=wv*nn/an;tgt.tups.push({T,span:unit*an,n:an,unit,wf:an/nn})}}
           tgt.notes.push(n);
           for(let i=pend.length-1;i>=0;i--){const w=pend[i];if(w.st===N(e,'staff',1)&&w.T<=T+EPS){open.sl['w'+w.num]={n,b,t:w.t};pend.splice(i,1)}}}
         last={T,d:dur,n,st};if(!isCh)pos=T+dur;mlen=Math.max(mlen,pos)}
@@ -2248,7 +2249,7 @@ document.addEventListener('pointerdown',e=>{if(kmenu.classList.contains('open')&
  kmenu.addEventListener('touchend',end);kmenu.addEventListener('touchcancel',end)}
 const NAMES={3:'Triplet',5:'Quintuplet',6:'Sextuplet',7:'Septuplet',9:'Nonuplet',10:'Decuplet'};
 function openMenu(){
-  menu.innerHTML=[3,5,6,7,9,10].map(k=>`<button data-k="${k}" ${sel?((t=>canTrip({T:(t||sel).T,d:t?t.span/NORMAL(t.n):sel.d},k))(tupOf(sel))?'':'disabled'):(lastLen/NORMAL(k)>=.125-EPS?'':'disabled')}><b>${k}</b><span>${NAMES[k]}</span></button>`).join('');
+  menu.innerHTML=[3,5,6,7,9,10].map(k=>`<button data-k="${k}" ${sel?((t=>canTrip({T:(t||sel).T,d:t?t.span/NORMAL(t.n):sel.d},k))(tupOf(sel))?'':'disabled'):(lastLen/NORMAL(k)>=.0625-EPS?'':'disabled')}><b>${k}</b><span>${NAMES[k]}</span></button>`).join('');
   const r=kTrip.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(innerWidth-200,r.left+r.width/2-96))+'px';menu.style.bottom=(innerHeight-r.top+10)+'px';
   menu.classList.add('open');
 }
@@ -2706,7 +2707,7 @@ kUp.addEventListener('click',()=>{const hd=curHead();if(sel&&!sel.rest&&hd.p>pos
 kDown.addEventListener('click',()=>{const hd=curHead();if(sel&&!sel.rest&&hd.p<posHi()){hd.p++;delete hd.alt;fitAlt(hd);aimFix();render();playN(sel)}});
 // hold the shorter / longer key: every length in one menu (whole … 32nd). Slide to one and lift, or tap one.
 {const lm=document.createElement('div');lm.className='ivm lenm';document.body.appendChild(lm);let hold=null,eat=false,sliding=false;
- const LV=[[4,'Whole'],[2,'Half'],[1,'Quarter'],[.5,'8th'],[.25,'16th'],[.125,'32nd']];
+ const LV=[[4,'Whole'],[2,'Half'],[1,'Quarter'],[.5,'8th'],[.25,'16th'],[.125,'32nd'],[.0625,'64th']];
  const pick=v=>{if(rng)return;armed=true;if(!sel){lastLen=v;keys();return}if(sel.T+v<=BL()+EPS)resize(sel,v)};
  const open=b=>{if(rng||(sel&&tupOf(sel)))return false;const rs=sel?sel.rest:arm.rest,ic=rs?restIcon:icon,cur=sel?sel.d:lastLen,r=b.getBoundingClientRect();
    lm.innerHTML=`<div class="ivh">${rs?'Rest':'Note'} length</div>`+LV.filter(([v])=>!sel||sel.T+v<=BL()+EPS).filter(([v])=>v<=Math.min(4,BL())+EPS).map(([v,n])=>`<button data-lv="${v}" class="${Math.abs(v-cur)<EPS?'cur':''}"><svg viewBox="0 0 30 40" width="22" height="30">${ic(v)}</svg>${n}${rs?' rest':''}</button>`).join('');
@@ -2730,7 +2731,7 @@ function ovUse(H){bars[cur]={notes,tups};if(H.i!==cur){cur=H.i;({notes,tups}=bar
 // drag a note (a length key) or a rest (the rest key) from the keypad onto the staff: a grey copy follows above your finger, with its name; let go to write it there
 let noteDrag=null;
 {const gh=document.createElement('div');gh.className='ndrag';document.body.appendChild(gh);let st=null,eatT=0;
- const val=b=>{/* each length key gives the length shown on it; the blue circle gives what's in it */const d=sel?sel.d:lastLen;if(b===kShort)return base(d/2)>=.125-EPS?d/2:d;if(b===kLong)return d*2<=Math.min(4,BL())+EPS?d*2:d;return d};
+ const val=b=>{/* each length key gives the length shown on it; the blue circle gives what's in it */const d=sel?sel.d:lastLen;if(b===kShort)return okV(d/2)?d/2:d;if(b===kLong)return d*2<=Math.min(4,BL())+EPS?d*2:d;return d};
  const OFF=64;   // the note sits this far above the finger (so you see it), and it's written exactly where it's drawn
  const onStaff=(x,y)=>{if(ovOn||document.body.classList.contains('padHidden'))return null;const r=sc.getBoundingClientRect();if(x<r.left||x>r.right||y<r.top||y>r.bottom)return null;const h=hitAt({clientX:x,clientY:y});if(h.q.y<y0s()-60||h.q.y>y8s()+60)return null;return h};
  const y0s=()=>TOP,y8s=()=>TOP+8*SP/2;
@@ -2814,9 +2815,9 @@ let tdActive=false;
  document.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!st)return;move(e.clientX,e.clientY,e)},true);
  document.addEventListener('pointerup',e=>{if(e.pointerType==='touch'||!st)return;if(dr)finish();else st=null},true);
  document.addEventListener('click',e=>{if(performance.now()-eatT<350&&e.target.closest&&e.target.closest('.k')){e.stopImmediatePropagation();e.preventDefault()}},true)}
-kShort.addEventListener('click',()=>{if(!rng)armed=true;if(!sel&&!rng){if(base(lastLen/2)>=.125-EPS)lastLen/=2;keys();return}if(sel&&base(sel.d/2)>=.125-EPS)resize(sel,sel.d/2)}); // nothing selected: next notes get this length
+kShort.addEventListener('click',()=>{if(!rng)armed=true;if(!sel&&!rng){if(okV(lastLen/2))lastLen/=2;keys();return}if(sel){const t=tupOf(sel);if(okV(sel.d/2*(t?t.wf:1)))resize(sel,sel.d/2)}}); // nothing selected: next notes get this length
 kTie.addEventListener('click',()=>{if(!sel||sel.rest||rng)return;if(sel.tie)delete sel.tie;else sel.tie=true;render()});
-kDot.addEventListener('click',()=>{if(!rng)armed=true;const f=d=>dotted(d)?d/1.5:d*1.5;if(!sel){if(!rng){lastLen=f(lastLen);keys()}return}if(tupOf(sel))return;const nd=f(sel.d);if(sel.T+nd<=BL()+EPS)resize(sel,nd)});
+kDot.addEventListener('click',()=>{if(!rng)armed=true;const f=d=>dotted(d)&&d>=.1875-EPS?d/1.5:d<.125-EPS?d:d*1.5;if(!sel){if(!rng){lastLen=f(lastLen);keys()}return}if(tupOf(sel))return;const nd=f(sel.d);if(nd!==sel.d&&sel.T+nd<=BL()+EPS)resize(sel,nd)});
 kLong.addEventListener('click',()=>{if(!rng)armed=true;if(!sel&&!rng){if(lastLen*2<=Math.min(4,BL())+EPS)lastLen*=2;keys();return}if(sel&&sel.T+sel.d*2<=BL()+EPS)resize(sel,sel.d*2)});
 kRest.addEventListener('click',()=>{
   if(ovOn&&ovSel){ovEdit('clear');return}   // full score: the rest key clears the selection, like in a bar
@@ -3333,7 +3334,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1798205189';
+const APPV='1798205767';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
