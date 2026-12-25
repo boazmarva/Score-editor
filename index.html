@@ -384,8 +384,8 @@ const INSTR={   // in score order (as in Sibelius): woodwinds, brass, percussion
   violin:{s:'Vln.',n:'Violin',g:'Strings',clef:0,d:0,c:0,lo:55,hi:100,bank:'violin',sus:1},
   viola:{s:'Vla.',n:'Viola',sub:'Alto clef',g:'Strings',clef:6,d:0,c:0,lo:48,hi:88,bank:'viola',sus:1},
   cello:{s:'Vc.',n:'Cello',sub:'Bass clef',g:'Strings',clef:12,d:0,c:0,lo:36,hi:81,bank:'cello',sus:1},
-  dbass:{s:'Db.',n:'Double Bass',sub:'Sounds an octave lower',g:'Strings',clef:12,d:7,c:12,oct:[7,12],lo:28,hi:67,bank:'contrabass',sus:1},
-  dbpizz:{s:'Db.',n:'Double Bass (pizz.)',sub:'Plucked, jazz-style · sounds an octave lower',g:'Strings',clef:12,d:7,c:12,oct:[7,12],lo:28,hi:67,bank:'acoustic_bass'}};
+  dbass:{s:'Db.',n:'Double Bass (bow)',sub:'Sounds an octave lower',g:'Strings',clef:12,d:7,c:12,oct:[7,12],lo:28,hi:67,bank:'contrabass',sus:1},
+  dbpizz:{s:'Db.',n:'Double Bass (plucked)',sub:'Plucked, jazz-style · sounds an octave lower',g:'Strings',clef:12,d:7,c:12,oct:[7,12],lo:28,hi:67,bank:'acoustic_bass'}};
 
 // ===== the score: parts (instruments), each with one staff (piano: two) =====
 // parts[i] = {inst, st:[bars, (bass bars for piano)]}. Staves are numbered top to bottom; stf is the staff you're writing in, and
@@ -1754,7 +1754,7 @@ var unzipMXL=async function(buf){const u=new Uint8Array(buf),dv=new DataView(buf
     return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()};
   let root=null;if(files['META-INF/container.xml']){const c=await read(files['META-INF/container.xml']),m=/full-path="([^"]+)"/.exec(c);if(m)root=m[1]}
   if(!root||!files[root])root=Object.keys(files).find(k=>/\.(xml|musicxml)$/i.test(k)&&!k.startsWith('META-INF'));if(!root)throw new Error('no score inside');return read(files[root])}
-const XINST=[[/piccolo/,'piccolo'],[/flute/,'flute'],[/oboe/,'oboe'],[/english horn|cor anglais/,'coranglais'],[/bass clarinet/,'bclarinet'],[/clarinet/,'clarinet'],[/alto sax/,'asax'],[/tenor sax/,'tsax'],[/contra.?bassoon/,'cbassoon'],[/bassoon/,'bassoon'],[/horn/,'horn'],[/trumpet|cornet|flugel/,'trumpet'],[/trombone/,'trombone'],[/tuba/,'tuba'],[/timpani/,'timpani'],[/drum|kit|percussion|snare/,'drums'],[/7.?string/,'eguitar7'],[/electric guitar|e\. ?gtr/,'eguitar'],[/guitar/,'guitar'],[/5.?string/,'ebass5'],[/bass guitar|electric bass|e\. ?bass|bass gtr/,'ebass'],[/soprano/,'soprano'],[/alto|mezzo/,'alto'],[/tenor/,'tenor'],[/baritone|bass voice|^bass$/,'bassv'],[/voice|vocal|vox|singer|melody/,'voice'],[/celesta/,'celesta'],[/harp/,'harp'],[/piano|keyboard|organ|synth/,'piano'],[/violin/,'violin'],[/viola/,'viola'],[/cello/,'cello'],[/pizz|jazz bass|acoustic bass/,'dbpizz'],[/contrabass|double bass|upright bass|^bass$|string bass/,'dbass']];
+const XINST=[[/piccolo/,'piccolo'],[/flute/,'flute'],[/oboe/,'oboe'],[/english horn|cor anglais/,'coranglais'],[/bass clarinet/,'bclarinet'],[/clarinet/,'clarinet'],[/alto sax/,'asax'],[/tenor sax/,'tsax'],[/contra.?bassoon/,'cbassoon'],[/bassoon/,'bassoon'],[/horn/,'horn'],[/trumpet|cornet|flugel/,'trumpet'],[/trombone/,'trombone'],[/tuba/,'tuba'],[/timpani/,'timpani'],[/drum|kit|percussion|snare/,'drums'],[/7.?string/,'eguitar7'],[/electric guitar|e\. ?gtr/,'eguitar'],[/guitar/,'guitar'],[/5.?string/,'ebass5'],[/bass guitar|electric bass|e\. ?bass|bass gtr/,'ebass'],[/soprano/,'soprano'],[/alto|mezzo/,'alto'],[/tenor/,'tenor'],[/baritone|bass voice|^bass$/,'bassv'],[/voice|vocal|vox|singer|melody/,'voice'],[/celesta/,'celesta'],[/harp/,'harp'],[/piano|keyboard|organ|synth/,'piano'],[/violin/,'violin'],[/viola/,'viola'],[/cello/,'cello'],[/pizz|(double |contra|upright |string |^)bass.*pluck|jazz bass|acoustic bass/,'dbpizz'],[/contrabass|double bass|upright bass|^bass$|string bass/,'dbass']];
 var importXML=async function(text){const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))throw new Error('can\'t read it');
   let sp=doc.querySelector('score-partwise');if(!sp){if(doc.querySelector('score-timewise'))throw new Error('this layout of MusicXML (timewise) isn\'t supported');throw new Error('not MusicXML')}
   const Q=(el,q)=>el&&el.querySelector(q),TX=(el,q)=>{const e=Q(el,q);return e?e.textContent.trim():''},N=(el,q,d=0)=>{const t=TX(el,q);return t===''?d:+t},kids=(el,tag)=>[...el.children].filter(c=>c.tagName===tag);
@@ -3381,7 +3381,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1798210037';
+const APPV='1798210353';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
