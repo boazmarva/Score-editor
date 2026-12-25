@@ -621,6 +621,16 @@ let hist=[],fut=[],snap=null;
 function drumLimits(){STV().forEach((t,j)=>{if(!INSTR[t.pt.inst].perc)return;t.b.forEach((br,b)=>{const ns=j===stf&&b===cur?notes:(br&&br.notes||[]);ns.forEach(n=>{if(n.rest)return;
   if(n.p<DLO||n.p>DHI)n.p=Math.max(DLO,Math.min(DHI,n.p));if(n.ch){n.ch.forEach(h=>{h.p=Math.max(DLO,Math.min(DHI,h.p))});n.ch=n.ch.filter((h,i,a)=>h.p!==n.p&&a.findIndex(x=>x.p===h.p)===i);if(!n.ch.length)delete n.ch}})})})}
 function rpDig(n){return String(n).split('').map(d=>String.fromCodePoint(0xE080+ +d)).join('')}   /* bar-repeat counts: in the time-signature figures, like a multi-bar rest's */
+// a tie joins two notes of the same pitch: move one of them to another pitch and the tie goes (move it back while it's still selected and the tie returns). Moved together, they stay tied.
+let TIED=[],TBACK=[];   // the notes joined by a tie when the music was last drawn; ties taken off by the note selected now
+function tieFix(){const pit=n=>heads(n).map(h=>h.p+':'+(h.alt??keyAlt(h.p))).sort().join(),   // written pitch, with the key
+    where=x=>{const t=STV()[x.j];const bb=t&&t.b;if(!bb)return null;for(const b of[x.b,x.b-1,x.b+1]){const B=bb[b];if(B&&B.notes.includes(x.a))return[bb,b]}return null},
+    next=(bb,b,n)=>{const e=n.T+n.d;if(e>=barLen(b)-EPS)return((bb[b+1]||{}).notes||[]).find(m=>m.T<EPS);return bb[b].notes.find(m=>Math.abs(m.T-e)<EPS)},
+    adj=x=>{const w=where(x);return w&&next(w[0],w[1],x.a)===x.z?w[1]:null};
+  TBACK=TBACK.filter(x=>sel&&(sel===x.a||sel===x.z)&&!x.a.tie&&adj(x)!==null);
+  TBACK=TBACK.filter(x=>{if(pit(x.a)!==pit(x.z))return true;x.a.tie=true;return false});
+  TIED.forEach(x=>{if(!x.a.tie||x.z.rest||x.a.rest||adj(x)===null||pit(x.a)===pit(x.z))return;delete x.a.tie;if(sel&&(sel===x.a||sel===x.z))TBACK.push(x)});
+  TIED=[];STV().forEach((t,j)=>t.b.forEach((B,b)=>B&&(B.notes||[]).forEach(n=>{if(!n.tie||n.rest)return;const m=next(t.b,b,n);if(m&&sameP(n,m))TIED.push({j,b,a:n,z:m})})))}
 function rpFix(){let ch=false;const N_=n=>n.rp>1?n.rp:1,one=B=>!!B&&(B.notes||[]).length===1&&!!B.notes[0].rp;   /* a bar repeat you wrote into stops being one — a 2- or 4-bar repeat goes away whole (the other bars get back what they had) */
   STV().forEach(t=>{const bb=t.b;bb.forEach(B=>{if(B&&B.notes&&B.notes.length>1&&B.notes.some(n=>n.rp)){B.notes=B.notes.filter(n=>!n.rp);ch=true}});
     bb.forEach((B,b)=>{if(!one(B))return;const n=B.notes[0],N=N_(n);if(N<2)return;const a=b-(n.rpi||0);let ok=a>=0;for(let i=0;ok&&i<N;i++){const C=bb[a+i];ok=one(C)&&N_(C.notes[0])===N&&(C.notes[0].rpi||0)===i}
@@ -878,7 +888,7 @@ function fitKeys(){const vb=sc.viewBox&&sc.viewBox.baseVal;if(!vb||!vb.width||!v
 try{new ResizeObserver(()=>scClip()).observe(sc)}catch(_){}sc.addEventListener('transitionend',()=>scClip());if(document.fonts)document.fonts.ready.then(()=>scClip());
 let OTTG=1e9,HMT=1e9,OVE=[];let EXT={t:1e9,b:-1e9},VBTOP=-1e9,vbLate=null;   // EXT: how high / low the chord symbols, endings, hairpins and tuplet marks reach (so the view can hug the music)
 function render(){EXT={t:1e9,b:-1e9};OTTG=1e9;HMT=1e9;
-  document.body.classList.toggle('grand',NST()>1);if(!OV_BARE)drawTabs();syncStaves();drumLimits();if(!OV_BARE){bars[cur]={notes,tups};OFF=staffGaps([cur])}CLEF=clefOf(stf);TOP=staffY(stf);ctx(cur);if(!OV_BARE&&rpFix())({notes,tups}=bars[cur]);restPieces();track();document.getElementById('bUndo').disabled=!hist.length;document.getElementById('bRedo').disabled=!fut.length;
+  document.body.classList.toggle('grand',NST()>1);if(!OV_BARE)drawTabs();syncStaves();drumLimits();if(!OV_BARE){bars[cur]={notes,tups};OFF=staffGaps([cur])}CLEF=clefOf(stf);TOP=staffY(stf);ctx(cur);if(!OV_BARE&&rpFix())({notes,tups}=bars[cur]);restPieces();if(!OV_BARE)tieFix();track();document.getElementById('bUndo').disabled=!hist.length;document.getElementById('bRedo').disabled=!fut.length;
   const ovK=OV_BARE&&!OV_ROW0&&keyChg(cur),ovT=OV_BARE&&!OV_ROW0&&tsChg(cur)&&cur>0;
   ENDC=OV_BARE&&cur+1<bars.length&&VIS().some(j=>clefAt(j,cur+1)!==clefAt(j,cur))?22:0;   // the next bar changes clef: the small new clef goes at the end of this one, before the barline   // a change in the middle of a line is shown at its bar
   const sRep=isStartT(blines[cur-1]),so=sRep?16:0;   // a repeat starts here
@@ -3364,7 +3374,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1798208227';
+const APPV='1798208726';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
