@@ -1045,7 +1045,7 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
 // keypad: the two length keys always show the next shorter and next longer value of the selected note
 const NOTE_GL={4:0xE1D2,2:0xE1D3,1:0xE1D5,.5:0xE1D7,.25:0xE1D9,.125:0xE1DB};
 const REST_GL={4:0xE4E3,2:0xE4E4,1:0xE4E5,.5:0xE4E6,.25:0xE4E7,.125:0xE4E8};
-const dotted=d=>VALS.some(v=>Math.abs(v*1.5-d)<EPS),base=d=>dotted(d)?d/1.5:d; // dotted values: 3, 1.5, .75, .375
+const dotted=d=>VALS.some(v=>Math.abs(v*1.5-d)<EPS),base=d=>dotted(d)?d/1.5:d;
 const DOT=`<circle cx="25" cy="27" r="2.2" fill="currentColor"/>`;
 const restIcon=v=>dotted(v)?restIcon0(v/1.5)+DOT.replace('27','16'):restIcon0(v);
 const restIcon0=v=>(v>=2?`<line x1="6" x2="24" y1="18" y2="18" stroke="currentColor" stroke-width="1.2"/>`:'')+`<text x="15" y="${v>=2?18:20}" text-anchor="middle" font-family="Bravura" font-size="40" fill="currentColor">${String.fromCodePoint(REST_GL[v])}</text>`;
@@ -2963,6 +2963,12 @@ sc.addEventListener('pointerup',e=>{
 // a tap on a note or rest (bar screen and full score): select, stack a chord, or write what the keypad has set up
 function tapOn(it,p,shown,pf=p){
   rng=null;
+  if(it.n&&!it.rest&&!tupOf(it.n)){const pcs=items.filter(x=>x.n===it.n&&!x.rest).sort((a,b)=>a.T-b.T);   /* a note shown as tied pieces (an 8th tied to a dotted quarter…): each piece becomes its own tied note, and you get the one you touched */
+    if(pcs.length>1&&notes.includes(it.n)){const n=it.n,end=n.T+n.d,lastTie=!!n.tie,same=!!snap&&snap.m===model();let hit=n;
+      pcs.forEach((c,i)=>{const T1=i<pcs.length-1?pcs[i+1].T:end;if(i===0){n.d=T1-n.T;n.tie=true;return}const m=JSON.parse(JSON.stringify(n));delete m.art;delete m.sp;delete m.fo;m.T=c.T;m.d=T1-c.T;if(i<pcs.length-1)m.tie=true;else if(lastTie)m.tie=true;else delete m.tie;notes.push(m);if(Math.abs(c.T-it.T)<EPS)hit=m});
+      if(n.art&&n.art.fe){const L=notes.find(m=>m!==n&&m.T>n.T&&Math.abs(m.T+m.d-end)<EPS&&m.p===n.p);if(L){(L.art=L.art||{}).fe=1;if(n.fo)L.fo=n.fo;delete n.art.fe;delete n.fo;if(!Object.keys(n.art).length)delete n.art}}   /* (a fermata goes on the last piece) */
+      notes.sort((a,b)=>a.T-b.T);ctx(cur);if(same)snap.m=model();   /* the music is the same: no Undo step for it */
+      sel=hit;selHd={n:hit,h:0};render();playN(hit);return}}
   if(it.n&&!it.rest){                                      // anywhere in a note's column, any height:
     const hs=heads(it.n);let hi=0;hs.forEach((h,k)=>{if(Math.abs(h.p-pf)<Math.abs(hs[hi].p-pf))hi=k});const near=Math.abs(hs[hi].p-pf)<=1.5;   // the chord note closest to the finger (a step's leeway either way)
     if(sel!==it.n){sel=it.n;selHd={n:sel,h:hi};render();playN(sel);return}              // first tap selects it (the note you touched)
@@ -3327,7 +3333,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1798204598';
+const APPV='1798205189';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
