@@ -2042,15 +2042,16 @@ function hmEdit(){const el=hmSel&&document.querySelector(`${ovOn?'#ovsvg':'#sc'}
    hmSel={b:o.b,t:o.t,j:o.j,T:o.T,k:o.k};sel=null;rng=null;tmSel=null;selSpan=null;selTie=null;selVolta=null;csSel=null;clefSel=false;
    if(ovOn){if(ovSel){ovSel=null;drawOvSel()}openOverview()}else render();hmEdit()};
  document.addEventListener('pointerup',fin,true);document.addEventListener('pointercancel',fin,true)}
-// touching a tempo mark (bar view or full score): a tap selects it, a hold edits it; nothing else happens with that touch
-{let g=null,noClk=0;const hit=(x,y)=>{const top=document.elementFromPoint(x,y);if(!top||!top.closest||!top.closest('#sc,#ovsvg'))return null;for(const el of document.querySelectorAll('#sc [data-tempo],#ovsvg [data-tempo]')){const r=(el.querySelector('rect')||el).getBoundingClientRect();   /* (its own box: the music font's text boxes reach far below the mark) */if(r.width&&x>=r.left-4&&x<=r.right+4&&y>=r.top-4&&y<=r.bottom+4)return el}return null};
+// touching a tempo mark (bar view or full score): a tap selects it, a double tap or a hold edits it; nothing else happens with that touch
+{let g=null,noClk=0,lt=null;const hit=(x,y)=>{const top=document.elementFromPoint(x,y);if(!top||!top.closest||!top.closest('#sc,#ovsvg'))return null;for(const el of document.querySelectorAll('#sc [data-tempo],#ovsvg [data-tempo]')){const r=(el.querySelector('rect')||el).getBoundingClientRect();   /* (its own box: the music font's text boxes reach far below the mark) */if(r.width&&x>=r.left-4&&x<=r.right+4&&y>=r.top-4&&y<=r.bottom+4)return el}return null};
  document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#tempoEd'))return;
    if(tmEd){closeTempoEd();e.stopPropagation();e.preventDefault();noClk=performance.now();return}   // a tap outside the editor closes it (and does nothing else)
    const el=hit(e.clientX,e.clientY);if(!el){if(tmSel){tmSel=null;tmPaint();selGone=performance.now()}return}
    e.stopPropagation();e.preventDefault();const b=+el.dataset.tb,T=+el.dataset.tt;g={b,T,x:e.clientX,y:e.clientY,held:false};g.t=setTimeout(()=>{if(!g)return;g.held=true;tmSel={b,T};tmPaint();openTempoEd(b,T,false)},450)},true);
  document.addEventListener('pointermove',e=>{if(g){e.stopPropagation();if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>10&&!g.held){clearTimeout(g.t);g=null}}},true);
  const up=e=>{if(!g){tempoFocus();return}e.stopPropagation();clearTimeout(g.t);const o=g;g=null;noClk=performance.now();if(o.held){tempoFocus();return}
-   tmSel={b:o.b,T:o.T};sel=null;rng=null;if(ovOn&&ovSel){ovSel=null;drawOvSel()}tmPaint();if(!ovOn)render()};
+   tmSel={b:o.b,T:o.T};sel=null;rng=null;if(ovOn&&ovSel){ovSel=null;drawOvSel()}tmPaint();if(!ovOn)render();
+   const n=performance.now(),dbl=lt&&lt.b===o.b&&lt.T===o.T&&n-lt.t<450;lt=dbl?null:{b:o.b,T:o.T,t:n};if(dbl){openTempoEd(o.b,o.T,false);tempoFocus()}};   /* second tap: the editor, as after a hold */
  document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',()=>{if(g){clearTimeout(g.t);g=null}},true);
  document.addEventListener('touchend',()=>tempoFocus(),true);
  document.addEventListener('click',e=>{if(performance.now()-noClk<450&&!(e.target.closest&&e.target.closest('#tempoEd'))){e.stopImmediatePropagation();e.preventDefault()}},true)}
@@ -3363,7 +3364,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1798207893';
+const APPV='1798208227';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
