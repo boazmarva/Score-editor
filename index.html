@@ -627,9 +627,9 @@ function tieFix(){const pit=n=>heads(n).map(h=>h.p+':'+(h.alt??keyAlt(h.p))).sor
     where=x=>{const t=STV()[x.j];const bb=t&&t.b;if(!bb)return null;for(const b of[x.b,x.b-1,x.b+1]){const B=bb[b];if(B&&B.notes.includes(x.a))return[bb,b]}return null},
     next=(bb,b,n)=>{const e=n.T+n.d;if(e>=barLen(b)-EPS)return((bb[b+1]||{}).notes||[]).find(m=>m.T<EPS);return bb[b].notes.find(m=>Math.abs(m.T-e)<EPS)},
     adj=x=>{const w=where(x);return w&&next(w[0],w[1],x.a)===x.z?w[1]:null};
-  TBACK=TBACK.filter(x=>sel&&(sel===x.a||sel===x.z)&&!x.a.tie&&adj(x)!==null);
+  const gk=grpOn()?grpKey():null;TBACK=TBACK.filter(x=>(x.gk?x.gk===gk:sel&&(sel===x.a||sel===x.z))&&!x.a.tie&&adj(x)!==null);
   TBACK=TBACK.filter(x=>{if(pit(x.a)!==pit(x.z))return true;x.a.tie=true;return false});
-  TIED.forEach(x=>{if(!x.a.tie||x.z.rest||x.a.rest||adj(x)===null||pit(x.a)===pit(x.z))return;delete x.a.tie;if(sel&&(sel===x.a||sel===x.z))TBACK.push(x)});
+  TIED.forEach(x=>{if(!x.a.tie||x.z.rest||x.a.rest||adj(x)===null||pit(x.a)===pit(x.z))return;delete x.a.tie;x.gk=gk;if(gk||sel&&(sel===x.a||sel===x.z))TBACK.push(x)});
   TIED=[];STV().forEach((t,j)=>t.b.forEach((B,b)=>B&&(B.notes||[]).forEach(n=>{if(!n.tie||n.rest)return;const m=next(t.b,b,n);if(m&&sameP(n,m))TIED.push({j,b,a:n,z:m})})))}
 function rpFix(){let ch=false;const N_=n=>n.rp>1?n.rp:1,one=B=>!!B&&(B.notes||[]).length===1&&!!B.notes[0].rp;   /* a bar repeat you wrote into stops being one — a 2- or 4-bar repeat goes away whole (the other bars get back what they had) */
   STV().forEach(t=>{const bb=t.b;bb.forEach(B=>{if(B&&B.notes&&B.notes.length>1&&B.notes.some(n=>n.rp)){B.notes=B.notes.filter(n=>!n.rp);ch=true}});
@@ -1219,7 +1219,7 @@ function keys(){parkShow();kbSync();
      kNat.innerHTML=M==='op'?'<svg viewBox="0 0 30 40"><circle cx="15" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/>'+lab('open')+'</svg>':M==='cl'?'<svg viewBox="0 0 30 40"><path d="M8 16h14M15 9v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'+lab('close')+'</svg>':kNat._n0.h;
      if(D){const w=M==='cl'?'Close hi-hat':'Open hi-hat';kNat.dataset.tip=w;kNat.setAttribute('aria-label',w)}else{if(kNat._n0.t===undefined)delete kNat.dataset.tip;else kNat.dataset.tip=kNat._n0.t;kNat.setAttribute('aria-label',kNat._n0.a)}}
    if(D){kNat.disabled=!hh;kNat.classList.toggle('on',!!(A.op||A.cl));kNat.classList.remove('lock')}}   // (only on a hi-hat note; lit when it has an o or a +; already open → it's the + key)
-  kUp.disabled=kDown.disabled=!sel||!!sel.rest||!!rng;     // arrows move the selected note one line/space
+  kUp.disabled=kDown.disabled=grpOn()?!grpNotes().length:!sel||!!sel.rest;     // arrows move the selected note (or every selected note) one line/space
   // in rests (next tap writes a rest, or a rest is selected) the rest key turns into a note: tap it to go back to notes
   // one key for note/rest: it shows what tapping it switches to (the blue icon shows what you're writing now)
   {const toNote=!rng&&(sel?!!sel.rest:armed&&arm.rest),showNote=rng?false:(sel?!!sel.rest:armed&&arm.rest);
@@ -2727,7 +2727,7 @@ const aimFix=()=>{if(lastTap&&sel===lastTap.n&&(!selHd||selHd.h===0)&&performanc
 {const ivm=document.createElement('div');ivm.className='ivm';document.body.appendChild(ivm);let hold=null,eatIv=false;
  const IV=[['2nd',1],['3rd',2],['4th',3],['5th',4],['6th',5],['7th',6],['Octave',7]];
  const close=()=>{ivm.classList.remove('on')};
- const apply=(dir,n)=>{const list=rng?notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS).flatMap(m=>[m,...(m.ch||[])]):sel&&!sel.rest?[curHead()]:[];if(!list.length)return;
+ const apply=(dir,n)=>{if(grpOn()){grpMove(dir,n);return}const list=rng?notes.filter(m=>!m.rest&&m.T>=rng.T0-EPS&&m.T<rng.T1-EPS).flatMap(m=>[m,...(m.ch||[])]):sel&&!sel.rest?[curHead()]:[];if(!list.length)return;
    const [ra,rz]=pRange();if(list.some(h=>{const p=h.p-dir*n;return p<ra||p>rz}))return;list.forEach(h=>{h.p-=dir*n;delete h.alt;fitAlt(h)});render();if(sel&&!sel.rest)playN(sel)};
  const open=(btn,dir)=>{const r=btn.getBoundingClientRect();ivm.innerHTML=`<div class="ivh">${dir>0?'Up':'Down'} a…</div>`+IV.map(([l,n])=>`<button data-iv="${n}">${l}</button>`).join('');ivm.dataset.dir=dir;
    ivm.style.right=(innerWidth-r.left+8)+'px';ivm.style.top=Math.max(8,Math.min(innerHeight-340,r.top-20))+'px';ivm.classList.add('on')};
@@ -2743,8 +2743,21 @@ const aimFix=()=>{if(lastTap&&sel===lastTap.n&&(!selHd||selHd.h===0)&&performanc
  document.addEventListener('pointercancel',()=>{sliding=false;mark(null)},true);
  ivm.addEventListener('ivopen',()=>{sliding=true});
  document.addEventListener('pointerdown',e=>{if(ivm.classList.contains('on')&&!e.target.closest('.ivm'))close()},true)}
-kUp.addEventListener('click',()=>{const hd=curHead();if(sel&&!sel.rest&&hd.p>posLo()){hd.p--;delete hd.alt;fitAlt(hd);aimFix();render();playN(sel)}});   // a chord sounds whole, so you hear the change in context
-kDown.addEventListener('click',()=>{const hd=curHead();if(sel&&!sel.rest&&hd.p<posHi()){hd.p++;delete hd.alt;fitAlt(hd);aimFix();render();playN(sel)}});
+// several notes selected (blue, in the bar or the full score): the arrows move them all, each by the same number of steps in its key, like a single note.
+// Drums stay put when other instruments are selected with them; slashes have no pitch. If one can't go further, none moves.
+function grpOn(){return ovOn?!!ovSel:!!rng}
+function grpKey(){return ovOn?'o'+JSON.stringify(ovSel):'r'+JSON.stringify([cur,stf,rng])}
+function grpNotes(){let L;bars[cur]={notes,tups};if(ovOn)L=ovSel?ovNotes():[];else{L=[];if(rng)for(const j of rngSt()||[stf])for(let b=cur,z=rng.x?rng.x.b:cur;b<=z;b++){const T1=b===cur?(rng.x?barLen(b):rng.T1):b===z?rng.x.T:barLen(b),B=barOf(j,b);((B&&B.notes)||[]).forEach(n=>{if(!n.rest&&n.T>=(b===cur?rng.T0:0)-EPS&&n.T<T1-EPS)L.push({j,b,n})})}}
+  L=L.filter(o=>!o.n.hs&&o.n.p!==undefined);const M=L.filter(o=>!isPerc(o.j));return M.length?M:L}
+let GRP=null;   // the last such move: coming back to where you started gives back the accidentals the notes had
+function grpMove(dir,n){const L=grpNotes();if(!L.length)return;const R={};
+  if(L.some(o=>{const [a,z]=R[o.j+':'+o.b]=R[o.j+':'+o.b]||pRange(o.j,o.b);return heads(o.n).some(h=>{const p=h.p-dir*n;return p<a||p>z})})){ovToast(L.length>1?'One of the notes can\'t go '+(dir>0?'higher':'lower')+' on this instrument':'That\'s as '+(dir>0?'high':'low')+' as this instrument goes');return}
+  const key=grpKey();if(!GRP||GRP.key!==key||GRP.after!==model())GRP={key,net:0,alt:new Map(L.flatMap(o=>heads(o.n).map(h=>[h,h.alt])))};
+  GRP.net+=dir*n;const at=(j,b,f)=>{const g=()=>b===cur?f():atBar(b,f);if(j===stf)g();else withStaff(j,g)};
+  L.forEach(o=>heads(o.n).forEach(h=>{h.p-=dir*n;delete h.alt;if(GRP.net===0&&GRP.alt.get(h)!==undefined)h.alt=GRP.alt.get(h);else at(o.j,o.b,()=>fitAlt(h))}));
+  render();GRP.after=model();if(ovOn)openOverview();const f=L[0];at(f.j,f.b,()=>playN(f.n))}
+kUp.addEventListener('click',()=>{if(grpOn()){grpMove(1,1);return}const hd=curHead();if(sel&&!sel.rest&&hd.p>posLo()){hd.p--;delete hd.alt;fitAlt(hd);aimFix();render();playN(sel)}});   // a chord sounds whole, so you hear the change in context
+kDown.addEventListener('click',()=>{if(grpOn()){grpMove(-1,1);return}const hd=curHead();if(sel&&!sel.rest&&hd.p<posHi()){hd.p++;delete hd.alt;fitAlt(hd);aimFix();render();playN(sel)}});
 // hold the shorter / longer key: every length in one menu (whole … 32nd). Slide to one and lift, or tap one.
 {const lm=document.createElement('div');lm.className='ivm lenm';document.body.appendChild(lm);let hold=null,eat=false,sliding=false;
  const LV=[[4,'Whole'],[2,'Half'],[1,'Quarter'],[.5,'8th'],[.25,'16th'],[.125,'32nd'],[.0625,'64th']];
@@ -3381,7 +3394,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1798210651';
+const APPV='1798339378';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
