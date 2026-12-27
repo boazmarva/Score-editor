@@ -1200,7 +1200,16 @@ function hhBar(ns,o,M){ns.filter(m=>!m.rest&&heads(m).some(h=>h.p===-1)).sort((x
 function hhUpTo(e,M){let o=false;for(let b=0;b<e&&b<bars.length;b++)o=hhBar((b===cur?notes:bars[b]&&bars[b].notes)||[],o,M);return o}
 function hhOpen(n){const M=new Map();hhUpTo(bars.length,M);return M.has(n)?M.get(n):!!(n.art&&n.art.op)}
 // music selected in the full score: the one-note keys rest, as they do for a selection in the bar
-function keys(){keys0();if(ovOn&&ovSel)[kShort,kLong,kDot,kTie,kTrip,kResp,kFlat,kNat,kSharp].forEach(k=>{k.disabled=true;k.classList.remove('on')})}
+function keys(){keys0();if(ovOn&&ovSel)[kShort,kLong,kDot,kTie,kTrip,kResp].forEach(k=>{k.disabled=true;k.classList.remove('on')});
+  if(grpOn()&&!IN().perc){const S=grpAcc();[[kFlat,-1],[kNat,0],[kSharp,1]].forEach(([k,a])=>{const on=S.c!==null&&(S.c===a||a!==0&&S.c===2*a);k.disabled=!S.H.length;k.classList.toggle('on',on);k.classList.remove('lock');const t=k.querySelector('text');if(a&&t)t.textContent=String.fromCodePoint(on&&S.c===2*a?ACC[2*a]:ACC[a])})}}
+// ♭ ♮ ♯ on a selection: every selected note gets it, like one note does (tap: ♯, again: 𝄪, again: back to the key)
+function grpAcc(){const H=[];grpNotes().forEach(o=>{if(isPerc(o.j))return;grpAt(o.j,o.b,()=>heads(o.n).forEach(h=>H.push({o,h,k:keyAlt(h.p)})))});
+  const e=H.length?H[0].h.alt??H[0].k:null,c=H.length&&H.every(x=>(x.h.alt??x.k)===e)&&H.some(x=>x.h.alt!==undefined)?e:null;return{H,c}}   // c: the accidental they all share
+function grpAt(j,b,f){const g=()=>b===cur?f():atBar(b,f);if(j===stf)g();else withStaff(j,g)}
+function grpSetAcc(a){const {H,c}=grpAcc(),v=nextAcc(c,a),plain=H.every(x=>(x.h.alt??x.k)===v);let done=0,out=0;
+  H.forEach(({o,h,k})=>grpAt(o.j,o.b,()=>{if(!playable(h.p,v===null?k:v)){out++;return}if(v===null||(v===k&&!plain))delete h.alt;else h.alt=v;done++}));   /* (what the key already gives needs no sign) */
+  if(!H.length)return;if(!done){ovToast('That goes past what this instrument plays');return}if(out)ovToast(out===1?'One note stayed: it would go past what the instrument plays':out+' notes stayed: they would go past what the instrument plays');
+  render();if(ovOn)openOverview();const f=H[0].o;grpAt(f.j,f.b,()=>playN(f.n))}
 function keys0(){parkShow();kbSync();
   const t=sel&&tupOf(sel),m=t?t.wf:1,d=sel?sel.d:lastLen,sh=d/2,lg=d*2,end=t?t.T+t.span:BL(); // icons show written values
   const ic=(sel?sel.rest:arm.rest)?restIcon:icon; // rest selected (or a rest is next): the keys show rests
@@ -2301,7 +2310,7 @@ kTrip.addEventListener('click',()=>{if(!rng)armed=true;
 });
 const nextAcc=(c,a)=>c===a&&a!==0?2*a:c===2*a||c===a?null:a;   // ♯ → 𝄪 → none, ♭ → 𝄫 → none, ♮ → none
 let accTap={a:null,t:0};
-const setAcc=a=>{if(rng)return;armed=true;const now=performance.now(),dbl=accTap.a===a&&now-accTap.t<380;accTap={a,t:dbl?0:now};
+const setAcc=a=>{if(grpOn()){if(!IN().perc||grpNotes().some(o=>!isPerc(o.j)))grpSetAcc(a);return}if(rng)return;armed=true;const now=performance.now(),dbl=accTap.a===a&&now-accTap.t<380;accTap={a,t:dbl?0:now};
   // like caps lock: tap = just the next note (or the selected note); quick double tap = locked on for every note until tapped again
   if(arm.lock&&!dbl){if(arm.alt===a){arm.lock=false;arm.alt=null;keys();return}arm.lock=false}
   if(dbl&&a!==0){arm.alt=a;arm.lock=true;if(sel&&!sel.rest&&playable(curHead().p,a)){curHead().alt=a;render()}else keys();return}
@@ -3405,7 +3414,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1798340910';
+const APPV='1798341268';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
