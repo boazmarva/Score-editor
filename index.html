@@ -652,8 +652,8 @@ function putSel(s){if(!s)return;if(s.j===stf&&s.b!==cur&&bars[s.b]){bars[cur]={n
 function markShift(sn0,s0){if(snap===sn0)return;sn0.s=s0;snap.sh=true;snap.s=selState()}   // a Shift move: undo/redo put the selection back where it was
 function track(){const m=model();if(!snap){snap={m,cur,s0:selState()};return}if(m!==snap.m){hist.push(snap);if(hist.length>300)hist.shift();fut=[];snap={m,cur,s0:selState()}}else{snap.cur=cur;snap.s0=selState()}}   // s0: where the selection last was while the music looked like this (undo brings it back)
 function applySnap(e){const o=JSON.parse(e.m);parts=o.parts;CONCERT=!!o.concert;stf=Math.min(o.act||0,NST()-1);bars=STV()[stf].b;loadBank();sig=o.sig||{};blines=o.blines||{};title=o.title||'';INFO=o.info||{};breaks=o.breaks||null;pickup=o.pickup||0;TEMPO=o.tempo||100;SWING=!!o.swing;MRON=!!o.mr;ABR=o.ab||4;cur=Math.min(e.cur,bars.length-1);({notes,tups}=bars[cur]);sel=null;rng=null;snap=e}
-function undo(){if(!hist.length)return;if(lastTap&&performance.now()-lastTap.t<8000&&lastTap.fix===undefined)lastTap.undone=true;const was=snap;fut.push({m:snap.m,cur,s:selState(),sh:was.sh});applySnap(hist.pop());putSel(was.sh?snap.s:snap.s0);render();if(ovOn)openOverview()}   // the selection goes back to where it last was
-function redo(){if(!fut.length)return;const s=selState();hist.push({m:snap.m,cur,s,s0:s,sh:snap.sh});const e=fut.pop();applySnap(e);putSel(e.s);render();if(ovOn)openOverview()}   // (and redo puts it where it was when you undid)
+function undo(){if(csEd)closeCs();   /* an open chord box is finished first */ if(!hist.length)return;if(lastTap&&performance.now()-lastTap.t<8000&&lastTap.fix===undefined)lastTap.undone=true;const was=snap;fut.push({m:snap.m,cur,s:selState(),sh:was.sh});applySnap(hist.pop());putSel(was.sh?snap.s:snap.s0);render();if(ovOn)openOverview()}   // the selection goes back to where it last was
+function redo(){if(csEd)closeCs();if(!fut.length)return;const s=selState();hist.push({m:snap.m,cur,s,s0:s,sh:snap.sh});const e=fut.pop();applySnap(e);putSel(e.s);render();if(ovOn)openOverview()}   // (and redo puts it where it was when you undid)
 // ===== sound: sampled grand piano (Salamander, one sample every minor third, repitched in between) =====
 let ac=null;const SAMPLES={};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}     // iPhone: play even with the silent switch on
@@ -777,7 +777,7 @@ function startPlay2(fromBar=cur,fromBeat=0,seqO){
     for(let i=0;i<nb;i++){const bi=seq[i],[tn,td]=tsAt(bi),bt=(td>=8&&tn%3===0&&tn>3?3:1)*4/td,sh=shift(bi),L=barLen(bi);   // the metronome: every beat (6/8, 9/8, 12/8: the dotted beats), louder on the bar's first; a pickup bar counts from where it starts in a full bar
       for(let k=Math.ceil((sh-EPS)/bt);k*bt-sh<L-EPS;k++){const a=offs[i]+swB(bi,k*bt-sh);if(a<off-EPS)continue;click(TM(a),k===0)}}}
   const b=document.getElementById('bPlay');b.innerHTML=STOP_IC;b.setAttribute('aria-label','Stop');b.classList.add('on');
-  playing={bus,raf:0,seq,pos:(dt=0)=>{const T=unswingT(AT(c.currentTime+dt));let k=0;while(k+1<nb&&offs[k+1]<=T+EPS)k++;return{k,beat:Math.max(0,T-offs[k])}}};   // pos: where the music is now (for carrying on from there)
+  playing={bus,raf:0,nb:bars.length,seq,pos:(dt=0)=>{const T=unswingT(AT(c.currentTime+dt));let k=0;while(k+1<nb&&offs[k+1]<=T+EPS)k++;return{k,beat:Math.max(0,T-offs[k])}}};   // pos: where the music is now (for carrying on from there)
   const step=()=>{if(!playing)return;const T=unswingT(AT(c.currentTime));if(T>=offs[nb]){stopPlay(true);return}const bAt=()=>{let k=0;while(k+1<nb&&offs[k+1]<=T+EPS)k++;return k};
     if(ovOn){const k=bAt();ovPlayhead(seq[k],T-offs[k])}
     else if(T>=0){const k=bAt(),bi=seq[k];if(bi!==cur){bars[cur]={notes,tups};cur=bi;({notes,tups}=bars[cur]);sel=null;rng=null;render()}
@@ -831,7 +831,8 @@ const csIn=document.createElement('input');csIn.className='csin';csIn.setAttribu
 const csQ=document.createElement('div');csQ.className='csq';
 csQ.innerHTML='<div class="csr">'+[['◀','prev','n'],['▶','next','n'],['♯','#'],['♭','b'],['m','m'],['7','7'],['maj7','maj7'],['m7','m7'],['6','6'],['9','9'],['sus4','sus4'],['dim','dim'],['ø','ø'],['+','+'],['/','/']].map(([l,v,c])=>`<button data-v="${v}"${c?` class="${c}"`:''}>${l}</button>`).join('')+'</div><button data-v="done" class="d">Done</button>';document.body.appendChild(csQ);
 function csList(b){sig[b]=sig[b]||{};return sig[b].cs=sig[b].cs||[]}
-function csCommit(){if(!csEd)return;const t=csIn.value.trim(),L=csList(csEd.b),i=L.findIndex(c=>Math.abs(c.T-csEd.T)<EPS);
+function csCommit(){if(!csIn.value.trim()&&!((sig[csEd&&csEd.b]||{}).cs||[]).length)return;   /* nothing typed, nothing there: no change */
+  if(!csEd)return;const t=csIn.value.trim(),L=csList(csEd.b),i=L.findIndex(c=>Math.abs(c.T-csEd.T)<EPS);
   if(i>=0)L.splice(i,1);if(t)L.push({T:csEd.T,t});L.sort((a,b)=>a.T-b.T);if(!L.length)delete sig[csEd.b].cs}
 function csPlace(){if(!csEd||!csXf)return;const m=sc.getScreenCTM();if(!m)return;const x=m.a*csXf(csEd.T)+m.e,yy=m.d*csYv+m.f;csIn.style.left=Math.max(4,Math.min(innerWidth-100,x-8))+'px';csIn.style.top=(yy-24)+'px';
   csQ.style.top=Math.min(innerHeight-60,m.d*(y(8)+46)+m.f)+'px'}
@@ -888,7 +889,10 @@ function fitKeys(){const vb=sc.viewBox&&sc.viewBox.baseVal;if(!vb||!vb.width||!v
 try{new ResizeObserver(()=>scClip()).observe(sc)}catch(_){}sc.addEventListener('transitionend',()=>scClip());if(document.fonts)document.fonts.ready.then(()=>scClip());
 let OTTG=1e9,HMT=1e9,OVE=[];let EXT={t:1e9,b:-1e9},VBTOP=-1e9,vbLate=null;   // EXT: how high / low the chord symbols, endings, hairpins and tuplet marks reach (so the view can hug the music)
 function render(){EXT={t:1e9,b:-1e9};OTTG=1e9;HMT=1e9;
-  document.body.classList.toggle('grand',NST()>1);if(!OV_BARE)drawTabs();syncStaves();drumLimits();if(!OV_BARE){bars[cur]={notes,tups};OFF=staffGaps([cur])}CLEF=clefOf(stf);TOP=staffY(stf);ctx(cur);if(!OV_BARE&&rpFix())({notes,tups}=bars[cur]);restPieces();if(!OV_BARE)tieFix();track();document.getElementById('bUndo').disabled=!hist.length;document.getElementById('bRedo').disabled=!fut.length;
+  document.body.classList.toggle('grand',NST()>1);if(!OV_BARE)drawTabs();syncStaves();drumLimits();if(!OV_BARE){bars[cur]={notes,tups};OFF=staffGaps([cur])}CLEF=clefOf(stf);TOP=staffY(stf);ctx(cur);if(!OV_BARE){if(playing&&playing.nb>bars.length)stopPlay();   /* a bar was taken away while it played */
+    if(ovSel&&!(ovSel.z.b<bars.length&&STV()[ovSel.j])){ovSel=null;editBar.classList.remove('on')}   /* (what was selected is gone) */
+    STV().forEach(t=>t.b.forEach(B=>B&&B.notes.forEach(n=>{if(n.rest&&n.sp){n.sp=n.sp.filter(x=>x.t!=='sl'&&x.t!=='gl');if(!n.sp.length)delete n.sp}})))}   /* a note turned into a rest takes its slur or gliss with it */
+  if(!OV_BARE&&rpFix())({notes,tups}=bars[cur]);restPieces();if(!OV_BARE)tieFix();track();document.getElementById('bUndo').disabled=!hist.length;document.getElementById('bRedo').disabled=!fut.length;
   const ovK=OV_BARE&&!OV_ROW0&&keyChg(cur),ovT=OV_BARE&&!OV_ROW0&&tsChg(cur)&&cur>0;
   ENDC=OV_BARE&&cur+1<bars.length&&VIS().some(j=>clefAt(j,cur+1)!==clefAt(j,cur))?22:0;   // the next bar changes clef: the small new clef goes at the end of this one, before the barline   // a change in the middle of a line is shown at its bar
   const sRep=isStartT(blines[cur-1]),so=sRep?16:0;   // a repeat starts here
@@ -1063,18 +1067,19 @@ function drawStaff(its,active,so,sRep,ovK,ovT){const ovC=false;if(active){hpHit=
 // keypad: the two length keys always show the next shorter and next longer value of the selected note
 const NOTE_GL={4:0xE1D2,2:0xE1D3,1:0xE1D5,.5:0xE1D7,.25:0xE1D9,.125:0xE1DB,.0625:0xE1DD};
 const REST_GL={4:0xE4E3,2:0xE4E4,1:0xE4E5,.5:0xE4E6,.25:0xE4E7,.125:0xE4E8,.0625:0xE4E9};
+const glV=v=>VALS.find(x=>x<=v+EPS)||VALS[VALS.length-1];   // the sign for any length (2½ beats has none of its own: the half note's)
 const dotted=d=>VALS.some(v=>Math.abs(v*1.5-d)<EPS),ddot=d=>VALS.some(v=>v>=.25-EPS&&Math.abs(v*1.75-d)<EPS),base=d=>dotted(d)?d/1.5:ddot(d)?d/1.75:d;   // ddot: double-dotted (1¾ times as long); a 16th is the shortest that can be (its second dot is worth a 64th)
 const okV=v=>base(v)>=.0625-EPS&&!(dotted(v)&&base(v)<.125-EPS)&&Math.abs(v*16-Math.round(v*16))<1e-6;   // the shortest value is a 64th, and a 64th can't be dotted (nor can anything end off the 64th grid)
 const DOT=`<circle cx="25" cy="27" r="2.2" fill="currentColor"/>`;
 const DOT2=DOT.replace('25','21')+DOT.replace('25','27');
 const restIcon=v=>ddot(v)?restIcon0(v/1.75)+DOT2.replaceAll('27"','16"').replace('cx="16"','cx="28"').replace('cx="21"','cx="23"'):dotted(v)?restIcon0(v/1.5)+DOT.replace('27','16'):restIcon0(v);
-const restIcon0=v=>(v>=2?`<line x1="6" x2="24" y1="18" y2="18" stroke="currentColor" stroke-width="1.2"/>`:'')+`<text x="15" y="${v>=2?18:v<.1?15:20}" text-anchor="middle" font-family="Bravura" font-size="${v<.1?31:40}" fill="currentColor">${String.fromCodePoint(REST_GL[v])}</text>`;
+const restIcon0=v=>(v>=2?`<line x1="6" x2="24" y1="18" y2="18" stroke="currentColor" stroke-width="1.2"/>`:'')+`<text x="15" y="${v>=2?18:v<.1?15:20}" text-anchor="middle" font-family="Bravura" font-size="${v<.1?31:40}" fill="currentColor">${String.fromCodePoint(REST_GL[glV(v)])}</text>`;
 const icon=v=>ddot(v)?icon0(v/1.75).replace('x="15"',v<1?'x="8.5"':'x="11"')+(v<1?DOT2.replace('21','22.5').replace('27"','28.3"'):DOT2):dotted(v)?icon0(v/1.5).replace('x="15"','x="13"')+DOT:icon0(v);
 const REST_KEY=document.getElementById('kRest').firstElementChild.innerHTML;
 const RESTS2_KEY=`<text x="9" y="21" text-anchor="middle" font-family="Bravura" font-size="30" fill="currentColor">\u{E4E5}</text><text x="22" y="21" text-anchor="middle" font-family="Bravura" font-size="30" fill="currentColor">\u{E4E6}</text>`,   // the key that switches to writing rests: ♩-rest and ♪-rest
  DEL_KEY=`<path d="M8.5 13.5h13M12.5 13.5v-2.6h5v2.6M10.3 13.5l1.3 15.2h6.8l1.3-15.2M13.6 17.5v7.6M16.4 17.5v7.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`,   // a note is selected: the key deletes it (a bin)
  NOTES2_KEY=`<text x="6" y="31" text-anchor="middle" font-family="Bravura" font-size="26" fill="currentColor">\u{E1D5}</text><text x="20" y="31" text-anchor="middle" font-family="Bravura" font-size="26" fill="currentColor">\u{E1D7}</text>`;   // ...and back to notes: ♩ and ♪
-const icon0=v=>`<text x="15" y="${v<.1?33:31}" text-anchor="middle" font-family="Bravura" font-size="${v<.1?29:34}" fill="currentColor">${String.fromCodePoint(NOTE_GL[v]||NOTE_GL[1])}</text>`;
+const icon0=v=>`<text x="15" y="${v<.1?33:31}" text-anchor="middle" font-family="Bravura" font-size="${v<.1?29:34}" fill="currentColor">${String.fromCodePoint(NOTE_GL[glV(v)]||NOTE_GL[1])}</text>`;
 // ===== cut / copy / paste =====
 // Blue selection → Cut · Copy · Paste (paste replaces the selection). A selected note or rest → Paste starts there.
 // What's pasted overwrites the bar from that point; anything that would run past the barline is left out.
@@ -1194,7 +1199,9 @@ function openHH(n){if(!n||n.rest||!heads(n).some(h=>h.p===-1))return;const was=h
 function hhBar(ns,o,M){ns.filter(m=>!m.rest&&heads(m).some(h=>h.p===-1)).sort((x,y)=>x.T-y.T).forEach(m=>{const A=m.art||{};if(A.op)o=true;else if(A.cl)o=false;M.set(m,o)});return o}
 function hhUpTo(e,M){let o=false;for(let b=0;b<e&&b<bars.length;b++)o=hhBar((b===cur?notes:bars[b]&&bars[b].notes)||[],o,M);return o}
 function hhOpen(n){const M=new Map();hhUpTo(bars.length,M);return M.has(n)?M.get(n):!!(n.art&&n.art.op)}
-function keys(){parkShow();kbSync();
+// music selected in the full score: the one-note keys rest, as they do for a selection in the bar
+function keys(){keys0();if(ovOn&&ovSel)[kShort,kLong,kDot,kTie,kTrip,kResp,kFlat,kNat,kSharp].forEach(k=>{k.disabled=true;k.classList.remove('on')})}
+function keys0(){parkShow();kbSync();
   const t=sel&&tupOf(sel),m=t?t.wf:1,d=sel?sel.d:lastLen,sh=d/2,lg=d*2,end=t?t.T+t.span:BL(); // icons show written values
   const ic=(sel?sel.rest:arm.rest)?restIcon:icon; // rest selected (or a rest is next): the keys show rests
   {const vs=okV(sh*m)?sh*m:d*m,vl=lg*m<=BL()+EPS?lg*m:d*m,rs=sel?sel.rest:arm.rest;kShort.firstChild.innerHTML=ic(vs);kLong.firstChild.innerHTML=ic(vl);
@@ -2305,7 +2312,7 @@ const ART=[['st','kStac'],['te','kTen'],['ac','kAcc'],['tr','kTr']];
 function nextNoteAfter(b,T){const B=STV()[stf].b;for(let k=b;k<B.length&&k<b+8;k++){const ns=((k===cur?notes:B[k].notes)||[]).filter(m=>!m.rest&&(k>b||m.T>T+EPS)).sort((x,y)=>x.T-y.T);if(ns.length)return{b:k,n:ns[0]}}return null}
 // the notes inside the full-score selection, in order: [{b, n}]
 const ovSt=()=>!ovSel?[]:ovSel.st&&ovSel.st.length>1?ovSel.st.filter(j=>VIS().includes(j)):[ovSel.j];   // the instruments in the full-score selection (top to bottom)
-const ovNotes=(J)=>{const {a,z}=ovSel,out=[];for(const j of (J===undefined?ovSt():[J]))for(let b=a.b;b<=z.b;b++){const T0=b===a.b?a.T:0,T1=b===z.b?z.T:barLen(b);(barOf(j,b).notes||[]).filter(m=>!m.rest&&m.T>=T0-EPS&&m.T<T1-EPS).sort((x,y)=>x.T-y.T).forEach(n=>out.push({b,n,j}))}return out};
+const ovNotes=(J)=>{const {a,z}=ovSel,out=[];for(const j of (J===undefined?ovSt():[J]))for(let b=a.b;b<=z.b;b++){const T0=b===a.b?a.T:0,T1=b===z.b?z.T:barLen(b);((barOf(j,b)||{}).notes||[]).filter(m=>!m.rest&&m.T>=T0-EPS&&m.T<T1-EPS).sort((x,y)=>x.T-y.T).forEach(n=>out.push({b,n,j}))}return out};
 function addSpan(t){bars[cur]={notes,tups};let a=null,zb=cur,zT=null;
   if(ovOn&&ovSel){const G=ovSt().map(J=>{const ns=ovNotes(J);return ns.length?{f:ns[0],l:ns[ns.length-1]}:null}).filter(g=>g&&!(t==='sl'&&g.f===g.l));if(!G.length)return;   // full score: from the first to the last note of the selection, across bars (in each selected instrument)
     const has=g=>(g.f.n.sp||[]).some(x=>x.t===t),off=G.every(has);
@@ -2688,6 +2695,9 @@ function shiftSt(dir,ov){const st=ov?ovSt():rngSt(),c0=ov?ovSel.a.b:cur,T0=ov?ov
   rng={T0:S2-o2[nb],T1:eb===nb?E2-o2[nb]:barLen(nb),st};if(eb!==nb)rng.x={b:eb,T:E2-o2[eb]};
   const h0=hist.length;render();if(hist.length>h0)hist.length=h0;snap.s=selState()}
 function selStep(dir){bars[cur]={notes,tups};
+  if(ovOn&&ovSel){const v=ovSel,e=dir>0?v.a:v.z;ovSel=null;editBar.classList.remove('on');if(v.j!==stf)setStaff(v.j);const b=dir<0&&e.T<EPS&&e.b>0?e.b-1:e.b;if(b!==cur){cur=b;({notes,tups}=bars[b])}sel=null;rng=null;OVBUILD=true;render();OVBUILD=false;   // from a selection in the full score: on to its first (▶) or last (◀) note
+    const C=items.filter(it=>!it.cont).sort((x,y)=>x.T-y.T),it=dir>0?C.find(x=>x.T>=e.T-EPS)||C[C.length-1]:(e.T<EPS?C:C.filter(x=>x.T<e.T-EPS)).pop()||C[0];if(!it){render();return}
+    if(it.n)sel=it.n;else{sel={T:it.T,d:it.tup?it.tup.unit:it.len,rest:true};notes.push(sel)}selHd={n:sel,h:0};if(sel.rest)keys.cs=sel;render();if(!sel.rest)playN(sel);return}
   const list=()=>{const seen=new Set();return items.filter(it=>!it.cont&&!seen.has(Math.round(it.T*1e6))&&seen.add(Math.round(it.T*1e6))).sort((a,b)=>a.T-b.T)};
   const pick=it=>{rng=null;if(it.n)sel=it.n;else{sel={T:it.T,d:it.tup?it.tup.unit:it.len,rest:true};notes.push(sel)}selHd={n:sel,h:0};if(sel.rest)keys.cs=sel;render();if(!sel.rest)playN(sel)};   /* (stepping onto a rest keeps the length you're writing with) */
   let L0=list(),i=sel?L0.findIndex(it=>it.n===sel||Math.abs(it.T-sel.T)<EPS):-1;
@@ -3249,7 +3259,8 @@ const ovPt=e=>{const svg=document.getElementById('ovsvg'),pt=svg.createSVGPoint(
 const ovStaff=(i,q)=>{const V=VIS(),y=q.y-ovGeo[i].sy;let k=0,bd=1e9;V.forEach((j,r)=>{const d=Math.abs(y-(staffY(j)-TT+2*SP));if(d<bd){bd=d;k=r}});return V[k]};   // the staff nearest the finger
 function ovItem(i,j,qx){const L0=ovGeo[i].x-L,its=(OVIT[i]&&OVIT[i][j])||[];let best=its[0];for(const it of its){if(qx>=L0+it.x0-2)best=it}return best||{T:0,E:barLen(i)}}
 function ovX(b,j,T){const g=ovGeo[b];if(T>=barLen(b)-EPS)return g.x+g.w;const its=(OVIT[b]&&OVIT[b][j])||[],it=its.find(x=>x.T>=T-EPS);return it?g.x+it.x0-L-2:g.x+g.w}
-function drawOvSel(){const svg=document.getElementById('ovsvg');if(!svg)return;keys();const old=document.getElementById('ovsel');if(old)old.remove();if(!ovSel)return;
+let ovStale=false;   // a note picked earlier was let go: redraw it in black
+function drawOvSel(){const svg=document.getElementById('ovsvg');if(!svg)return;if(ovSel&&(sel||rng)){sel=null;rng=null;ovStale=true}   /* only one selection at a time: the keys act on what's blue, never on a note picked before */ keys();const old=document.getElementById('ovsel');if(old)old.remove();if(!ovSel)return;
   const {a,z}=ovSel,S=ovSt();let o='';for(let b=a.b;b<=z.b;b++){const T0=b===a.b?a.T:0,T1=b===z.b?z.T:barLen(b),x0=Math.min(...S.map(J=>ovX(b,J,T0))),x1=Math.max(...S.map(J=>ovX(b,J,T1))),g=ovGeo[b],yt=g.sy+staffY(S[0])-TT-16,yb=g.sy+staffY(S[S.length-1])-TT+4*SP+16;
     o+=`<rect x="${x0}" y="${yt}" width="${Math.max(4,x1-x0)}" height="${yb-yt}" rx="4" fill="${shiftOn?'#ffe14d':'#2b6cd6'}" opacity="${shiftOn?.75:.2}"${shiftOn?' style="mix-blend-mode:multiply"':''}/>`}
   const gg=document.createElementNS('http://www.w3.org/2000/svg','g');gg.id='ovsel';gg.setAttribute('pointer-events','none');gg.innerHTML=o;svg.insertBefore(gg,svg.querySelector('rect[data-b]'))}
@@ -3366,7 +3377,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
      const J=ovStaff(bi,q),r0=V.indexOf(d.j),r1=V.indexOf(J),st=V.slice(Math.min(r0,r1),Math.max(r0,r1)+1);   // and from the instrument you started on to the one under your finger
      ovSel=before?{j:st[0],a:{b:bi,T:it.T},z:d.anchorZ}:{j:st[0],a:A,z:(bi>d.anchorZ.b||(bi===d.anchorZ.b&&it.E>d.anchorZ.T))?{b:bi,T:it.E}:d.anchorZ};if(st.length>1)ovSel.st=st;drawOvSel()}});
  const end=e=>{if(!d)return;clearTimeout(d.t);const dd=d;d=null;if(!dd.lvl)return;ovDrag.used=performance.now();if(dd.lvl<0)return;
-   placeOvEdit()};
+   if(ovStale){ovStale=false;openOverview()}placeOvEdit()};
  ov.addEventListener('pointerup',end);ov.addEventListener('pointercancel',end);}
 {const area=document.getElementById('scoreArea');let d0=0,ratio=1;
  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -3394,7 +3405,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1798339378';
+const APPV='1798340910';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
