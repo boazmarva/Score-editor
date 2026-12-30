@@ -2943,7 +2943,10 @@ const rngSt=()=>rng&&rng.st&&rng.st.length>1?rng.st.filter(j=>VIS().includes(j))
 function staffNear(y){let k=stf,bd=1e9;VIS().forEach(j=>{const d=Math.abs(y-(staffY(j)+2*SP));if(d<bd){bd=d;k=j}});return k}
 sc.addEventListener('pointerdown',e=>{
   e.preventDefault();if(!e.isPrimary||pinching||performance.now()<scQuiet)return;stopPlay();   // (scQuiet: a bar just opened by a double tap — an extra fast tap doesn't write in it)try{sc.setPointerCapture(e.pointerId)}catch(_){}
-  {const q=hitAt(e).q,h=hpHit.find(h=>Math.abs(q.x-h.x)<16&&Math.abs(q.y-h.y)<16);if(h){selSpan={n:h.S.n,t:h.S.t};sel=null;rng=null;const m=sc.getScreenCTM();press={hp:h.S,sx:e.clientX,lPx:m?m.a*L+m.e:0,rPx:m?Math.min(innerWidth,m.a*R+m.e):innerWidth};render();return}   // the end of a hairpin: drag it
+  {const q=hitAt(e).q,h=hpHit.find(h=>Math.abs(q.x-h.x)<16&&Math.abs(q.y-h.y)<16&&!spHit.some(g=>g.S.n===h.S.n&&g.S.t===h.S.t&&(g.S.t==='cr'||g.S.t==='dc')&&g.S.a.b===cur&&Math.abs(q.x-g.x1)<Math.abs(q.x-h.x)));if(h){selSpan={n:h.S.n,t:h.S.t};sel=null;rng=null;const m=sc.getScreenCTM();press={hp:h.S,sx:e.clientX,lPx:m?m.a*L+m.e:0,rPx:m?Math.min(innerWidth,m.a*R+m.e):innerWidth};render();return}   // the end of a hairpin: drag it
+   {const g=spHit.find(g=>(g.S.t==='cr'||g.S.t==='dc')&&q.x>=g.x1-(g.S.a.b===cur?16:6)&&q.x<=g.x2+6&&Math.abs(q.y-g.y)<14);   // a hairpin: grab it anywhere — the nearer end follows (like endings); a tap just selects it
+    if(g){const inA=g.S.a.b===cur,inZ=g.S.z.b===cur;if(inA||inZ){const left=inA&&(!inZ||Math.abs(q.x-g.x1)<Math.abs(q.x-g.x2));selSpan={n:g.S.n,t:g.S.t};selTie=null;sel=null;rng=null;const m=sc.getScreenCTM();
+      press={hp:g.S,left,soft:true,off:(left?g.x1:g.x2)-q.x,h0:hist.length,sx:e.clientX,lPx:m?m.a*L+m.e:0,rPx:m?Math.min(innerWidth,m.a*R+m.e):innerWidth};render();return}}}
    const g=spHit.find(g=>q.x>=g.x1-6&&q.x<=g.x2+6&&Math.abs(q.y-g.y)<14);if(g){selSpan={n:g.S.n,t:g.S.t};selTie=null;sel=null;rng=null;press={spTap:1};render();return}
    {const t=tieHit.find(t=>q.x>=t.x1-2&&q.x<=t.x2+2&&Math.abs(q.y-t.y)<9);if(t){selTie=t.n;selSpan=null;sel=null;rng=null;press={spTap:1};render();return}}   // a tie: selected (blue)
    {const u=tupHit.find(u=>q.x>=u.x1&&q.x<=u.x2&&Math.abs(q.y-u.y)<10);if(u){const T0=u.t.T,T1=u.t.T+u.t.span;selTie=null;selSpan=null;sel=null;rng={T0,T1};press={spTap:1};render();return}}   // a tuplet's number / bracket: the whole tuplet, blue   // tap a slur / hairpin: it's selected (Delete removes it)
@@ -2986,14 +2989,19 @@ sc.addEventListener('pointermove',e=>{
       if(f){const tick=first=>{d.edgeT=setTimeout(()=>{if(press&&press.vd===d&&d.mode===mode&&performance.now()>=(d.lockT||0)&&f())tick(false);else if(press&&press.vd===d&&d.mode===mode)tick(false);else d.edgeT=null},first?220:Math.round(1100-750*d.depth))};tick(true)}}   // a short pause first, then one bar every 1.1 s (zone's inner edge) down to 0.35 s (screen edge)
     render();return}
   if(press&&press.hp){const d=press,Z=56,cx=e.clientX;if(!d.zoneOk)d.zoneOk=Math.abs(cx-d.sx)>6;   // hold the end at the right edge: the line goes on into the next bar, one bar at a time; at the left edge: back (not before its start)
-    const inR=cx>d.rPx-Z,inL=cx<d.lPx+40,mode=!d.zoneOk?null:inR?1:inL?-1:0,depth=inR?Math.max(0,Math.min(1,(cx-(d.rPx-Z))/Math.max(20,innerWidth-(d.rPx-Z)))):inL?Math.max(0,Math.min(1,(d.lPx+40-cx)/Math.max(20,d.lPx+40))):0;d.depth=depth;
+    d.hi=Math.max(d.hi===undefined?d.sx:d.hi,cx);d.lo=Math.min(d.lo===undefined?d.sx:d.lo,cx);if(cx<=d.rPx-Z)d.hi=cx;if(cx>=d.lPx+40)d.lo=cx;const sl=d.turned?14:6;   // (moving away from an edge isn't holding at it)
+    const inR=cx>d.rPx-Z&&cx>d.hi-sl,inL=cx<d.lPx+40&&cx<d.lo+sl,mode=!d.zoneOk?null:inR?1:inL?-1:0,depth=inR?Math.max(0,Math.min(1,(cx-(d.rPx-Z))/Math.max(20,innerWidth-(d.rPx-Z)))):inL?Math.max(0,Math.min(1,(d.lPx+40-cx)/Math.max(20,d.lPx+40))):0;d.depth=depth;
     if(mode!==d.mode){if(d.edgeT){clearTimeout(d.edgeT);d.edgeT=null}d.mode=mode;
-      const S=d.hp,step=()=>{const sp=(S.n.sp||[]).find(z=>z.t===S.t);if(!sp||S.a.b+sp.db!==cur)return false;
+      const S=d.hp,step=()=>{if(d.left){const S=d.hp,nb=cur+mode;if(S.a.b!==cur||nb<0||nb>S.z.b)return false;const c=hpStarts(S,nb);if(!c.length)return false;hpStart(d,nb,c[mode>0?0:c.length-1]);d.turned=true;vdSlide(mode);hpEdges(d);return true}
+        const sp=(S.n.sp||[]).find(z=>z.t===S.t);if(!sp||S.a.b+sp.db!==cur)return false;
         if(mode>0){const nb=cur+1;if(nb>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));sp.db+=1;sp.T=barLen(nb)}else{if(cur<=S.a.b)return false;sp.db-=1;sp.T=barLen(cur-1)}
-        vdSlide(mode);selSpan={n:S.n,t:S.t};const m=sc.getScreenCTM();if(m){d.lPx=m.a*L+m.e;d.rPx=Math.min(innerWidth,m.a*R+m.e)}return true};
+        d.turned=true;vdSlide(mode);selSpan={n:S.n,t:S.t};hpEdges(d);return true};
       if(mode){const tick=first=>{d.edgeT=setTimeout(()=>{if(press!==d||d.mode!==mode){d.edgeT=null;return}step();tick(false)},first?260:Math.round(1100-750*d.depth))};tick(true)}}
     if(mode)return}
-  if(press&&press.hp){const S=press.hp,q=hitAt(e).q,cands=[...new Set(items.flatMap(it=>[it.T,it.T+(it.len||it.v||0)]).concat([BL()]))].filter(T=>S.a.b<cur?T>EPS:T>S.a.T+EPS);   // snap to where notes start or end (not the very start of a later bar)
+  if(press&&press.hp&&press.soft&&!press.zoneOk)return;   // (still a tap)
+  if(press&&press.hp&&press.left){const d=press,S=d.hp,x=hitAt(e).q.x+d.off;let best=null,bd=1e9;if(S.a.b!==cur)return;hpStarts(S,cur).forEach(n=>{const it=items.find(it=>it.n===n||!it.cont&&Math.abs(it.T-n.T)<EPS);if(!it)return;const k=Math.abs(it.x-6-x);if(k<bd){bd=k;best=n}});
+    if(best&&best!==S.n){hpStart(d,cur,best);render()}return}
+  if(press&&press.hp){const S=press.hp,q=hitAt(e).q;if(press.off)q.x+=press.off;const cands=[...new Set(items.flatMap(it=>[it.T,it.T+(it.len||it.v||0)]).concat([BL()]))].filter(T=>S.a.b<cur?T>EPS:T>S.a.T+EPS);   // snap to where notes start or end (not the very start of a later bar)
     const xOf=T=>T>=BL()-EPS?R-8:(items.find(it=>Math.abs(it.T-T)<EPS)||{x:X0}).x-8;let best=null,bd=1e9;cands.forEach(T=>{const d=Math.abs(xOf(T)-q.x);if(d<bd){bd=d;best=T}});
     const x=(S.n.sp||[]).find(z=>z.t===S.t);if(x&&best!==null&&Math.abs(x.T-best)>EPS){x.T=best;x.db=cur-S.a.b;render()}return}
   // each gesture on its own: the first clear movement decides. Mostly sideways = swipe to another bar;
@@ -3021,7 +3029,7 @@ sc.addEventListener('pointermove',e=>{
 sc.addEventListener('pointerup',e=>{
   if(press&&press.csd){const d=press.csd;press=null;clearTimeout(d.ht);if(d.held)return;if(!d.moved){const now=performance.now(),dbl=csSel&&csSel.b===cur&&Math.abs(csSel.T-d.T)<EPS&&now-(csSel.t||0)<450;if(dbl){csSel=null;openCs(cur,d.T);return}csSel={b:cur,T:d.T,t:now};sel=null;rng=null;render();return}   // tap: the chord turns blue; double tap: change it
     csSel={b:cur,T:d.T,t:0};render();if(hist.length>d.h0+1)hist.length=d.h0+1;return}   // the whole drag is one undo step
-  if(press&&(press.hp||press.spTap||press.vd)){if(press.vd&&press.vd.edgeT)clearTimeout(press.vd.edgeT);if(press.edgeT)clearTimeout(press.edgeT);press=null;vdLive=null;render();return}
+  if(press&&(press.hp||press.spTap||press.vd)){if(press.vd&&press.vd.edgeT)clearTimeout(press.vd.edgeT);if(press.edgeT)clearTimeout(press.edgeT);const h0=press.left?press.h0:null;press=null;vdLive=null;render();if(h0!==null&&hist.length>h0+1)hist.length=h0+1;return}
   if(press&&pinching&&(press.swipe||press.vswipe)){const p=press;press=null;if(p.swipe)swipeEnd(0);if(p.vswipe)instEnd(0,0);return}
   if(press&&press.mode==='head'){clearTimeout(press.timer);clearTimeout(press.timer2);const h0=press.h0;press=null;render();if(hist.length>h0+1)hist.length=h0+1;return}   // the whole drag is one undo step
   if(!press||pinching)return;clearTimeout(press.timer);clearTimeout(press.timer2);const {p,it,q,hold,bar,swipe,cx,gx,shown,gt,bl,vswipe,cy,t0}=press;clearTimeout(gt);press=null;
@@ -3089,6 +3097,10 @@ function swipeEnd(dx){
     sc.style.transition='transform .42s cubic-bezier(.16,1,.3,1),opacity .3s ease-out';sc.style.transform='none';sc.style.opacity='1'},160);
 }
 const vdSlide=dir=>{if(press&&press.vd)press.vd.lockT=performance.now()+400;goBar(dir,true);sc.style.transition='none';sc.style.transform=`translateX(${dir*60}px)`;sc.style.opacity='.3';void sc.getBoundingClientRect();sc.style.transition='transform .22s ease-out,opacity .22s';sc.style.transform='none';sc.style.opacity='1'};   // a quick page turn while dragging
+// the start of a hairpin: the notes it can start on in bar b (before its end), and moving it there
+const hpStarts=(S,b)=>((b===cur?notes:bars[b]&&bars[b].notes)||[]).filter(n=>!n.rest&&(b<S.z.b||n.T<S.z.T-EPS)&&(n===S.n||!(n.sp||[]).some(z=>z.t===S.t))).sort((a,c)=>a.T-c.T);
+function hpStart(d,b,n){const S=d.hp,sp=(S.n.sp||[]).find(z=>z.t===S.t);if(!sp||n===S.n)return;S.n.sp=S.n.sp.filter(z=>z!==sp);if(!S.n.sp.length)delete S.n.sp;sp.db=S.z.b-b;(n.sp=n.sp||[]).push(sp);d.hp={t:S.t,n,a:{b,T:n.T},z:S.z};selSpan={n,t:S.t}}
+const hpEdges=d=>{const m=sc.getScreenCTM();if(!m)return;const t=getComputedStyle(sc).transform,o=t&&t!=='none'?new DOMMatrix(t).m41:0;d.lPx=m.a*L+m.e-o;d.rPx=Math.min(innerWidth,m.a*R+m.e-o)};   // where the bar's edges are once the page turn has settled
 function goBar(dir,quiet){
   const to=cur+dir;if(to<0)return;
   bars[cur]={notes,tups};if(to>=bars.length)bars.push({notes:[],tups:[]});
@@ -3413,7 +3425,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1798594732';
+const APPV='1798595377';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
