@@ -2989,12 +2989,13 @@ sc.addEventListener('pointermove',e=>{
     d.hi=Math.max(d.hi===undefined?d.sx:d.hi,cx);d.lo=Math.min(d.lo===undefined?d.sx:d.lo,cx);if(cx<=d.rPx-Z)d.hi=cx;if(cx>=d.lPx+40)d.lo=cx;const sl=d.turned?14:6;   // (moving away from an edge isn't holding at it)
     const inR=cx>d.rPx-Z&&cx>d.hi-sl,inL=cx<d.lPx+40&&cx<d.lo+sl,mode=!d.zoneOk?null:inR?1:inL?-1:0,depth=inR?Math.max(0,Math.min(1,(cx-(d.rPx-Z))/Math.max(20,innerWidth-(d.rPx-Z)))):inL?Math.max(0,Math.min(1,(d.lPx+40-cx)/Math.max(20,d.lPx+40))):0;d.depth=depth;
     if(mode!==d.mode){if(d.edgeT){clearTimeout(d.edgeT);d.edgeT=null}d.mode=mode;
-      const S=d.hp,step=()=>{const sp=(S.n.sp||[]).find(z=>z.t===S.t);if(!sp||S.a.b+sp.db!==cur)return false;
+      const S=d.hp;d.turns=0;const step=()=>{const sp=(S.n.sp||[]).find(z=>z.t===S.t);if(!sp||S.a.b+sp.db!==cur)return false;
         if(mode>0){const nx=hpEnds(S).find(T=>T>sp.T+EPS);if(nx!==undefined){sp.T=nx;render();return true}   // it grows to the end of this bar first ...
           const nb=cur+1;if(nb>=bars.length)STV().forEach(t=>t.b.push({notes:[],tups:[]}));sp.db+=1;sp.T=Math.min(1,barLen(nb));d.turned=true;d.turns=(d.turns||0)+1;vdSlide(1);sp.T=hpEnds(S)[0];selSpan={n:S.n,t:S.t};render();hpEdges(d);return true}   // ... then comes into the next one from its left side
-        else{if(cur<=S.a.b)return false;sp.db-=1;sp.T=barLen(cur-1)}
+        else{const pv=hpEnds(S).filter(T=>T<sp.T-EPS).pop();if(pv!==undefined){sp.T=pv;render();return true}   // the same backwards: it shrinks to the start of this bar first, then goes on from the right side of the one before
+          if(cur<=S.a.b)return false;sp.db-=1;sp.T=barLen(cur-1);d.turns=(d.turns||0)+1}
         d.turned=true;vdSlide(mode);selSpan={n:S.n,t:S.t};hpEdges(d);return true};
-      if(mode){const tick=first=>{d.edgeT=setTimeout(()=>{if(press!==d||d.mode!==mode){d.edgeT=null;return}step();tick(false)},first?260:mode>0?Math.max(d.turns>1?90:180,Math.round((1400-600*d.depth)/hpEnds(S).length/(d.turns>1?2:1))):Math.round(1100-750*d.depth))};tick(true)}}
+      if(mode){const tick=first=>{d.edgeT=setTimeout(()=>{if(press!==d||d.mode!==mode){d.edgeT=null;return}step();tick(false)},first?260:Math.max(d.turns>1?90:180,Math.round((1400-600*d.depth)/hpEnds(S).length/(d.turns>1?2:1))))};tick(true)}}
     if(mode||d.turned&&(cx>d.rPx-Z||cx<d.lPx+40))return}   // (just into another bar: it doesn't leap to the finger while that's still at the edge)
   if(press&&press.hp){const S=press.hp,q=hitAt(e).q,cands=hpEnds(S);   // snap to where notes start or end (not the very start of a later bar)
     const xOf=T=>T>=BL()-EPS?R-8:(items.find(it=>Math.abs(it.T-T)<EPS)||{x:midX(items,T)}).x-8;let best=null,bd=1e9;cands.forEach(T=>{const d=Math.abs(xOf(T)-q.x);if(d<bd){bd=d;best=T}});
@@ -3422,7 +3423,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1798597362';
+const APPV='1798598559';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
