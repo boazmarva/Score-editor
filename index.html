@@ -648,14 +648,23 @@ function restPieces(){bars[cur]={notes,tups};const c0=cur,ts0=[TSn,TSd];
       if(sel===n){sel=ps[0];selHd={n:sel,h:0}}if(keys.cs===n)keys.cs=ps[0]}}))}
   finally{cur=c0;[TSn,TSd]=ts0;({notes,tups}=bars[cur])}}
 const model=()=>{bars[cur]={notes,tups};return JSON.stringify({parts,act:stf,concert:CONCERT,sig,blines,title,info:INFO,breaks,pickup,tempo:TEMPO,swing:SWING,mr:MRON,ab:ABR})};
-const selState=()=>({b:cur,j:stf,i:sel?notes.indexOf(sel):-1,h:selHd&&selHd.n===sel?selHd.h:0,r:rng?{T0:rng.T0,T1:rng.T1,st:rng.st?rng.st.slice():undefined,x:rng.x?{...rng.x}:undefined}:null,ov:ovOn&&ovSel?JSON.parse(JSON.stringify(ovSel)):null});
-function putSel(s){if(!s)return;if(s.j===stf&&s.b!==cur&&bars[s.b]){bars[cur]={notes,tups};cur=s.b;({notes,tups}=bars[cur])}
-  if(s.j===stf&&s.b===cur){if(s.i>=0&&notes[s.i]){sel=notes[s.i];selHd={n:sel,h:s.h||0}}if(s.r){rng={T0:s.r.T0,T1:s.r.T1};if(s.r.st)rng.st=s.r.st.slice();if(s.r.x)rng.x={...s.r.x}}}if(s.ov&&ovOn)ovSel=JSON.parse(JSON.stringify(s.ov))}
+// a selected line, tie, ending, mark, tempo or chord symbol, written down so that undo can find it again in the restored score
+const noteAt=n=>{for(let b=0;b<bars.length;b++){const i=(b===cur?notes:bars[b].notes).indexOf(n);if(i>=0)return{b,i}}return null};
+function elState(){if(hmSel)return{k:'hm',v:{...hmSel}};if(tmSel)return{k:'tempo',v:{...tmSel}};if(csSel)return{k:'cs',v:{b:csSel.b,T:csSel.T,t:0}};if(selVolta)return{k:'v',v:{...selVolta}};
+  const n=selSpan?selSpan.n:selTie||null,a=n&&noteAt(n);return a?{k:selSpan?'sp':'tie',b:a.b,i:a.i,t:selSpan?selSpan.t:undefined}:null}
+function putEl(e){selSpan=null;selTie=null;selVolta=null;csSel=null;hmSel=null;tmSel=null;if(!e)return;const n=e.i!==undefined&&bars[e.b]?bars[e.b].notes[e.i]:null,v=e.v,S=v&&sig[v.b];   // only if it's really there
+  if(e.k==='sp'){if(n&&(n.sp||[]).some(z=>z.t===e.t))selSpan={n,t:e.t}}else if(e.k==='tie'){if(n&&n.tie)selTie=n}
+  else if(e.k==='v'){if(S&&S.v)selVolta={...v}}else if(e.k==='cs'){if(!ovOn&&S&&(S.cs||[]).some(c=>Math.abs(c.T-v.T)<EPS))csSel={...v}}
+  else if(e.k==='tempo'){if(v.b===0&&v.T<EPS||S&&S.tm&&Math.abs(S.tm.T-v.T)<EPS)tmSel={...v}}
+  else if(e.k==='hm'){if(v.t==='fe'?fmNote(v.b,v.j,v.T):v.t==='tm'?tmNote(v.b,v.j,v.T):v.t==='rp'?((barOf(v.j,v.b)||{}).notes||[]).some(m=>m.rp):S&&S[v.t])hmSel={...v}}}
+const selState=()=>({el:elState(),b:cur,j:stf,i:sel?notes.indexOf(sel):-1,h:selHd&&selHd.n===sel?selHd.h:0,r:rng?{T0:rng.T0,T1:rng.T1,st:rng.st?rng.st.slice():undefined,x:rng.x?{...rng.x}:undefined}:null,ov:ovOn&&ovSel?JSON.parse(JSON.stringify(ovSel)):null});
+function putSel(s){if(!s)return;bars[cur]={notes,tups};putEl(s.j===stf?s.el:null);if(s.j===stf&&s.b!==cur&&bars[s.b]){bars[cur]={notes,tups};cur=s.b;({notes,tups}=bars[cur])}
+  if(s.j===stf&&s.b===cur){if(s.i>=0&&notes[s.i]){sel=notes[s.i];selHd={n:sel,h:s.h||0}}if(s.r){rng={T0:s.r.T0,T1:s.r.T1};if(s.r.st)rng.st=s.r.st.slice();if(s.r.x)rng.x={...s.r.x}}}if(ovOn)ovSel=s.ov?JSON.parse(JSON.stringify(s.ov)):null}
 function markShift(sn0,s0){if(snap===sn0)return;sn0.s=s0;snap.sh=true;snap.s=selState()}   // a Shift move: undo/redo put the selection back where it was
 function track(){const m=model();if(!snap){snap={m,cur,s0:selState()};return}if(m!==snap.m){hist.push(snap);if(hist.length>300)hist.shift();fut=[];snap={m,cur,s0:selState()}}else{snap.cur=cur;snap.s0=selState()}}   // s0: where the selection last was while the music looked like this (undo brings it back)
 function applySnap(e){const o=JSON.parse(e.m);parts=o.parts;CONCERT=!!o.concert;stf=Math.min(o.act||0,NST()-1);bars=STV()[stf].b;loadBank();sig=o.sig||{};blines=o.blines||{};title=o.title||'';INFO=o.info||{};breaks=o.breaks||null;pickup=o.pickup||0;TEMPO=o.tempo||100;SWING=!!o.swing;MRON=!!o.mr;ABR=o.ab||4;cur=Math.min(e.cur,bars.length-1);({notes,tups}=bars[cur]);sel=null;rng=null;snap=e}
-function undo(){if(csEd)closeCs();   /* an open chord box is finished first */ if(!hist.length)return;if(lastTap&&performance.now()-lastTap.t<8000&&lastTap.fix===undefined)lastTap.undone=true;const was=snap;fut.push({m:snap.m,cur,s:selState(),sh:was.sh});applySnap(hist.pop());putSel(was.sh?snap.s:snap.s0);render();if(ovOn)openOverview()}   // the selection goes back to where it last was
-function redo(){if(csEd)closeCs();if(!fut.length)return;const s=selState();hist.push({m:snap.m,cur,s,s0:s,sh:snap.sh});const e=fut.pop();applySnap(e);putSel(e.s);render();if(ovOn)openOverview()}   // (and redo puts it where it was when you undid)
+function undo(){if(csEd)closeCs();   /* an open chord box is finished first */ if(!hist.length)return;if(lastTap&&performance.now()-lastTap.t<8000&&lastTap.fix===undefined)lastTap.undone=true;const was=snap;fut.push({m:snap.m,cur,s:selState(),sh:was.sh});applySnap(hist.pop());putSel(was.sh?snap.s:snap.s0);render();if(ovOn)openOverview();tmPaint()}   // the selection goes back to where it last was
+function redo(){if(csEd)closeCs();if(!fut.length)return;const s=selState();hist.push({m:snap.m,cur,s,s0:s,sh:snap.sh});const e=fut.pop();applySnap(e);putSel(e.s);render();if(ovOn)openOverview();tmPaint()}   // (and redo puts it where it was when you undid)
 // ===== sound: sampled grand piano (Salamander, one sample every minor third, repitched in between) =====
 let ac=null;const SAMPLES={};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}     // iPhone: play even with the silent switch on
@@ -2049,10 +2058,11 @@ function closeTempoEd(){if(!tmEd)return;const e=tmEd;tmEd=null;e.el.remove();ren
 var hmSel=null,hmDownT=-1e9;
 // ===== the bin next to Undo: there only while something that can be deleted is blue, and it deletes that =====
 const bBin=document.getElementById('bBin');
+const onUr=e=>!!(e.target.closest&&e.target.closest('.ur button:not(:disabled)'));   // the bin, Undo, Redo: touching them doesn't let go of a mark
 const binWhat=()=>{if(hmSel)return'el';if(tmSel){const t=sig[tmSel.b]&&sig[tmSel.b].tm;return t&&Math.abs(t.T-tmSel.T)<EPS&&!(tmSel.b===0&&t.T<EPS)?'tm':null}   // (the first tempo stays: a score always has one)
   if(ovOn&&ovSel)return'ov';if(!ovOn&&csSel)return((sig[csSel.b]&&sig[csSel.b].cs)||[]).some(c=>Math.abs(c.T-csSel.T)<EPS)?'cs':null;
   if(selSpan||selTie||selVolta)return'el';if(rng)return'rng';return sel&&!sel.rest?'note':null};
-function binSync(){const on=!!binWhat();if(bBin.hidden===on){bBin.hidden=!on;if(window.__qplace)window.__qplace()}}
+function binSync(){if(snap)snap.s0=selState();   /* what's blue now: undo brings it back */ const on=!!binWhat();if(bBin.hidden===on){bBin.hidden=!on;if(window.__qplace)window.__qplace()}}
 bBin.addEventListener('click',()=>{const w=binWhat();
   if(w==='tm'){const b=tmSel.b;delete sig[b].tm;if(!Object.keys(sig[b]).length)delete sig[b];tmSel=null;render();if(ovOn)openOverview();if(playing)playOn()}
   else if(w==='cs'){const b=csSel.b,L=sig[b].cs,i=L.findIndex(c=>Math.abs(c.T-csSel.T)<EPS);L.splice(i,1);if(!L.length)delete sig[b].cs;csSel=null;editBar.classList.remove('on');render()}
@@ -2066,7 +2076,7 @@ function hmEdit(){const el=hmSel&&document.querySelector(`${ovOn?'#ovsvg':'#sc'}
   editBar.querySelectorAll('[data-e]').forEach(b=>b.style.display=b.dataset.e==='clear'?'':'none');const r=el.getBoundingClientRect(),w=editBar.offsetWidth||90;
   editBar.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,r.left+r.width/2))+'px';editBar.style.top=Math.max(60,r.top-8)+'px';editBar.classList.add('on')}
 {let g=null;const hit=(x,y)=>{const top=document.elementFromPoint(x,y);if(!top||!top.closest||!top.closest('#sc,#ovsvg'))return null;let best=null,bd=1e9;for(const el of document.querySelectorAll('#sc [data-hm],#ovsvg [data-hm]')){const r=el.querySelector('[data-hit]').getBoundingClientRect();if(r.width&&x>=r.left-2&&x<=r.right+2&&y>=r.top-2&&y<=r.bottom+2){const d=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);if(d<bd){bd=d;best=el}}}return best};   // (overlapping: the one under the finger's centre)
- document.addEventListener('pointerdown',e=>{if(editBar.contains(e.target)||bBin.contains(e.target)||(typeof edMore!=='undefined'&&edMore.contains(e.target)))return;const el=hit(e.clientX,e.clientY);
+ document.addEventListener('pointerdown',e=>{if(editBar.contains(e.target)||onUr(e)||(typeof edMore!=='undefined'&&edMore.contains(e.target)))return;const el=hit(e.clientX,e.clientY);
    if(!el){if(hmSel){hmSel=null;selGone=performance.now();editBar.classList.remove('on');document.querySelectorAll('[data-hm]').forEach(g=>g.querySelectorAll('text,rect:not([data-hit])').forEach(t=>t.setAttribute(t.tagName==='text'?'fill':'stroke','#000')))}return}
    e.stopPropagation();e.preventDefault();hmDownT=performance.now();const b=+el.dataset.hb,t=el.dataset.ht,j=+el.dataset.hj,T=+el.dataset.hq,fn=t==='fe'?fmNote(b,j,T):t==='tm'?tmNote(b,j,T):null,ho=(t==='fe'?fn&&fn.fo:((sig[b]||{}).ho||{})[t])||{x:0,y:0},sv=el.ownerSVGElement,vb=sv&&sv.viewBox&&sv.viewBox.baseVal,rw=sv&&sv.getBoundingClientRect().width;g={b,t,j,T,fn,k:el.dataset.hk,x:e.clientX,y:e.clientY,el,ox:ho.x,oy:ho.y,kk:vb&&vb.width&&rw?vb.width/rw:1,moved:false,x0:e.clientX,y0:e.clientY,t0:performance.now()}},true);   // (score units per screen pixel)
  // drag: it follows your finger (and stays where you let go)
@@ -2088,7 +2098,7 @@ function hmEdit(){const el=hmSel&&document.querySelector(`${ovOn?'#ovsvg':'#sc'}
 {let g=null,noClk=0,lt=null;const hit=(x,y)=>{const top=document.elementFromPoint(x,y);if(!top||!top.closest||!top.closest('#sc,#ovsvg'))return null;for(const el of document.querySelectorAll('#sc [data-tempo],#ovsvg [data-tempo]')){const r=(el.querySelector('rect')||el).getBoundingClientRect();   /* (its own box: the music font's text boxes reach far below the mark) */if(r.width&&x>=r.left-4&&x<=r.right+4&&y>=r.top-4&&y<=r.bottom+4)return el}return null};
  document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#tempoEd'))return;
    if(tmEd){closeTempoEd();e.stopPropagation();e.preventDefault();noClk=performance.now();return}   // a tap outside the editor closes it (and does nothing else)
-   const el=hit(e.clientX,e.clientY);if(!el){if(tmSel&&!bBin.contains(e.target)){tmSel=null;tmPaint();selGone=performance.now()}return}
+   const el=hit(e.clientX,e.clientY);if(!el){if(tmSel&&!onUr(e)){tmSel=null;tmPaint();selGone=performance.now()}return}
    e.stopPropagation();e.preventDefault();const b=+el.dataset.tb,T=+el.dataset.tt;g={b,T,x:e.clientX,y:e.clientY,held:false};g.t=setTimeout(()=>{if(!g)return;g.held=true;tmSel={b,T};tmPaint();openTempoEd(b,T,false)},450)},true);
  document.addEventListener('pointermove',e=>{if(g){e.stopPropagation();if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>10&&!g.held){clearTimeout(g.t);g=null}}},true);
  const up=e=>{if(!g){tempoFocus();return}e.stopPropagation();clearTimeout(g.t);const o=g;g=null;noClk=performance.now();if(o.held){tempoFocus();return}
@@ -3462,7 +3472,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1798724778';
+const APPV='1798725458';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
