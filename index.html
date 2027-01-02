@@ -35,7 +35,7 @@ body.ovmode:not(.padHidden) .ov{bottom:var(--kbR,94px);-webkit-mask-image:linear
 .keybtn svg{width:12px;height:12px}
 .updbtn{position:absolute;top:18px;left:14px;border:0;border-radius:999px;padding:7px 12px;font:600 13px -apple-system,system-ui,sans-serif;color:#3a3a3c;background:rgba(120,120,128,.12);z-index:5;touch-action:manipulation}
 .updbtn.new{background:#2b6cd6;color:#fff}
-:root{--kw:min(34px,calc((100vw - 166px)/7))}   /* letter keys + arrows share one line: they shrink to fit narrow phones */
+:root{--kw:min(34px,calc((var(--cw,100vw) - 166px)/7))}   /* letter keys + arrows share one line: they shrink to fit narrow phones */
 .ud{position:absolute;right:0;bottom:calc(100% - 70px + var(--kw)/2);display:grid;grid-template-columns:40px 38px 40px;grid-template-rows:28px 28px;gap:0;z-index:5}   /* a D-pad, like a game controller's */   /* a cross: ▲ on top, ◀ ▶ in the middle, ▼ below */
 .ud .k{width:auto;height:auto;padding:0;border-radius:0;align-self:stretch;background:#e3e3e8;display:flex;align-items:center;justify-content:center}.ud .k:active:not(:disabled){transform:none;background:#c7c7cc}
 #kLeft,#kRight{align-self:center;height:34px}.ud .k{background:#d8d8de;color:#3a3a3c}#kUp,#kDown{background:#c8ccd6}.ud #kUp:active:not(:disabled),.ud #kDown:active:not(:disabled){background:#b3b8c4}   /* ▲ ▼ a shade darker than ◀ ▶ */.ud .k:disabled{color:#a5a5ab}#kLeft{border-radius:10px 0 0 10px}#kRight{border-radius:0 10px 10px 0}#kUp{border-radius:10px 10px 0 0;box-shadow:inset 0 -1px 0 rgba(0,0,0,.07)}#kDown{border-radius:0 0 10px 10px}
@@ -201,6 +201,21 @@ body.padHidden .ov{padding-bottom:calc(env(safe-area-inset-bottom) + 44px)}   /*
 .editbar.dock{transform:translate(0,-50%)!important}.editbar.dock button{padding:9px 10px;font-size:14.5px}.editbar.dock [data-e="more"]{padding:5px 12px 9px}.editbar.dock::after{display:none}   /* docked above the keypad, in the row of the blue circle: it never covers the music */
 body.edDock .qchg,body.edDock .qchg *{opacity:0!important;pointer-events:none!important}
 .editbar::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
+/* ===== screen shapes. Sideways (phone or iPad): the music on the left, the keys in a column on the right. Big screens (iPad): nothing stretches */
+body.side:not(.padHidden){display:grid;grid-template-columns:minmax(0,1fr) var(--cw);grid-template-rows:minmax(0,1fr) auto auto auto auto}
+body.side:not(.padHidden)>#scoreArea{grid-area:1/1/6/2;min-width:0;min-height:0}
+body.side:not(.padHidden)>.nextwrap{grid-area:2/2}body.side:not(.padHidden)>#pad{grid-area:3/2}body.side:not(.padHidden)>#pDots{grid-area:4/2}body.side:not(.padHidden)>#iHint{grid-area:5/2;padding-bottom:4px}
+body.side .pad .k{height:var(--kh,56px);border-radius:min(20px,calc(var(--kh,56px)*.36))}body.side .pad .k svg{max-height:calc(var(--kh,56px) - 2px)}
+body.side.ovmode:not(.padHidden) .ov{bottom:0;-webkit-mask-image:none;mask-image:none}
+body.side:not(.padHidden):not(.tabs):not(.grand) #sc{margin-top:92px;max-height:calc(100% - 92px)}
+body.side.grand:not(.padHidden) #sc{margin-top:92px;margin-bottom:0;max-height:calc(100% - 92px)}body.side.tabs:not(.padHidden) #sc,body.side.tabs:not(.tabone):not(.padHidden) #sc{margin-top:164px;margin-bottom:0;max-height:calc(100% - 164px)}body.side.big.tabs:not(.padHidden) #sc,body.side.big.tabs:not(.tabone):not(.padHidden) #sc{margin-top:190px;max-height:calc(100% - 190px)}
+body.side .srch .sbox,body.side .lib{padding-left:calc(env(safe-area-inset-left) + 14px);padding-right:calc(env(safe-area-inset-right) + 14px)}
+body.side.padHidden:not(.tabs) #sc{margin-top:62px;max-height:calc(100% - 62px)}
+body.side .isheet .iscroll{max-height:calc(100vh - 120px)}
+body.side:not(.big):not(.padHidden) .keybtn{font-size:13px;padding:8px 10px;gap:4px}body.side .isheet:not(.open),body.big .isheet:not(.open){box-shadow:none}
+body.side:not(.big).kboff .kbbtn{font-size:10.5px;padding:0 2px 0 0}body.side:not(.big).kboff .shbtn{font-size:11px;padding:0 6px;gap:3px}
+body.big #sc{max-width:680px;margin-left:auto;margin-right:auto}body.big .ov{padding-left:max(6px,calc((100% - 900px)/2));padding-right:max(6px,calc((100% - 900px)/2))}
+body.big:not(.side) .nextwrap,body.big:not(.side) #pad{align-self:center;width:calc(var(--cw) - 24px);margin-left:0;margin-right:0}
 .isheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#f2f2f7;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding:8px 16px max(20px,env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.9,.25,1);touch-action:none;max-width:520px;margin:0 auto}
 .isheet.open{transform:translateY(0)}
 .isheet .grab{width:38px;height:5px;border-radius:3px;background:#c7c7cc;margin:0 auto 12px}
@@ -616,6 +631,8 @@ function noteSvg(it,c,bm,selP){
   return o;
 }
 // undo / redo: every change to the music (any bar, and the key) is remembered; undo also takes you to the bar it happened in
+let NKS=13,COLW=0;const colW=()=>COLW||innerWidth;   // the height of one string on the neck; the width of the keys' column
+layScreen();
 let hist=[],fut=[],snap=null;
 // a rest you wrote that the rules show as two or more rests (an 8th rest starting on the 2nd 16th of a beat → two 16th rests, a half rest on beat 2 → two quarters)
 // becomes that many rests, each its own, so a tap picks just the one you touch. Nothing else about written rests changes (they stay as you wrote them).
@@ -2153,6 +2170,21 @@ document.getElementById('bRew').addEventListener('click',()=>{const was=!!playin
    if(u.width&&l.width>room&&room>40){L.style.transformOrigin='left center';L.style.transform=`scale(${room/l.width})`}};
  [[kShort,0],[kLong,2]].forEach(([k,i])=>{const fl=()=>{const a=q.children[i];a.classList.add('hit');clearTimeout(a._t);a._t=setTimeout(()=>a.classList.remove('hit'),150)};k.addEventListener('pointerdown',fl);q.children[i].addEventListener('pointerdown',fl)});   /* flashes the moment the finger touches (key or arrow) */   // the arrow over the pressed key flashes blue
  place();window.__qplace=place;addEventListener('resize',place);new MutationObserver(place).observe(document.getElementById('pad'),{attributes:true,attributeFilter:['class','style']});setInterval(place,1000)}
+// sideways on a phone there's little height: a menu that would run off the top or bottom moves back onto the screen (and scrolls if it's taller than the screen)
+{const M='.tmenu,.ivm,.edmore,.tabpop,.shstep',fix=el=>{const low=innerHeight<600;if(!low&&!el._kept)return;
+   const shown=(el.classList.contains('on')||el.classList.contains('open'))&&el.offsetHeight>0;if(!shown)return;
+   if(!low){el._kept=false;el._ty=0;el._tx=0;el.style.translate='';el.style.maxHeight='';el.style.overflowY='';return}
+   const H=innerHeight;if(el.offsetHeight>H-16){el._kept=true;el.style.maxHeight=(H-16)+'px';el.style.overflowY='auto'}
+   const t=el.offsetTop,b=t+el.offsetHeight,ty=Math.round(t<8?8-t:b>H-8?Math.max(8-t,H-8-b):0);cs=getComputedStyle(document.body),pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0,r=el.getBoundingClientRect(),x0=r.left-(el._tx||0),x1=r.right-(el._tx||0),tx=Math.round(pr>20&&x1>innerWidth-pr+12?innerWidth-pr+12-x1:pl>20&&x0<pl-12?pl-12-x0:0);   // (and out from under the camera)
+   if(ty!==(el._ty||0)||Math.abs(tx-(el._tx||0))>6){el._kept=true;el._ty=ty;el._tx=tx;el.style.translate=ty||tx?`${tx}px ${ty}px`:''}};
+ new MutationObserver(L=>{if(innerHeight>=600&&!document.querySelector(M))return;new Set(L.map(m=>m.target)).forEach(t=>{if(t.matches&&t.matches(M))fix(t)})}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','style']})}
+// ===== the phone turns, or the window changes size (iPad): lay the screen out again and redraw =====
+{let w0=innerWidth,h0=innerHeight,tm=[];const again=()=>{layScreen();kbSync();if(ovOn)openOverview();else render();if(window.__qplace)window.__qplace()};
+ const typing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)};
+ const go=()=>{if(innerWidth===w0&&innerHeight===h0)return;const turned=innerWidth!==w0;if(typing()&&!turned)return;   /* (the keyboard opened: not a turn) */
+   w0=innerWidth;h0=innerHeight;if(turned){if(typing())document.activeElement.blur();press=null;document.querySelectorAll('.tmenu.on,.edmore.on,.tabpop.on,.shstep.on').forEach(x=>x.classList.remove('on'));editBar.classList.remove('on')}again()};
+ const late=()=>{go();tm.forEach(clearTimeout);tm=[120,400].map(t=>setTimeout(()=>{go();if(!typing())again()},t))};   // (the iPhone reports the new size in steps while it turns)
+ addEventListener('resize',late);addEventListener('orientationchange',late)}
 // ===== Search: type what you're looking for (like Sibelius's Command Search). Tap a result: it's done or opened, and its button glows so you learn where it lives =====
 {const P1=1,P2=2,P3=3;const page=n=>{if(window.padGo)window.padGo(n-1)};
  const glow=ids=>setTimeout(()=>ids.forEach(id=>{const el=document.getElementById(id);if(!el)return;el.classList.remove('glow');void el.offsetWidth;el.classList.add('glow');setTimeout(()=>el.classList.remove('glow'),3200)}),260);
@@ -2248,7 +2280,9 @@ document.getElementById('bRew').addEventListener('click',()=>{const was=!!playin
  const up=()=>{if(shown&&el&&!OWN.includes(el.id))eat=el;hide()};document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',()=>hide(),true);
  document.addEventListener('click',e=>{if(eat&&e.target.closest(SEL)===eat){e.stopPropagation();e.preventDefault()}eat=null},true)}
 // swipe the keypad down to put it away (more room for the score); swipe up (or tap) the line that's left to bring it back
-function padShow(on){const pad=document.getElementById('pad'),B=document.body;if(on===!B.classList.contains('padHidden'))return;   // the keypad folds away / unfolds: every moving part is animated frame by frame from where it is to where it ends, so nothing jumps
+function padShow(on){const pad=document.getElementById('pad'),B=document.body;if(on===!B.classList.contains('padHidden'))return;
+  if(B.classList.contains('side')){cancelAnimationFrame(pad._raf);pad._dy=0;pad.style.transform='';pad.style.opacity='';B.classList.toggle('padHidden',!on);document.getElementById('pTitle').textContent=on?padTitle():'Swipe up for notation';if(ovOn)openOverview();else render();if(window.__qplace)window.__qplace();return}   /* sideways the whole layout changes: at once */
+    // the keypad folds away / unfolds: every moving part is animated frame by frame from where it is to where it ends, so nothing jumps
   const els=[pad,document.getElementById('iHint'),document.getElementById('pDots'),document.querySelector('.nextwrap')],P=['height','paddingTop','paddingBottom','marginTop','marginBottom','opacity'];
   cancelAnimationFrame(pad._raf);els.forEach(e=>{e.style.transition='none'});const y0=on?24:(pad._dy||0);pad._dy=0;pad.style.transform='';   // (continues from where a drag left it)
   const read=()=>els.map(e=>{const c=getComputedStyle(e);return{height:e.getBoundingClientRect().height,paddingTop:parseFloat(c.paddingTop),paddingBottom:parseFloat(c.paddingBottom),marginTop:parseFloat(c.marginTop),marginBottom:parseFloat(c.marginBottom),opacity:parseFloat(c.opacity)}});
@@ -2533,12 +2567,19 @@ const KBI={abc:'<svg viewBox="0 0 20 14"><text x="10" y="11" text-anchor="middle
 const KBN={abc:'Letters',pno:'Piano',gtr:'Guitar',gt2:'Guitar, frets 12–24'};
 function padTitle(){const c=document.getElementById('pad').classList;return c.contains('p3')?'Articulations & more':c.contains('p2')?'Tempo & structure':'Note input'}
 // from the keypad up: the keys (letters, piano or neck) with ◀▲▼▶ · ABC and Shift · the blue circle with undo/redo. y: px below the keypad line's top (up is negative)
-const neckH=()=>neckTune().length*13+12;   // the guitar neck's height: its strings, and the fret numbers over them
-function kbLayout(m){const B=document.body,kw=Math.min(34,(innerWidth-166)/7),H=KBOFF?0:m==='pno'?44:m==='gtr'?neckH():kw,udT=14-kw/2;
+const neckH=()=>neckTune().length*NKS+12;   // the guitar neck's height: its strings, and the fret numbers over them
+// the shape of the screen: sideways = two columns (body.side), iPad = body.big. Called at the start and whenever the screen turns or changes size
+function layScreen(){const B=document.body,W=innerWidth,H=innerHeight,side=W>H&&W>=560,big=Math.min(W,H)>=600,cw=side?(big?420:Math.round(Math.max(330,Math.min(366,W*.46)))):big?Math.min(W,584):0;
+  COLW=cw;B.classList.toggle('side',side);B.classList.toggle('big',big);const R=document.documentElement.style;if(cw)R.setProperty('--cw',cw+'px');else R.removeProperty('--cw');
+  const cs=getComputedStyle(B);NKS=side?Math.max(8.5,Math.min(13,(H-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-285)/6)):13}
+// sideways on a phone the keypad's keys get lower when the screen is too low for them
+function keyHeights(R){const B=document.body;if(!B.classList.contains('side')){if(B.style.getPropertyValue('--kh'))B.style.removeProperty('--kh');return}
+  const cs=getComputedStyle(B),av=innerHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),kh=Math.max(30,Math.min(56,Math.floor((av-R-54-96)/2)))+'px';if(B.style.getPropertyValue('--kh')!==kh)B.style.setProperty('--kh',kh)}
+function kbLayout(m){const B=document.body,kw=Math.min(34,(colW()-166)/7),H=KBOFF?0:m==='pno'?44:m==='gtr'?neckH():kw,udT=14-kw/2;
   const set=(k,v)=>{if(B.style.getPropertyValue(k)!==v)B.style.setProperty(k,v)};let shB=udT-6,pillB=(42-H<udT-4?42-H:udT)-6,cB=pillB-26-6,urB=shB-26-10;
   if(KBOFF){const rc=42-kw/2;pillB=shB=rc+13;cB=udT-6;urB=cB-4;}   // keys swiped away: Show keys and Shift go down into their row (beside the arrows), the circle and undo/redo sit right on it — the menu gets shorter
   const R=Math.ceil(-Math.min(cB-46,urB-38))+4;   // left: keys, switch, circle · right: arrows, Shift, undo/redo
-  set('--pillB',(-pillB)+'px');set('--shB',(-shB)+'px');set('--urB',(-urB)+'px');set('--kbR',R+'px');if(KBL.cB!==cB){KBL.cB=cB;if(window.__qplace)requestAnimationFrame(()=>window.__qplace())}}
+  set('--pillB',(-pillB)+'px');set('--shB',(-shB)+'px');set('--urB',(-urB)+'px');set('--kbR',R+'px');keyHeights(R);if(KBL.cB!==cB){KBL.cB=cB;if(window.__qplace)requestAnimationFrame(()=>window.__qplace())}}
 function kbSync(){const bt=document.getElementById('bKb');if(!bt)return;const m=kbMode(),B=document.body,D=!!IN().perc;kbLayout(m);B.classList.toggle('kboff',KBOFF);
   if(kbSync._m!==m){kbSync._m=m;B.classList.toggle('kbpno',m==='pno');B.classList.toggle('kbgtr',m==='gtr')}
   if(m==='gtr'){const h=neckH()+'px';if(B.style.getPropertyValue('--nkh')!==h)B.style.setProperty('--nkh',h)}   // (taller for more strings)
@@ -3259,7 +3300,7 @@ function relAll(){if(!(sel||rng||selSpan||selTie||selVolta||csSel||clefSel||hmSe
 // a tap on the blank parts of the screen (beside Undo, around the title of the page, under the keypad) lets go too. Not in the gaps between the keys: a near miss there must not lose the note
 {let d=null;const area=document.getElementById('scoreArea'),blank=e=>{const t=e.target;if(!t||!t.closest)return false;if(t===area)return true;
    if(!sel&&!rng&&!ovSel)return t===document.body||!!t.closest('.nextwrap,#pad,#pDots,.qchg')&&!t.closest('button:not(:disabled),input,#nextChip');   // only a line or a mark is blue: also between the keys and on grey keys
-   if(t!==document.body)return false;const y=e.clientY;return y<area.getBoundingClientRect().top||y>document.getElementById('pDots').getBoundingClientRect().top};
+   if(t!==document.body)return false;const y=e.clientY;if(document.body.classList.contains('side')&&!padGone()&&e.clientX>area.getBoundingClientRect().right)return y<document.querySelector('.nextwrap').getBoundingClientRect().top-(parseFloat(document.body.style.getPropertyValue('--kbR'))||94);   /* sideways: the empty room over the keys */ return y<area.getBoundingClientRect().top||y>document.getElementById('pDots').getBoundingClientRect().top};
  // in the full score: with something blue, a tap off it lets go when the finger lifts (not waiting for the iPhone's click, which can get lost in quick taps)
  const offIt=e=>ovOn&&!ovPaste&&(selSpan||selVolta||selTie||hmSel||tmSel)&&e.target.closest&&e.target.closest('#ov')&&!e.target.closest('[data-add],[data-cur],button');
  document.addEventListener('pointerdown',e=>{if(!e.isPrimary){d=null;return}ovLine=false;const o=offIt(e);d=o||blank(e)?{x0:e.clientX,y0:e.clientY,t0:performance.now(),o}:null},true);
@@ -3472,7 +3513,7 @@ function ovVEdit(){if(!ovOn||!selVolta||!sig[selVolta.b]||!sig[selVolta.b].v){ed
  document.addEventListener('gesturestart',e=>e.preventDefault());}
 document.getElementById('scoreArea').addEventListener('click',e=>{if(e.target.dataset.swiped){delete e.target.dataset.swiped;return}if(e.target.id==='scoreArea'){sel=null;rng=null;clefSel=false;render()}}); // tap the empty page: deselect
 // ===== updates: when the app opens or comes back, it checks for a newer version and reloads into it, keeping the music you're writing =====
-const APPV='1798725458';
+const APPV='1798918212';
 INITM=model();
 try{const r=sessionStorage.getItem('seRestore');if(r){sessionStorage.removeItem('seRestore');const o=JSON.parse(r);applySnap(o);curDoc=o.doc||null;savedM=o.savedM??null}}catch(_){}
 {let busy=false;const check=(manual)=>{if(busy||document.hidden||singing||bMic.disabled)return;
